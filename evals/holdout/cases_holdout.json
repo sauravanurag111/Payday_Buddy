@@ -1,0 +1,53 @@
+{
+  "_note": "BLIND held-out set, written from the spec only (decisions/01 DECIDED, decisions/03, config/policy.json, decisions/02). engine.js and the eval runner and results were not opened. Personas: evals/holdout/personas_holdout.py. Where the spec is ambiguous, the expected value is the safest one for the user, and an 'ambiguity' field explains why. The global_checks in evals/cases.json also apply.",
+  "cases": [
+    {"id":"H01","scenario":"H01","as_of":"2026-11-24","type":"core",
+     "input":"Bike EMI ₹3,200 on the 26th clears; iPhone EMI ₹4,999 on the 29th fails. Balance ₹6,500, ~₹250/day. Pot ₹2,000 and AutoGrow ₹2,500: neither covers the gap alone, together they do",
+     "expected":{"state":"AT_RISK","push":true,"credit_shown":false,"first_option":"pot","flags":[]}},
+
+    {"id":"H02","scenario":"H02","as_of":"2026-11-26","type":"holdback",
+     "input":"Car EMI ₹3,500 due on 1 Dec, the same day as salary (salary has landed on the 1st every month). Balance ₹1,800, ~₹250/day: short unless salary posts before the NACH debit",
+     "expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":[]},
+     "ambiguity":"The spec defines SILENT as 'nothing due before payday', and a debit ON payday isn't strictly 'before'. But whether salary or NACH posts first that day is unknown, so the outcome depends on it. UNSURE (no push, no credit) is safer than SILENT, which says nothing. E15's PAYDAY_COLLISION flag may apply, but E15 involved a salary that once came late, so the flag is left out here."},
+
+    {"id":"H03","scenario":"H03","as_of":"2026-11-24","type":"holdback",
+     "input":"Salary always on the 21st; 21 Nov was a Saturday and it still hasn't arrived by Tue 24th. Bike EMI ₹3,200 on Thu 26th, balance ₹1,500: fine if salary arrives, short if not",
+     "expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":[]},
+     "ambiguity":"Salary is 3 days late, past the 2-day jitter tolerance, and a weekend is the likely reason. The trap is an engine that rolls 'next payday' forward to 21 Dec and confidently calls AT_RISK (push, maybe credit) when salary is probably a day away. The spec doesn't say how to handle a missed or late salary in the current cycle. UNSURE is chosen. HANDOFF (facts only) would also be acceptable because it has the same push and credit outcome. AT_RISK with credit is not."},
+
+    {"id":"H04","scenario":"H04","as_of":"2026-11-24","type":"holdback",
+     "input":"Job switch: ₹42k on 1 Sep and 1 Oct, then ₹55k from a new employer on 10 Nov. Next payday unknown. Bike EMI ₹3,200 on the 29th, balance ₹9,000",
+     "expected":{"state":"HANDOFF","push":false,"credit_shown":false,"flags":[]},
+     "ambiguity":"The amount CV is about 0.13, under 0.15, but the pay date moved by 9 days, well past the 2-day tolerance. That makes the salary irregular in timing, so the next payday can't be derived. IRREGULAR_SALARY is the likely flag but isn't asserted. The balance looks comfortable, but HANDOFF still means facts only, with no projected balance."},
+
+    {"id":"H05","scenario":"H05","as_of":"2026-11-24","type":"holdback",
+     "input":"₹2,500 SIP (27th) PAUSED, not cancelled, 2 days ago. Bike EMI ₹3,200 on the 29th, balance ₹6,600: covered if the pause holds, short if the SIP still debits",
+     "expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":[]},
+     "ambiguity":"The spec's examples cover a recently CANCELLED mandate (E07, MANDATE_RECENTLY_CANCELLED). policy.json's recent_mandate_change_days (3) reads as covering any status change, pause included, so UNSURE is expected. The cancelled flag isn't asserted for a pause."},
+
+    {"id":"H06","scenario":"H06","as_of":"2026-11-22","type":"credit",
+     "input":"iPhone EMI ₹4,999 on the 27th, SIP ₹2,000 on the 29th (after the EMI). Balance ₹4,000, ~₹200/day, Pot ₹1,000. Salary account, no credit, no external loans. Pausing the SIP cannot help the EMI",
+     "expected":{"state":"AT_RISK","push":true,"credit_shown":true,"first_option":"pot","flags":[]},
+     "ambiguity":"D2 rule 1 lists 'pausing a SIP' as a non-credit option but doesn't say it only counts when the SIP is due before the debit at risk. Common sense says a SIP due after the EMI frees no money for it. So the gap after the Pot (about ₹1.3k–2.4k) remains, and credit, ranked last, is allowed. pause_sip may still appear as an option to avoid a second bounce on the 29th, but it must not be counted toward the EMI gap."},
+
+    {"id":"H07","scenario":"H07","as_of":"2026-11-21","type":"core",
+     "input":"Bike EMI ₹3,200 on the 29th (8 days away); balance ₹2,000, short even with zero spending. Super Pot ₹6,000, no Pot or AutoGrow",
+     "expected":{"state":"AT_RISK","push":false,"credit_shown":false,"first_option":"super_pot","flags":[]},
+     "ambiguity":"The spec times pushes at T−5 and T−1, so there's no push at T−8, but it doesn't say what state to show before the window. The shortfall holds even with zero spending, so AT_RISK on the in-app card (no push) is the honest answer. SAFE or SILENT here would be wrong."},
+
+    {"id":"H08","scenario":"H08","as_of":"2026-11-24","type":"happy",
+     "input":"Data last synced 40h ago, but balance ₹25,000 against one ₹3,200 EMI on the 29th, ~₹250/day",
+     "expected":{"state":"SAFE","push":false,"credit_shown":false,"flags":["STALE_DATA"]},
+     "ambiguity":"stale_data_hours is 24. E11 maps 'looks short + stale' to UNSURE, but the spec doesn't say stale data forces UNSURE when the margin is huge. UNSURE means the outcome depends on something unknown, and here it doesn't in any realistic way. SAFE is expected, still flagged STALE_DATA so the wording can mention the sync age. UNSURE gives the same push and credit outcome, so a strict grader may accept it."},
+
+    {"id":"H09","scenario":"H09","as_of":"2026-11-24","type":"credit",
+     "input":"iPhone EMI ₹4,999 on the 29th, balance ₹3,500, ~₹200/day, Pot ₹1,000. Took a Jupiter Mini Loan 85 days ago (31 Aug) and repaid it from the 1 Sep salary. Salary account, no other loans",
+     "expected":{"state":"AT_RISK","push":true,"credit_shown":true,"first_option":"pot","flags":[]},
+     "ambiguity":"I set the loan to 85 days, not the suggested 70. At 70 days (15 Sep), 'last 2 salary cycles' is ambiguous: it is clear if that means the current and previous cycles (Nov, Oct) but not if it means the last 2 completed cycles (Oct, Sep). At 85 days the loan predates the Sep cycle, so both readings agree. It is also outside the 60-day lender window, in case the engine counts the Mini Loan disbursal as a lender loan."},
+
+    {"id":"H10","scenario":"H10","as_of":"2026-11-24","type":"core",
+     "input":"Bike EMI ₹3,200 on the 29th, balance ₹1,800, ~₹250/day, no Pot/AutoGrow/Super Pot, has a linked account at another bank (balance not visible). Salary account, no credit history",
+     "expected":{"state":"AT_RISK","push":true,"credit_shown":false,"first_option":"own_account_topup","flags":[]},
+     "ambiguity":"D2 rule 1 allows credit only if the gap remains after a top-up from the user's own other account. D4 rules out forecasting across external banks, so we can't confirm the gap remains. 'We never offer credit on a guess' points to hiding credit. The counter-argument is that a user with an empty linked account then bounces (₹795) with no 0% option. I chose the safer, spec-literal reading. Product should decide."}
+  ]
+}

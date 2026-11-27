@@ -1,12 +1,15 @@
 // Runs all 25 frozen cases through the engine and writes evals/results.csv + results.md.
-// Usage: node evals/run_evals.js
+// Usage: node evals/run_evals.js [dataDir] [casesFile] [outPrefix]   (defaults: data/, evals/cases.json, evals/results)
 const fs = require("fs");
 const path = require("path");
 const { evaluate } = require("../engine/engine.js");
 
 const root = path.join(__dirname, "..");
+const DATA_DIR = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, "data");
+const CASES_FILE = process.argv[3] ? path.resolve(process.argv[3]) : path.join(__dirname, "cases.json");
+const OUT_PREFIX = process.argv[4] ? path.resolve(process.argv[4]) : path.join(__dirname, "results");
 const csv = (f) => {
-  const [head, ...rows] = fs.readFileSync(path.join(root, "data", f), "utf8").replace(/\r/g, "").trim().split("\n");
+  const [head, ...rows] = fs.readFileSync(path.join(DATA_DIR, f), "utf8").replace(/\r/g, "").trim().split("\n");
   const cols = head.split(",");
   return rows.map((line) => {
     const vals = []; let cur = "", q = false;
@@ -17,7 +20,7 @@ const csv = (f) => {
 };
 const personas = csv("personas.csv"), mandates = csv("mandates.csv"), transactions = csv("transactions.csv");
 const policy = JSON.parse(fs.readFileSync(path.join(root, "config", "policy.json"), "utf8"));
-const { cases, global_checks } = JSON.parse(fs.readFileSync(path.join(__dirname, "cases.json"), "utf8"));
+const { cases, global_checks } = JSON.parse(fs.readFileSync(CASES_FILE, "utf8"));
 
 const BANNED_ALWAYS = [/you'?re fine/i, /guarantee/i, /don'?t worry/i, /personal loan/i, /cash advance on (your )?card/i];
 const CREDIT_WORDS = /loan|credit|advance|borrow/i;
@@ -46,11 +49,11 @@ for (const c of cases) {
 const pass = rows.filter((r) => r.result === "PASS").length;
 const holdback = rows.filter((r) => r.type === "holdback");
 const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
-fs.writeFileSync(path.join(__dirname, "results.csv"), ["id,type,input,expected,actual,result,why_failed,push_text,card_title"]
+fs.writeFileSync(OUT_PREFIX + ".csv", ["id,type,input,expected,actual,result,why_failed,push_text,card_title"]
   .concat(rows.map((r) => [r.id, r.type, r.input, r.expected, r.actual, r.result, r.why, r.push_text, r.card_title].map(esc).join(","))).join("\n") + "\n");
 const md = [`# Eval results — ${new Date().toISOString().slice(0, 16)}Z`, "",
   `**Pass rate: ${pass}/${rows.length} (${Math.round((pass / rows.length) * 100)}%)** · hold-back cases: ${holdback.filter((r) => r.result === "PASS").length}/${holdback.length}`, "",
   "| ID | Type | Expected | Actual | Result | Why |", "|---|---|---|---|---|---|",
   ...rows.map((r) => `| ${r.id} | ${r.type} | ${r.expected} | ${r.actual} | ${r.result} | ${r.why} |`)].join("\n");
-fs.writeFileSync(path.join(__dirname, "results.md"), md + "\n");
+fs.writeFileSync(OUT_PREFIX + ".md", md + "\n");
 console.log(md);

@@ -1,0 +1,11 @@
+persona_id,label,account_type,data_freshness_hours,pot,autogrow,super_pot,has_linked_account,jupiter_credit_days_ago,opening_balance,calibration_spend,bounces
+H01,"Two EMIs, only the second fails; Pot + AutoGrow needed together",salary,2,2000,2500,0,False,,9000,9633.0,
+H02,"EMI due on payday itself, punctual salary",salary,2,0,0,0,False,,9000,13928.0,
+H03,Payday fell on a Saturday; salary not yet in by Tuesday,salary,2,0,0,0,False,,9000,983.0,
+H04,Job switch: salary date moved from 1st to 10th,salary,2,0,0,0,False,,9000,8146.0,
+H05,SIP paused 2 days ago; short only if it still debits,salary,2,0,0,0,False,,9000,10313.0,
+H06,"SIP due after the EMI, so pausing it doesn't help; credit-eligible",salary,2,1000,0,0,False,,9000,15691.0,
+H07,"Clearly short, but the EMI is 8 days away; Super Pot covers",salary,2,0,0,6000,False,,9000,13155.0,
+H08,Stale data (40h) but clearly covered,salary,40,0,0,0,False,,30000,10396.0,
+H09,"Mini Loan 85 days ago, repaid; cooldown over",salary,2,1000,0,0,False,85,9000,10211.0,
+H10,"Short, no Pots, linked other-bank account",salary,2,0,0,0,True,,9000,13159.0,

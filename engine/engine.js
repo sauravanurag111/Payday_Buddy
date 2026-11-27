@@ -94,13 +94,18 @@
     out.numbers.payday_latest = iso(paydayLatest);
     trace.push(`Next salary expected ${fmt(paydayEarliest)}${maxOff > minOff ? "–" + fmt(paydayLatest) : ""} (~${inr(salaryAmt)})`);
 
+    // Salary later than usual: the expected date has passed and no new credit has landed
+    const salaryLate = asOf > paydayLatest;
+    const horizon = salaryLate ? addDays(asOf, 10) : paydayLatest;
+    if (salaryLate) { flags.add("SALARY_LATE"); trace.push(`Salary was expected by ${fmt(paydayLatest)} and hasn't arrived: we can't tell when it will, so we won't forecast past today`); }
+
     // ---------- 2. Obligations due before payday ----------
     const visible = mandates.filter((m) => String(m.visible_to_jupiter).toLowerCase() === "true");
     const obligations = [];
     let ghost = null;
     for (const m of visible) {
       const due = nextOcc(+m.day_of_month);
-      if (due >= paydayLatest) continue;
+      if (due > horizon) continue;
       if (m.status === "cancelled" || m.status === "paused") {
         const changed = m.status_changed_on ? daysBetween(toD(m.status_changed_on), asOf) : 999;
         if (changed <= P(policy, "recent_mandate_change_days")) {
@@ -126,7 +131,7 @@
       const amtsI = list.map((t) => t.amount);
       if (months.size >= 2 && Math.max(...days) - Math.min(...days) <= 2 && sd(amtsI) / mean(amtsI) <= 0.05) {
         const due = nextOcc(Math.round(mean(days)));
-        if (due < paydayLatest) {
+        if (due <= horizon) {
           obligations.push({ name: narr.replace(/^(NACH|UPI_AUTOPAY)\//, "").replace(/^NACH\//, ""), type: "EMI", due, amount: mean(amtsI), typical: mean(amtsI), variable: false, source: "detected from your history", inferred: true });
           flags.add("INFERRED_MANDATE");
           trace.push(`Detected a recurring debit not in your mandate list: ${narr} ~${inr(mean(amtsI))} around day ${Math.round(mean(days))}`);
@@ -246,11 +251,13 @@
       const typ = project(obligations.map((o) => Object.assign({}, o, { amount: o.typical })), 0);
       if (typ.safe80) { flags.add("VARIABLE_MANDATE"); flips.push({ key: "variable", text: `${vari[0].name} can debit up to ${inr(vari[0].amount)}. Your last bills were around ${inr(vari[0].typical)}; we'll know the exact amount from the pre-debit alert 24h before.` }); }
     }
-    const collide = obligations.filter((o) => o.due >= paydayEarliest && o.due < paydayLatest);
+    const collide = obligations.filter((o) => o.due >= paydayEarliest && o.due <= paydayLatest);
     if (collide.length && !base.safe80) {
       const r = project(obligations.filter((o) => o.due < paydayEarliest), 0);
       if (r.safe80 || r.fail50 <= 0) { flags.add("PAYDAY_COLLISION"); flips.push({ key: "collision", text: `Your ${inr(collide[0].amount)} ${collide[0].name} is due ${fmt(collide[0].due)}. Your salary has landed anywhere from ${fmt(paydayEarliest)} to ${fmt(paydayLatest)}, so it depends on which comes first.` }); }
     }
+
+    if (salaryLate && !base.safe80) flips.push({ key: "salary_late", text: `Your salary usually arrives by ${fmt(paydayLatest)} and hasn't come in yet. If it lands before ${fmt(obligations[0].due)}, your ${shortName(obligations[0].name)} is covered; if not, it may not go through. Worth checking with your employer or HR.` });
 
     // ---------- 6. State ----------
     const stale = persona.data_freshness_hours > P(policy, "stale_data_hours");

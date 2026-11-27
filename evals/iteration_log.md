@@ -13,3 +13,19 @@ The 25 cases were frozen in commit `cc4f42e` before any engine code existed. Eve
 - The same person wrote the cases and the engine, so this is a **development set** we iterated against, not a test.
 - The engine runs on **ground-truth transaction labels**. The LLM labelling step is not yet evaluated (see README).
 - See `holdout/` for cases written blind and run once without fixes (if present).
+
+## Blind held-out set (`evals/holdout/`)
+An independent agent wrote 10 cases from the written spec only. It never saw the engine or the eval results. We ran them **once**, without changes:
+
+**First and only blind run: 8/10 (80%), hold-back cases 2/4** → `holdout/results_holdout.md`
+
+Both failures were dangerous in the same way: **the engine stayed silent when it should have said "not sure".**
+- **H02:** an EMI due *on* payday was treated as after payday. NACH often debits before the salary posts. Fix: debits on payday now count, and a debit that falls inside the salary's arrival window triggers PAYDAY_COLLISION, giving UNSURE.
+- **H03:** salary late (expected 21 Nov, missing on 24 Nov) rolled the forecast forward to the next month and ignored an EMI due 26 Nov. Fix: new SALARY_LATE rule. When salary is late we don't forecast past today. An at-risk debit then gives UNSURE, with no push, no credit and a suggestion to check with the employer.
+
+After the fixes: holdout 10/10, dev set still 25/25 (`holdout/results_holdout_v2.md`). The holdout has now been used to fix the engine, so it's no longer blind. **The number we report is 8/10.**
+
+Open ambiguities the blind author flagged (the product decisions we took):
+- A stale-data user who is clearly safe gets SAFE (with the "data is old" flag), not UNSURE. Crying wolf has a cost too.
+- A paused mandate is treated like a cancelled one.
+- A linked account with an unknown balance hides credit.
