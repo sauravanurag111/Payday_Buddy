@@ -2,6 +2,7 @@
 // It is not a general proxy: two fixed tasks, server-side prompts, input size caps,
 // per-IP rate limits, and the code guard runs here before anything reaches the browser.
 const AI = require("../ai/core.js");
+AI.setRetries(2);
 
 const ALLOWED_ORIGINS = [/^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^https:\/\/sauravanurag111\.github\.io$/, /^http:\/\/localhost(:\d+)?$/];
 const hits = new Map(); // ip -> timestamps (best effort, per instance)

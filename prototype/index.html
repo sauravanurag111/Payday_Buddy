@@ -75,6 +75,7 @@ a{color:var(--accent)}
         <label><input type="checkbox" id="fNoPush"> Compliance says no push notifications</label>
         <label><input type="checkbox" id="fNoCredit"> Never show a credit option</label>
         <label>Warn <select id="fNudge" style="width:auto;margin:0"><option>3</option><option selected>5</option><option>7</option></select> days before the debit</label>
+        <label>Cost tier <select id="fTier" style="width:auto;margin:0"><option value="full" selected>Full design · ≈₹0.93/user/mo</option><option value="cap050">Cap cut to ₹0.50 (lines 1–5 off)</option></select></label>
         <label><input type="checkbox" id="fL2" checked> AI finds hidden obligations (L2): rent, house help, fees paid by plain UPI</label>
       </div>
       <p class="note">These edit the same <code>config/policy.json</code> values the eval runner uses. Re-run any case to see the effect.</p>
@@ -212,12 +213,14 @@ function onOption(o, r, c, persona) {
 }
 async function renderAI(r, c, pristine) {
   const box = $("aiBox"); if (!box) return;
+  if ($("fTier").value === "cap050") { box.innerHTML = `<div class="hd"><b>AI explanation</b></div><p class="foot">Off at the ₹0.50 cap (cost lines 3–4 cut): users see the reviewed card text above and answer with buttons. Decisions are unchanged, because they never depended on the LLM.</p>`; return; }
   const head = `<div class="hd"><b>AI explanation</b><span class="langs">${[["en", "EN"], ["hinglish", "Hinglish"], ["hi", "हिंदी"]].map(([k, l]) => `<button data-lang="${k}" class="${k === aiLang ? "on" : ""}">${l}</button>`).join("")}</span></div>`;
   const askReply = (r.card.options || []).some((o) => o.key === "answer_yes");
   const replyUI = askReply ? `<div class="reply"><input id="replyIn" placeholder='Type a reply, e.g. "Rahul ne bola kal bhej dega"' maxlength="300"><button id="replyGo">Send</button></div>
     ${AI_ENDPOINT ? "" : `<div class="chips">${((AI_CACHE.replies || {}).examples || []).slice(0, 8).map((x, i) => `<span class="chip" data-ex="${i}">${x.reply}</span>`).join("")}</div><div class="foot">Static demo: tap an example (precomputed by Gemini). Typing your own reply works on the live link.</div>`}
-    ${lastParse ? `<div class="parsed">${lastParse}</div>` : ""}` : "";
-  const paint = (body) => { box.innerHTML = head + body + replyUI; bindAI(r, c, pristine); };
+` : "";
+  const parseUI = lastParse ? `<div class="parsed">${lastParse}</div>` : "";
+  const paint = (body) => { box.innerHTML = head + body + replyUI + parseUI; bindAI(r, c, pristine); };
   const cached = (AI_CACHE.explain[c.id] || {})[aiLang];
   if (AI_ENDPOINT) {
     paint(`<p class="foot">Asking Gemini 3.1 Flash-Lite…</p>`);
@@ -258,7 +261,7 @@ function go(id) { lastParse = null; if (id === "E02x") { aiLang = "hi"; id = "E0
 document.addEventListener("click", (e) => { const s = e.target.closest("[data-s]"), st = e.target.closest("[data-c]");
   if (s) { story = +s.dataset.s; go(STORIES[story].steps[0].id); } if (st) go(st.dataset.c); });
 $("caseSel").onchange = (e) => e.target.value && go(e.target.value);
-["fNoPush", "fNoCredit", "fNudge"].forEach((id) => $(id).onchange = render);
+["fNoPush", "fNoCredit", "fNudge", "fTier", "fL2"].forEach((id) => $(id).onchange = render);
 const q = new URLSearchParams(location.search).get("case"); go(q && D.cases.some((c) => c.id === q) ? q : "E01");
 </script>
 </body>
