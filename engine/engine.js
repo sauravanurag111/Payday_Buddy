@@ -370,7 +370,7 @@
             // Never lend the safety buffer: only what's needed to clear the debit itself.
             const a = Math.max(100, ceil100(remaining - P(policy, "safety_buffer_inr")));
             // Credit is never the first option: if nothing free came before it, offer the ₹0 lender conversation first.
-            if (!list.length) { list.push({ key: "lender_handoff", label: `Ask ${shortName(f.name)} for a new date or a part payment`, sub: `Free. Lenders often agree if you ask before ${fmt(f.due)}`, cost: "₹0", amount: 0 }); flags.add("LENDER_HANDOFF"); }
+            if (!list.length) { list.push({ key: "lender_handoff", label: `Ask your lender for a new date on your ${shortName(f.name)}, or a part payment`, sub: `Free. Lenders often agree if you ask before ${fmt(f.due)}`, cost: "₹0", amount: 0 }); flags.add("LENDER_HANDOFF"); }
             list.push({ key, label: `0% Mini Loan of ${inr(a)}`, sub: `Repay within 45 days · See Key Facts before you decide`, amount: a, cost: "₹0 interest", credit: true }); remaining = 0;
           }
           else trace.push(`Credit not shown: ${gate.why.join("; ")}`);
@@ -379,7 +379,7 @@
       let footnote = null;
       if (remaining > 0) {
         flags.add("LENDER_HANDOFF");
-        list.push({ key: "lender_handoff", label: `Ask ${shortName(f.name)} for a new date or a part payment`, sub: `Lenders often agree if you ask before ${fmt(f.due)}`, cost: "₹0", amount: 0 });
+        list.push({ key: "lender_handoff", label: `Ask your lender for a new date on your ${shortName(f.name)}, or a part payment`, sub: `Lenders often agree if you ask before ${fmt(f.due)}`, cost: "₹0", amount: 0 });
         footnote = `Even after these, about ${inr(remaining)} is uncovered.`;
       }
       return { list, nonCreditCount: nonCredit + (remaining > 0 ? 1 : 0), footnote };
