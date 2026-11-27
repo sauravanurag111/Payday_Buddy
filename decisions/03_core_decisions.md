@@ -14,7 +14,7 @@ Credit (the Mini Loan only, 0%) can appear **only if all** of these hold:
 2. The bounce cost the user would otherwise pay is higher than the cost of the advance.
 3. The user hasn't taken any Jupiter credit in the last 2 salary cycles, and we see no loan disbursals from other lenders in the last 60 days.
 4. The gap isn't recurring: projected short in fewer than 2 of the last 3 cycles. A recurring gap is a budget problem, and credit makes it worse.
-5. The forecast is confident (state = AT_RISK, not UNSURE). We never offer credit on a guess.
+5. The forecast is confident (state = AT_RISK, not UNSURE), and the debit at risk is a confirmed mandate, not one we only detected from history. We never offer credit on a guess.
 
 And always:
 - Never in a push notification. Never a pre-ticked option. Never the first option shown.

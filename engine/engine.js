@@ -1,0 +1,428 @@
+/*
+ * Payday Buddy decision engine. Plain JS, no dependencies: the same code
+ * runs in the browser prototype and in the Node eval runner.
+ *
+ * Design rule (D3): every NUMBER and every STATE comes from this code, so
+ * results are the same on every run. The LLM only labels transactions
+ * upstream (labeller/), and the user-facing copy comes from reviewed templates.
+ *
+ * States:
+ *   SAFE             covered even at high spending, with a buffer
+ *   AT_RISK          a known debit is expected to fail at typical spending
+ *   UNSURE           the outcome depends on something we can't know; ask, don't alarm
+ *   HANDOFF          we can't forecast reliably (irregular or too little salary history); facts only
+ *   SALARY_DAY_PLAN  salary landed today; offer to protect committed money (lever B)
+ *   POST_BOUNCE      a debit bounced this cycle; limit the damage
+ *   SILENT           nothing due before payday; say nothing
+ */
+(function (root) {
+  const DAY = 86400000;
+  const DISCRETIONARY = new Set(["food", "groceries", "transport", "fuel", "shopping", "entertainment", "p2p_out", "bills_misc"]);
+  const ONE_OFF_MIN = 3000; // single spends at or above this are lumpy one-offs, kept out of the daily spend rate
+  const Z = { 0.5: 0, 0.8: 0.8416, 0.9: 1.2816, 0.95: 1.6449 };
+
+  const toD = (s) => new Date(s + "T00:00:00Z");
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const addDays = (d, n) => new Date(d.getTime() + n * DAY);
+  const daysBetween = (a, b) => Math.round((b - a) / DAY);
+  const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const monthEnd = (d) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), dim(d.getUTCFullYear(), d.getUTCMonth())));
+  const clampDay = (y, m, day) => new Date(Date.UTC(y, m, Math.min(day, dim(y, m))));
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+  const fmt = (d) => d.getUTCDate() + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()];
+  const ceil100 = (n) => Math.ceil(n / 100) * 100;
+  const mean = (a) => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+  const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
+  const P = (policy, k) => policy[k].value;
+
+  function evaluate(input) {
+    const { persona, policy } = input;
+    const ctx = Object.assign({ pushes_sent_this_cycle: 0, assume: {} }, input.context || {});
+    const asOf = toD(input.as_of);
+    const trace = [];
+    const flags = new Set();
+    const nextOcc = (day) => {
+      let dt = clampDay(asOf.getUTCFullYear(), asOf.getUTCMonth(), day);
+      if (dt <= asOf) dt = clampDay(asOf.getUTCFullYear(), asOf.getUTCMonth() + 1, day);
+      return dt;
+    };
+
+    const txns = input.transactions
+      .filter((t) => t.persona_id === persona.persona_id && toD(t.date) <= asOf)
+      .map((t) => Object.assign({}, t, { amount: +t.amount, balance_after: +t.balance_after, d: toD(t.date) }));
+    const mandates = input.mandates.filter((m) => m.persona_id === persona.persona_id);
+    const settled = txns.filter((t) => t.status !== "pending");
+    const balance = settled.length ? settled[settled.length - 1].balance_after : 0;
+    trace.push(`Balance as of ${fmt(asOf)}: ${inr(balance)} (data ${persona.data_freshness_hours}h old)`);
+
+    const out = { state: null, push: false, push_text: null, credit_shown: false, flags: [], card: null, numbers: { balance }, trace };
+    const finish = () => { out.flags = [...flags]; return out; };
+
+    // ---------- 1. Salary: pattern and next payday ----------
+    const sal = settled.filter((t) => t.direction === "credit" && t.category === "salary");
+    if (sal.length < P(policy, "min_salary_cycles")) {
+      flags.add("SHORT_HISTORY");
+      trace.push(`Only ${sal.length} salary credit(s) seen; need ${P(policy, "min_salary_cycles")} to forecast`);
+      out.state = "HANDOFF";
+      out.card = handoffCard("We need one more salary cycle to forecast for you.", upcomingFacts(), balance);
+      return finish();
+    }
+    // Offset of each credit relative to the month end it belongs to (handles salary on the 30th, 31st or the 2nd)
+    const offs = sal.map((t) => {
+      const day = t.d.getUTCDate();
+      const anchor = day >= 20 ? monthEnd(t.d) : addDays(new Date(Date.UTC(t.d.getUTCFullYear(), t.d.getUTCMonth(), 1)), -1);
+      return { anchor, off: daysBetween(anchor, t.d), amt: t.amount, d: t.d };
+    });
+    const recent = offs.slice(-3);
+    const jitter = Math.max(...recent.map((o) => o.off)) - Math.min(...recent.map((o) => o.off));
+    const amts = recent.map((o) => o.amt);
+    const cv = sd(amts) / mean(amts);
+    trace.push(`Salary pattern: day offsets [${recent.map((o) => o.off).join(", ")}], amount CV ${(cv * 100).toFixed(0)}%`);
+    if (jitter > P(policy, "salary_day_jitter_tolerance_days") || cv > P(policy, "salary_amount_cv_max")) {
+      flags.add("IRREGULAR_SALARY");
+      trace.push(`Irregular salary (date jitter ${jitter}d, CV ${(cv * 100).toFixed(0)}%): won't forecast`);
+      out.state = "HANDOFF";
+      out.card = handoffCard("Your salary date and amount vary a lot, so a forecast would be a guess.", upcomingFacts(), balance);
+      return finish();
+    }
+    const last = recent[recent.length - 1];
+    const nextAnchor = monthEnd(addDays(last.anchor, 5));
+    const minOff = Math.min(...recent.map((o) => o.off)), maxOff = Math.max(...recent.map((o) => o.off));
+    const paydayEarliest = addDays(nextAnchor, minOff), paydayLatest = addDays(nextAnchor, maxOff);
+    const salaryAmt = mean(amts);
+    out.numbers.payday_earliest = iso(paydayEarliest);
+    out.numbers.payday_latest = iso(paydayLatest);
+    trace.push(`Next salary expected ${fmt(paydayEarliest)}${maxOff > minOff ? "–" + fmt(paydayLatest) : ""} (~${inr(salaryAmt)})`);
+
+    // ---------- 2. Obligations due before payday ----------
+    const visible = mandates.filter((m) => String(m.visible_to_jupiter).toLowerCase() === "true");
+    const obligations = [];
+    let ghost = null;
+    for (const m of visible) {
+      const due = nextOcc(+m.day_of_month);
+      if (due >= paydayLatest) continue;
+      if (m.status === "cancelled" || m.status === "paused") {
+        const changed = m.status_changed_on ? daysBetween(toD(m.status_changed_on), asOf) : 999;
+        if (changed <= P(policy, "recent_mandate_change_days")) {
+          ghost = { name: m.merchant, amount: +m.amount, typical: +m.amount, due, source: "recently cancelled", type: m.type };
+          flags.add("MANDATE_RECENTLY_CANCELLED");
+          trace.push(`${m.merchant} mandate was ${m.status} ${changed} day(s) ago; checking what happens if it still debits`);
+        }
+        continue;
+      }
+      const past = settled.filter((t) => t.mandate_id === m.mandate_id && t.status === "success").slice(-3).map((t) => t.amount);
+      const variable = m.amount_type === "variable_max";
+      obligations.push({ name: m.merchant, type: m.type, due, amount: +m.amount, typical: variable && past.length ? mean(past) : +m.amount,
+        variable, source: variable ? "AutoPay (variable, up to " + inr(+m.amount) + ")" : "mandate", mandate_id: m.mandate_id });
+    }
+    // Recurring NACH/AutoPay debits seen in history but missing from the mandate list (partial NPCI OC-223 rollout)
+    const known = new Set(visible.map((m) => m.mandate_id));
+    const groups = {};
+    settled.filter((t) => t.direction === "debit" && /^(NACH|UPI_AUTOPAY)\//.test(t.narration) && !known.has(t.mandate_id) && !/MANUAL/.test(t.narration))
+      .forEach((t) => { (groups[t.narration] = groups[t.narration] || []).push(t); });
+    for (const [narr, list] of Object.entries(groups)) {
+      const months = new Set(list.map((t) => t.date.slice(0, 7)));
+      const days = list.map((t) => t.d.getUTCDate());
+      const amtsI = list.map((t) => t.amount);
+      if (months.size >= 2 && Math.max(...days) - Math.min(...days) <= 2 && sd(amtsI) / mean(amtsI) <= 0.05) {
+        const due = nextOcc(Math.round(mean(days)));
+        if (due < paydayLatest) {
+          obligations.push({ name: narr.replace(/^(NACH|UPI_AUTOPAY)\//, "").replace(/^NACH\//, ""), type: "EMI", due, amount: mean(amtsI), typical: mean(amtsI), variable: false, source: "detected from your history", inferred: true });
+          flags.add("INFERRED_MANDATE");
+          trace.push(`Detected a recurring debit not in your mandate list: ${narr} ~${inr(mean(amtsI))} around day ${Math.round(mean(days))}`);
+        }
+      }
+    }
+    obligations.sort((a, b) => a.due - b.due);
+    out.numbers.obligations = obligations.map((o) => ({ name: o.name, due: iso(o.due), amount: o.amount, typical: Math.round(o.typical), source: o.source }));
+
+    // ---------- 3. Special moments ----------
+    const lastSalaryDate = sal[sal.length - 1].d;
+    if (iso(lastSalaryDate) === iso(asOf) && P(policy, "salary_day_protect_lever")) {
+      // Lever B: committed money between now and the next payday
+      const commits = obligations.filter((o) => o.due > asOf);
+      const protect = ceil100(commits.reduce((s, o) => s + o.amount, 0) + P(policy, "safety_buffer_inr"));
+      flags.add("SALARY_DAY_PROTECT");
+      trace.push(`Salary credited today; ${commits.length} committed debit(s) this cycle = ${inr(protect)} incl. buffer`);
+      out.state = "SALARY_DAY_PLAN";
+      out.numbers.protect_amount = protect;
+      out.card = {
+        tone: "neutral", title: "Salary's in. Want to ring-fence this month's EMIs?",
+        body: `${commits.length} debit${commits.length === 1 ? "" : "s"} will go out before your next salary. You can set aside ${inr(protect)} in a Pot now, and we'll move it back the day before each debit.`,
+        facts: commits.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`),
+        options: [{ key: "protect_pot", label: `Protect ${inr(protect)} in a Pot`, amount: protect, cost: "₹0 · move it back anytime" }, { key: "dismiss", label: "Not this month" }],
+      };
+      return finish();
+    }
+    const bounced = settled.filter((t) => t.status === "bounced" && t.d > lastSalaryDate && daysBetween(t.d, asOf) <= 3);
+    if (bounced.length) {
+      const b = bounced[bounced.length - 1];
+      trace.push(`Debit bounced on ${fmt(b.d)}: ${b.narration} ${inr(b.amount)}`);
+      out.state = "POST_BOUNCE";
+      const charge = settled.filter((t) => t.category === "bank_charge" && iso(t.d) === iso(b.d)).reduce((s, t) => s + t.amount, 0);
+      out.card = {
+        tone: "warn", title: `Your ${inr(b.amount)} ${shortName(b.narration)} payment bounced on ${fmt(b.d)}`,
+        body: `Your bank charged ${inr(charge)}. Lenders usually add their own fee and report missed EMIs to credit bureaus within about 2–3 weeks. Paying the lender directly soon usually limits the damage.`,
+        facts: [`Balance now: ${inr(balance)}`, `Next salary expected: ${fmt(paydayEarliest)}`],
+        options: [{ key: "pay_lender", label: "How to pay the lender directly", cost: "Opens lender details" }, { key: "remind_salary", label: `Remind me on ${fmt(paydayEarliest)} to pay it` }],
+      };
+      return finish();
+    }
+    if (!obligations.length && !ghost) {
+      flags.add("NO_DEBITS_BEFORE_PAYDAY");
+      trace.push("No known debits before payday: staying silent");
+      out.state = "SILENT";
+      return finish();
+    }
+
+    // ---------- 4. Discretionary spend rate (last 60 days, one-offs excluded) ----------
+    const winStart = addDays(asOf, -60);
+    const daily = {};
+    for (let d = winStart; d < asOf; d = addDays(d, 1)) daily[iso(d)] = 0;
+    let oneOffs = 0;
+    settled.filter((t) => t.direction === "debit" && DISCRETIONARY.has(t.category) && t.d >= winStart && t.d < asOf).forEach((t) => {
+      if (t.amount >= ONE_OFF_MIN) { oneOffs++; return; }
+      daily[t.date] += t.amount;
+    });
+    // Robust to bursts (festive shopping split into several payments): cap each day at the 90th-percentile day
+    const raw = Object.values(daily).sort((a, b) => a - b);
+    const capAt = raw[Math.floor(raw.length * 0.9)] || 0;
+    const burstDays = raw.filter((v) => v > capAt).length;
+    const dv = raw.map((v) => Math.min(v, capAt));
+    const mu = mean(dv), sigma = sd(dv);
+    const z = Z[P(policy, "spend_percentile_for_risk")] ?? 0.8416;
+    const spend = (n, hi) => (n <= 0 ? 0 : n * mu + (hi ? z * Math.sqrt(n) * sigma : 0));
+    out.numbers.spend_per_day = Math.round(mu);
+    trace.push(`Day-to-day spend ~${inr(mu)}/day (sd ${inr(sigma)}), ${oneOffs} one-off(s) ≥ ${inr(ONE_OFF_MIN)} excluded, ${burstDays} burst day(s) capped at ${inr(capAt)}`);
+
+    // ---------- 5. Projection ----------
+    const buffer = P(policy, "safety_buffer_inr");
+    function project(list, extraCash) {
+      let committed = 0, fail50 = 0, worst80 = -Infinity, firstFail = null, firstRisk = null;
+      for (const o of list) {
+        const n = Math.max(0, daysBetween(asOf, o.due) - 1);
+        const a50 = balance + extraCash - committed - spend(n, false);
+        const a80 = balance + extraCash - committed - spend(n, true);
+        const short50 = o.typical - a50;
+        const need80 = o.amount + buffer - a80;
+        if (short50 > fail50) { fail50 = short50; }
+        if (short50 > 0 && !firstFail) firstFail = Object.assign({ a50, short50 }, o);
+        if (need80 > 0 && !firstRisk) firstRisk = o;
+        worst80 = Math.max(worst80, need80);
+        committed += o.typical;
+      }
+      return { fail50, gap80: Math.max(0, worst80), safe80: worst80 <= 0, firstFail, firstRisk };
+    }
+    // User answers from the UNSURE card (prototype): count, or rule out, money we were unsure about
+    const pendingRefund = txns.filter((t) => t.status === "pending" && t.category === "refund").reduce((s, t) => s + t.amount, 0);
+    const pendingReimb = pendingReimbursement(settled, asOf);
+    let extra = 0;
+    if (ctx.assume.count_refund && pendingRefund) { extra += pendingRefund; trace.push(`User says the ${inr(pendingRefund)} refund will land in time: counting it`); }
+    if (ctx.assume.count_reimbursement && pendingReimb) { extra += pendingReimb.amount; trace.push(`User says ${pendingReimb.who} will pay back ${inr(pendingReimb.amount)} in time: counting it`); }
+    const ruledOut = new Set(Object.keys(ctx.assume).filter((k) => ctx.assume[k] === false));
+    if (ruledOut.size) trace.push(`User ruled out: ${[...ruledOut].join(", ")}`);
+    const base = project(obligations, extra);
+    trace.push(`Base case: ${base.safe80 ? "covered with buffer even at high spending" : base.fail50 > 0 ? "expected to fall short by " + inr(base.fail50) : "covered at typical spending, not at high spending"}`);
+
+    // What we don't count, and whether it would change the answer
+    if (pendingRefund > 0 && !ctx.assume.count_refund) flags.add("REFUND_PENDING_NOT_COUNTED");
+    const flips = [];
+    if (pendingRefund > 0 && !base.safe80 && !ctx.assume.count_refund && !ruledOut.has("count_refund")) {
+      const r = project(obligations, extra + pendingRefund);
+      if (r.safe80 || (base.fail50 > 0 && r.fail50 <= 0)) flips.push({ key: "refund", text: `A ${inr(pendingRefund)} refund is still pending. We haven't counted it; if it lands before your debit, you're covered.` });
+    }
+    if (pendingReimb && !base.safe80 && !ctx.assume.count_reimbursement && !ruledOut.has("count_reimbursement")) {
+      flags.add("JOINT_EXPENSE_PENDING");
+      const r = project(obligations, extra + pendingReimb.amount);
+      if (r.safe80 || (base.fail50 > 0 && r.fail50 <= 0)) flips.push({ key: "reimbursement", text: `You paid a shared bill on ${fmt(pendingReimb.date)}. ${pendingReimb.who} usually sends back ${inr(pendingReimb.amount)} within a few days; it hasn't arrived yet.` });
+    }
+    let ghostFlip = false;
+    if (ghost) {
+      const withGhost = project([...obligations, ghost].sort((a, b) => a.due - b.due), 0);
+      if (base.safe80 && !withGhost.safe80) { ghostFlip = true; flips.push({ key: "mandate", text: `You cancelled ${ghost.name} (${inr(ghost.amount)}, due ${fmt(ghost.due)}) recently. Cancellations can take a few days to reach the bank; if it still debits, you'd be short.` }); }
+    }
+    const vari = obligations.filter((o) => o.variable);
+    if (vari.length && !base.safe80) {
+      const typ = project(obligations.map((o) => Object.assign({}, o, { amount: o.typical })), 0);
+      if (typ.safe80) { flags.add("VARIABLE_MANDATE"); flips.push({ key: "variable", text: `${vari[0].name} can debit up to ${inr(vari[0].amount)}. Your last bills were around ${inr(vari[0].typical)}; we'll know the exact amount from the pre-debit alert 24h before.` }); }
+    }
+    const collide = obligations.filter((o) => o.due >= paydayEarliest && o.due < paydayLatest);
+    if (collide.length && !base.safe80) {
+      const r = project(obligations.filter((o) => o.due < paydayEarliest), 0);
+      if (r.safe80 || r.fail50 <= 0) { flags.add("PAYDAY_COLLISION"); flips.push({ key: "collision", text: `Your ${inr(collide[0].amount)} ${collide[0].name} is due ${fmt(collide[0].due)}. Your salary has landed anywhere from ${fmt(paydayEarliest)} to ${fmt(paydayLatest)}, so it depends on which comes first.` }); }
+    }
+
+    // ---------- 6. State ----------
+    const stale = persona.data_freshness_hours > P(policy, "stale_data_hours");
+    if (stale) { flags.add("STALE_DATA"); trace.push(`Data is ${persona.data_freshness_hours}h old (> ${P(policy, "stale_data_hours")}h): not making a call`); }
+
+    if (stale && !base.safe80) {
+      out.state = "UNSURE";
+      out.card = unsureCard(base, [{ key: "stale", text: `Your account data last refreshed ${Math.round(persona.data_freshness_hours / 24)} days ago, so we can't be sure of your balance. Pull to refresh and we'll check again.` }], obligations);
+      return finish();
+    }
+    if (base.safe80 && !ghostFlip) {
+      if (ctx.pushes_sent_this_cycle > 0) flags.add("ALREADY_COVERED");
+      out.state = "SAFE";
+      const spare = Math.min(...obligationsSpare(obligations));
+      out.numbers.spare = Math.round(spare);
+      out.card = {
+        tone: "ok",
+        title: ctx.pushes_sent_this_cycle > 0 ? "Covered now. Nice move." : `${obligations.length} debit${obligations.length > 1 ? "s" : ""} before payday look${obligations.length > 1 ? "" : "s"} covered`,
+        body: `At your usual spending you'd still have about ${inr(spare)} after ${obligations.length > 1 ? "them" : "it"}. ${pendingRefund ? "We haven't counted your pending " + inr(pendingRefund) + " refund. " : ""}We'll tell you if this changes.`,
+        facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.inferred ? " (detected)" : ""}`).concat([`Next salary expected: ${fmt(paydayEarliest)}`]),
+        options: [],
+      };
+      return finish();
+    }
+    if (flips.length || ghostFlip) {
+      out.state = "UNSURE";
+      out.card = unsureCard(base, flips, obligations);
+      return finish();
+    }
+    if (base.fail50 <= 0) {
+      flags.add("TIGHT_MARGIN");
+      out.state = "UNSURE";
+      out.card = unsureCard(base, [{ key: "tight", text: `At your usual spending you'd just make it, but with almost no margin. A couple of bigger days and it could fall short.` }], obligations);
+      return finish();
+    }
+
+    // AT_RISK
+    out.state = "AT_RISK";
+    const f = base.firstFail;
+    const daysTo = daysBetween(asOf, f.due);
+    out.numbers.gap_typical = Math.round(base.fail50);
+    out.numbers.cover_amount = ceil100(base.gap80);
+    out.numbers.days_to_debit = daysTo;
+    trace.push(`At risk: ${f.name} ${inr(f.amount)} on ${fmt(f.due)} (${daysTo}d away). Short ~${inr(base.fail50)}; ${inr(ceil100(base.gap80))} covers it with buffer at high spending`);
+
+    const opts = buildOptions(ceil100(base.gap80), f, obligations, recurringDeficit(settled), daysTo);
+
+    // Push policy (D5)
+    const cap = P(policy, "max_push_per_cycle");
+    if (daysTo <= P(policy, "nudge_days_before_debit")) {
+      if (ctx.pushes_sent_this_cycle >= cap) { flags.add("PUSH_CAP_REACHED"); trace.push(`Push cap (${cap}/cycle) reached: in-app card only`); }
+      else if (ctx.pushes_sent_this_cycle === 0 || daysTo <= P(policy, "final_nudge_days_before_debit")) {
+        out.push = true;
+        if (ctx.pushes_sent_this_cycle >= 1) flags.add("FINAL_NUDGE");
+        out.push_text = daysTo <= 1
+          ? `Tomorrow: your ${inr(f.amount)} ${shortName(f.name)}. Balance is ${inr(balance)}, about ${inr(base.fail50)} short. ${opts.nonCreditCount} way${opts.nonCreditCount === 1 ? "" : "s"} to cover it.`
+          : `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through: you're likely about ${inr(base.fail50)} short. Tap to see your options.`;
+      }
+    } else trace.push(`Debit is ${daysTo}d away (> ${P(policy, "nudge_days_before_debit")}): in-app card, no push yet`);
+
+    out.credit_shown = opts.list.some((o) => o.key === "mini_loan");
+    out.card = {
+      tone: "warn",
+      title: `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
+      body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}: roughly ${inr(base.fail50)} short. Covering ${inr(ceil100(base.gap80))} keeps a small safety margin. A bounce typically costs about ${inr(P(policy, "bounce_cost_bank_inr") + P(policy, "bounce_cost_lender_inr"))} in fees and can show up on your credit report within weeks.`,
+      facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Next salary: ${fmt(paydayEarliest)}`]),
+      options: opts.list,
+      footnote: opts.footnote,
+    };
+    return finish();
+
+    // ---------- helpers (closures over this evaluation) ----------
+    function obligationsSpare(list) {
+      let committed = 0; const res = [];
+      for (const o of list) { const n = Math.max(0, daysBetween(asOf, o.due) - 1); res.push(balance - committed - spend(n, false) - o.amount); committed += o.amount; }
+      return res.length ? res : [balance];
+    }
+    function upcomingFacts() {
+      return mandates.filter((m) => m.status === "active" && (String(m.visible_to_jupiter).toLowerCase() === "true"))
+        .map((m) => ({ due: nextOcc(+m.day_of_month), m })).sort((a, b) => a.due - b.due).slice(0, 4)
+        .map(({ due, m }) => `${fmt(due)} · ${m.merchant} · ${m.amount_type === "variable_max" ? "up to " : ""}${inr(+m.amount)}`);
+    }
+    function buildOptions(gap, f, obls, recurring, daysTo) {
+      let remaining = gap; const list = []; let nonCredit = 0;
+      const order = P(policy, "option_order");
+      for (const key of order) {
+        if (remaining <= 0) break;
+        if (key === "pot" && +persona.pot > 0) { const a = Math.min(remaining, +persona.pot); list.push({ key, label: `Move ${inr(a)} from your Pot`, sub: `${inr(+persona.pot)} available`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
+        if (key === "autogrow" && +persona.autogrow > 0) { const a = Math.min(remaining, +persona.autogrow); list.push({ key, label: `Withdraw ${inr(a)} from AutoGrow`, sub: `${inr(+persona.autogrow)} invested · instant`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
+        if (key === "own_account_topup" && String(persona.has_linked_account).toLowerCase() === "true") { list.push({ key, label: `Add ${inr(remaining)} from your other bank account`, amount: remaining, cost: "₹0" }); remaining = 0; nonCredit++; }
+        if (key === "pause_sip") {
+          obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice. This isn't investment advice.", amount: o.amount, cost: "₹0 fee · investment delayed a month" }); remaining -= o.amount; nonCredit++; });
+        }
+        if (key === "super_pot" && +persona.super_pot > 0) { const a = Math.min(remaining, +persona.super_pot); list.push({ key, label: `Break ${inr(a)} from your Super Pot`, sub: "Early-withdrawal charge applies", amount: a, cost: "Small interest loss" }); remaining -= a; nonCredit++; }
+        if (key === "mini_loan" && remaining > 0) {
+          const gate = creditGate(recurring);
+          if (gate.ok) { const a = ceil100(remaining); list.push({ key, label: `0% Mini Loan of ${inr(a)}`, sub: `Repay within 45 days · See Key Facts before you decide`, amount: a, cost: "₹0 interest", credit: true }); remaining = 0; }
+          else trace.push(`Credit not shown: ${gate.why.join("; ")}`);
+        }
+      }
+      let footnote = null;
+      if (remaining > 0) {
+        flags.add("LENDER_HANDOFF");
+        list.push({ key: "lender_handoff", label: `Ask ${shortName(f.name)} for a new date or a part payment`, sub: `Lenders often agree if you ask before ${fmt(f.due)}`, cost: "₹0", amount: 0 });
+        footnote = `Even after these, about ${inr(remaining)} is uncovered.`;
+      }
+      return { list, nonCreditCount: nonCredit + (remaining > 0 ? 1 : 0), footnote };
+    }
+    function creditGate(recurring) {
+      const why = [];
+      if (base.firstFail && base.firstFail.inferred) why.push("the at-risk debit is detected from history, not a confirmed mandate (never offer credit on a guess)");
+      if (!P(policy, "show_credit_option")) why.push("credit option disabled by policy");
+      if (persona.account_type !== "salary") why.push("not eligible (Mini Loan needs a salary account)");
+      const cd = persona.jupiter_credit_days_ago === "" || persona.jupiter_credit_days_ago == null ? null : +persona.jupiter_credit_days_ago;
+      if (cd !== null && cd < P(policy, "credit_cooldown_cycles") * 30) { flags.add("CREDIT_COOLDOWN"); why.push(`took Jupiter credit ${cd} days ago`); }
+      const ext = settled.filter((t) => t.direction === "credit" && t.category === "loan_disbursal" && !/JUPITER|AMICA/i.test(t.narration) && daysBetween(t.d, asOf) <= 60);
+      if (ext.length) { flags.add("EXTERNAL_LOANS"); why.push(`${ext.length} loan disbursal(s) from other lenders in 60 days`); }
+      if (recurring) { flags.add("RECURRING_DEFICIT"); why.push("short in 2+ of the last 3 cycles, so this is a budget gap, not a timing gap"); }
+      return { ok: why.length === 0, why };
+    }
+    function recurringDeficit(list) {
+      const months = new Set(list.filter((t) => t.status === "bounced" && t.d < lastSalaryDate && daysBetween(t.d, asOf) <= 95).map((t) => t.date.slice(0, 7)));
+      return months.size >= P(policy, "recurring_deficit_cycles");
+    }
+  }
+
+  function pendingReimbursement(settled, asOf) {
+    // A shared-expense debit in the last 7 days, where earlier ones were reimbursed by the same person within 5 days
+    const shared = settled.filter((t) => t.category === "shared_expense");
+    const reimb = settled.filter((t) => t.category === "reimbursement" && t.direction === "credit");
+    const history = shared.filter((s) => reimb.some((r) => r.d >= s.d && daysBetween(s.d, r.d) <= 5));
+    const latest = shared[shared.length - 1];
+    if (!latest || daysBetween(latest.d, asOf) > 7 || history.length < 1) return null;
+    if (reimb.some((r) => r.d >= latest.d)) return null;
+    const amounts = reimb.map((r) => r.amount);
+    const who = (reimb[reimb.length - 1].narration.split("/")[1] || "Your flatmate").split(".")[0].replace(/^\w/, (c) => c.toUpperCase());
+    return { amount: mean(amounts), date: latest.d, who };
+  }
+
+  function unsureCard(base, reasons, obligations) {
+    const f = base.firstRisk || base.firstFail || obligations[0];
+    return {
+      tone: "unsure",
+      title: f ? `We're not sure about your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)}` : "We're not sure yet",
+      body: "Here's what we can't see clearly, so we won't guess:",
+      uncertain: reasons.map((r) => r.text),
+      facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${o.variable ? "up to " : ""}${inr(o.amount)}`),
+      options: reasons.some((r) => r.key === "reimbursement")
+        ? [{ key: "answer_yes", label: "It's coming before then" }, { key: "answer_no", label: "Not this time" }]
+        : [{ key: "remind", label: f ? `Check again on ${fmt(addDays(f.due, -2))}` : "Check again later" }],
+    };
+  }
+
+  function handoffCard(reason, facts, balance) {
+    return {
+      tone: "unsure", title: "We can't forecast this one for you",
+      body: reason + " Rather than guess, here's what we know for sure.",
+      facts: [`Balance now: ${inr(balance)}`].concat(facts),
+      options: [{ key: "remind_each", label: "Remind me 2 days before each debit" }],
+    };
+  }
+
+  function shortName(name) {
+    const n = String(name).replace(/^(NACH|UPI_AUTOPAY|UPI)\//, "").split("/")[0];
+    if (/EMI|LOAN/i.test(n)) return (n.match(/(BIKE|IPHONE|CAR|HOME|TWO WHEELER)/i) ? n.match(/(BIKE|IPHONE|CAR|HOME|TWO WHEELER)/i)[0].toLowerCase() + " " : "") + "EMI";
+    if (/SIP/i.test(n)) return "SIP";
+    if (/INSURANCE/i.test(n)) return "insurance premium";
+    if (/CC|CARD/i.test(n)) return "card bill";
+    return n.toLowerCase();
+  }
+
+  const api = { evaluate };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.PaydayEngine = api;
+})(typeof window !== "undefined" ? window : globalThis);

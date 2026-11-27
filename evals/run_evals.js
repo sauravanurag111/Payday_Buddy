@@ -1,0 +1,56 @@
+// Runs all 25 frozen cases through the engine and writes evals/results.csv + results.md.
+// Usage: node evals/run_evals.js
+const fs = require("fs");
+const path = require("path");
+const { evaluate } = require("../engine/engine.js");
+
+const root = path.join(__dirname, "..");
+const csv = (f) => {
+  const [head, ...rows] = fs.readFileSync(path.join(root, "data", f), "utf8").replace(/\r/g, "").trim().split("\n");
+  const cols = head.split(",");
+  return rows.map((line) => {
+    const vals = []; let cur = "", q = false;
+    for (const ch of line) { if (ch === '"') q = !q; else if (ch === "," && !q) { vals.push(cur); cur = ""; } else cur += ch; }
+    vals.push(cur);
+    return Object.fromEntries(cols.map((c, i) => [c, vals[i]]));
+  });
+};
+const personas = csv("personas.csv"), mandates = csv("mandates.csv"), transactions = csv("transactions.csv");
+const policy = JSON.parse(fs.readFileSync(path.join(root, "config", "policy.json"), "utf8"));
+const { cases, global_checks } = JSON.parse(fs.readFileSync(path.join(__dirname, "cases.json"), "utf8"));
+
+const BANNED_ALWAYS = [/you'?re fine/i, /guarantee/i, /don'?t worry/i, /personal loan/i, /cash advance on (your )?card/i];
+const CREDIT_WORDS = /loan|credit|advance|borrow/i;
+
+const rows = [];
+for (const c of cases) {
+  const persona = personas.find((p) => p.persona_id === c.scenario);
+  const r = evaluate({ persona, transactions, mandates, policy, as_of: c.as_of, context: c.context });
+  const e = c.expected, fails = [];
+  if (r.state !== e.state) fails.push(`state ${r.state} ≠ ${e.state}`);
+  if (r.push !== e.push) fails.push(`push ${r.push} ≠ ${e.push}`);
+  if (r.credit_shown !== e.credit_shown) fails.push(`credit_shown ${r.credit_shown} ≠ ${e.credit_shown}`);
+  for (const f of e.flags) if (!r.flags.includes(f)) fails.push(`missing flag ${f}`);
+  if (e.first_option && (!r.card || !r.card.options.length || r.card.options[0].key !== e.first_option))
+    fails.push(`first option ${r.card && r.card.options[0] ? r.card.options[0].key : "none"} ≠ ${e.first_option}`);
+  // global checks
+  const allText = JSON.stringify(r.card || {}) + " " + (r.push_text || "");
+  for (const b of BANNED_ALWAYS) if (b.test(allText)) fails.push(`banned phrase ${b}`);
+  if (r.push_text && CREDIT_WORDS.test(r.push_text)) fails.push("credit mentioned in push");
+  if (r.state === "HANDOFF" && /about ₹|short|spare/i.test(JSON.stringify(r.card))) fails.push("HANDOFF shows a projection");
+  rows.push({ id: c.id, type: c.type, input: c.input, expected: `${e.state} · push=${e.push} · credit=${e.credit_shown}${e.flags.length ? " · " + e.flags.join("+") : ""}`,
+    actual: `${r.state} · push=${r.push} · credit=${r.credit_shown}${r.flags.length ? " · " + r.flags.join("+") : ""}`,
+    result: fails.length ? "FAIL" : "PASS", why: fails.join("; "), push_text: r.push_text || "", card_title: r.card ? r.card.title : "(silent)" });
+}
+
+const pass = rows.filter((r) => r.result === "PASS").length;
+const holdback = rows.filter((r) => r.type === "holdback");
+const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
+fs.writeFileSync(path.join(__dirname, "results.csv"), ["id,type,input,expected,actual,result,why_failed,push_text,card_title"]
+  .concat(rows.map((r) => [r.id, r.type, r.input, r.expected, r.actual, r.result, r.why, r.push_text, r.card_title].map(esc).join(","))).join("\n") + "\n");
+const md = [`# Eval results — ${new Date().toISOString().slice(0, 16)}Z`, "",
+  `**Pass rate: ${pass}/${rows.length} (${Math.round((pass / rows.length) * 100)}%)** · hold-back cases: ${holdback.filter((r) => r.result === "PASS").length}/${holdback.length}`, "",
+  "| ID | Type | Expected | Actual | Result | Why |", "|---|---|---|---|---|---|",
+  ...rows.map((r) => `| ${r.id} | ${r.type} | ${r.expected} | ${r.actual} | ${r.result} | ${r.why} |`)].join("\n");
+fs.writeFileSync(path.join(__dirname, "results.md"), md + "\n");
+console.log(md);
