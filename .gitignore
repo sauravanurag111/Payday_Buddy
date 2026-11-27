@@ -1,3 +1,4 @@
 *.zip
 *.bundle
 .env.local
+__pycache__/

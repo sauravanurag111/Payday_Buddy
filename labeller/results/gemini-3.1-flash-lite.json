@@ -1,0 +1,46 @@
+{
+ "model": "gemini-3.1-flash-lite",
+ "rows": 104,
+ "accuracy": 0.9808,
+ "critical_accuracy": 1.0,
+ "critical_rows": 66,
+ "errors": [
+  {
+   "id": "B087",
+   "narration": "UPI/rahul.verma@okhdfc/dinner",
+   "truth": "p2p_out",
+   "acceptable": [
+    "p2p_out"
+   ],
+   "pred": "food",
+   "conf": 0.9,
+   "ok": false,
+   "critical": false
+  },
+  {
+   "id": "B088",
+   "narration": "UPI/amit.k99@oksbi/movie tix",
+   "truth": "p2p_out",
+   "acceptable": [
+    "p2p_out"
+   ],
+   "pred": "entertainment",
+   "conf": 0.9,
+   "ok": false,
+   "critical": false
+  }
+ ],
+ "correct_abstentions": 3,
+ "unnecessary_unknowns": 0,
+ "usage": {
+  "input": 7811,
+  "output": 3490,
+  "thinking": 0,
+  "seconds": 23.979999999999997,
+  "calls": 4
+ },
+ "tokens_per_row": {
+  "input": 75.1,
+  "output": 33.6
+ }
+}

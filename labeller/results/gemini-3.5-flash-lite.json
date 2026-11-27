@@ -1,0 +1,82 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "rows": 104,
+ "accuracy": 0.9519,
+ "critical_accuracy": 0.9848,
+ "critical_rows": 66,
+ "errors": [
+  {
+   "id": "B061",
+   "narration": "UPI/BYJUS TUITION/EMI",
+   "truth": "emi",
+   "acceptable": [
+    "emi"
+   ],
+   "pred": "education_fee",
+   "conf": 0.95,
+   "ok": false,
+   "critical": true
+  },
+  {
+   "id": "B087",
+   "narration": "UPI/rahul.verma@okhdfc/dinner",
+   "truth": "p2p_out",
+   "acceptable": [
+    "p2p_out"
+   ],
+   "pred": "food",
+   "conf": 0.85,
+   "ok": false,
+   "critical": false
+  },
+  {
+   "id": "B088",
+   "narration": "UPI/amit.k99@oksbi/movie tix",
+   "truth": "p2p_out",
+   "acceptable": [
+    "p2p_out"
+   ],
+   "pred": "entertainment",
+   "conf": 0.85,
+   "ok": false,
+   "critical": false
+  },
+  {
+   "id": "B089",
+   "narration": "UPI/rohit.m@okicici/paid back, thanks",
+   "truth": "p2p_out",
+   "acceptable": [
+    "p2p_out"
+   ],
+   "pred": "reimbursement",
+   "conf": 0.7,
+   "ok": false,
+   "critical": false
+  },
+  {
+   "id": "B101",
+   "narration": "UPI/APOLLO PHARMACY",
+   "truth": "shopping",
+   "acceptable": [
+    "shopping"
+   ],
+   "pred": "groceries",
+   "conf": 0.7,
+   "ok": false,
+   "critical": false
+  }
+ ],
+ "correct_abstentions": 3,
+ "unnecessary_unknowns": 0,
+ "usage": {
+  "input": 7811,
+  "output": 4422,
+  "thinking": 0,
+  "seconds": 11.72,
+  "calls": 4
+ },
+ "tokens_per_row": {
+  "input": 75.1,
+  "output": 42.5
+ }
+}

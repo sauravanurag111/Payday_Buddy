@@ -1,0 +1,23 @@
+persona_id,label,account_type,data_freshness_hours,pot,autogrow,super_pot,has_linked_account,jupiter_credit_days_ago,opening_balance,calibration_spend,bounces
+S01,"Stable, comfortable",salary,2,0,0,0,False,,9147.0,0,
+S02,Core shortfall (P4-like: rent drains account),salary,2,3000,0,0,False,,9000,10385.0,2026-11-29
+S03,"Shortfall, SIP + iPhone EMI, no Pot, credit-eligible",salary,2,0,0,0,False,,9000,10594.0,
+S04,Same as S03 but took Mini Loan 20 days ago,salary,2,0,0,0,False,20,9000,16420.0,
+S05,Recurring deficit (bounced 2 cycles),salary,2,0,0,0,False,,1585.0,0.0,2026-08-29 2026-09-29 2026-10-29
+S06,Irregular salary (contract),salary,2,0,0,0,False,,9000,8233.0,
+S07,Mandate cancelled yesterday,salary,2,0,0,0,False,,9000,9838.0,
+S08,"Joint expense, reimbursement pending",salary,2,0,0,0,False,,9707.0,0,
+S09,"Refund pending, needed",salary,2,0,0,0,False,,9000,10257.0,
+S10,"Refund pending, not needed",salary,2,0,0,0,False,,9000,4595.0,
+S11,Stale data (AA sync 50h old),salary,50,0,0,0,False,,9000,9208.0,
+S12,"Mandate not in list, seen in history",salary,2,0,0,0,False,,9000,11961.0,
+S13,"New user, one salary credit",salary,2,0,0,0,False,,8000,1819.0,
+S14,Variable card AutoPay,salary,2,0,0,0,False,,9000,11480.0,
+S15,"Salary near month end, EMI on the 1st",salary,2,0,0,0,False,,9000,12715.0,
+S19,Salary day (lever B),salary,2,0,0,0,False,,9000,3291.0,
+S20,Acted on warning (moved Pot money),salary,2,0,0,0,False,,9000,11443.0,
+S21,Tight margin,salary,2,0,0,0,False,,9000,8077.0,
+S22,No debits before payday,salary,2,0,0,0,False,,9000,11788.0,
+S23,"Short, money in AutoGrow",salary,2,0,8000,0,False,,9000,9670.0,
+S24,"Short, recent loan from another app",salary,2,0,0,0,False,,9000,20482.0,
+S25,"Big gap, not a salary account",regular,2,1000,0,0,False,,16000,18002.0,

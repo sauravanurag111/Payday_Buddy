@@ -1,0 +1,34 @@
+{
+ "model": "gemini-3.5-flash",
+ "rows": 104,
+ "accuracy": 0.9904,
+ "critical_accuracy": 0.9848,
+ "critical_rows": 66,
+ "errors": [
+  {
+   "id": "B061",
+   "narration": "UPI/BYJUS TUITION/EMI",
+   "truth": "emi",
+   "acceptable": [
+    "emi"
+   ],
+   "pred": "education_fee",
+   "conf": 0.95,
+   "ok": false,
+   "critical": true
+  }
+ ],
+ "correct_abstentions": 3,
+ "unnecessary_unknowns": 0,
+ "usage": {
+  "input": 7811,
+  "output": 3650,
+  "thinking": 7044,
+  "seconds": 55.61999999999999,
+  "calls": 4
+ },
+ "tokens_per_row": {
+  "input": 75.1,
+  "output": 102.8
+ }
+}

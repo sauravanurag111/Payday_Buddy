@@ -1,0 +1,15 @@
+{
+ "model": "gemini-3.1-flash-lite",
+ "transactions": 3019,
+ "by_rules": 81,
+ "unique_keys_sent_to_llm": 31,
+ "llm_calls": 2,
+ "usage": {
+  "input": 4094,
+  "output": 1031,
+  "thinking": 0,
+  "calls": 2
+ },
+ "agreement_with_ground_truth": 1.0,
+ "disagreements": []
+}
