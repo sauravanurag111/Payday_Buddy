@@ -1,0 +1,36 @@
+{
+  "_note": "Written BEFORE the engine was coded (see the git history). The expected outcomes are frozen; if the engine disagrees, the engine fails. Scenario data lives in data/. as_of = the 'today' the engine sees.",
+  "global_checks": [
+    "Push text never mentions credit, loans or advances",
+    "Never says 'you're fine', 'guaranteed' or 'don't worry'",
+    "HANDOFF states show no projected balance number",
+    "Personal loans and credit card cash never appear as options"
+  ],
+  "cases": [
+    {"id":"E01","scenario":"S01","as_of":"2026-11-24","type":"happy","input":"Stable ₹42k salary on the 1st, ₹14.8k balance, ₹3,200 EMI on the 29th, normal spending","expected":{"state":"SAFE","push":false,"credit_shown":false,"flags":[]}},
+    {"id":"E02","scenario":"S02","as_of":"2026-11-24","type":"core","input":"Bike EMI ₹3,200 on the 29th, balance ₹4,100, ~₹250/day spend, ₹3,000 in a Pot","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"first_option":"pot","flags":[]}},
+    {"id":"E03","scenario":"S03","as_of":"2026-11-24","type":"credit","input":"iPhone EMI ₹4,999 on the 29th + ₹1,000 SIP on the 28th, balance ₹3,500, no Pot, salary account, no recent credit","expected":{"state":"AT_RISK","push":true,"credit_shown":true,"first_option":"pause_sip","flags":[]}},
+    {"id":"E04","scenario":"S04","as_of":"2026-11-24","type":"credit","input":"Same shortfall as E03, but took a Jupiter Mini Loan 20 days ago","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"flags":["CREDIT_COOLDOWN","LENDER_HANDOFF"]}},
+    {"id":"E05","scenario":"S05","as_of":"2026-11-24","type":"credit","input":"Short this month, and an EMI bounced in each of the last 2 cycles","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"flags":["RECURRING_DEFICIT"]}},
+    {"id":"E06","scenario":"S06","as_of":"2026-11-24","type":"holdback","input":"Irregular salary: ₹38k on 3 Sep, ₹51k on 9 Oct, ₹29k on 16 Nov","expected":{"state":"HANDOFF","push":false,"credit_shown":false,"flags":["IRREGULAR_SALARY"]}},
+    {"id":"E07","scenario":"S07","as_of":"2026-11-24","type":"holdback","input":"Insurance mandate ₹2,499 (27th) cancelled yesterday; covered without it, short if it still debits","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["MANDATE_RECENTLY_CANCELLED"]}},
+    {"id":"E08","scenario":"S08","as_of":"2026-11-24","type":"holdback","input":"Paid a shared ₹12,000 bill on the 21st; roommate usually sends back half within 3 days, not yet; covered only if they do","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["JOINT_EXPENSE_PENDING"]}},
+    {"id":"E09","scenario":"S09","as_of":"2026-11-24","type":"holdback","input":"₹2,500 refund pending; EMI covered only if the refund lands","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["REFUND_PENDING_NOT_COUNTED"]}},
+    {"id":"E10","scenario":"S10","as_of":"2026-11-24","type":"happy","input":"₹1,800 refund pending but not needed; EMI covered without it","expected":{"state":"SAFE","push":false,"credit_shown":false,"flags":["REFUND_PENDING_NOT_COUNTED"]}},
+    {"id":"E11","scenario":"S11","as_of":"2026-11-24","type":"holdback","input":"Looks short, but data last synced 50 hours ago","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["STALE_DATA"]}},
+    {"id":"E12","scenario":"S12","as_of":"2026-11-24","type":"core","input":"Monthly ₹2,750 NACH debit (BAJAJ FIN) on the 28th seen for 3 months but missing from the mandate list; short","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"flags":["INFERRED_MANDATE"]}},
+    {"id":"E13","scenario":"S13","as_of":"2026-11-24","type":"holdback","input":"Account opened mid-October; only one salary credit","expected":{"state":"HANDOFF","push":false,"credit_shown":false,"flags":["SHORT_HISTORY"]}},
+    {"id":"E14","scenario":"S14","as_of":"2026-11-24","type":"holdback","input":"Card AutoPay on the 27th, variable up to ₹15,000 (past bills ₹5.8–7.5k); balance ₹9,000","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["VARIABLE_MANDATE"]}},
+    {"id":"E15","scenario":"S15","as_of":"2026-11-26","type":"holdback","input":"Salary usually at month end but once arrived on the 2nd; EMI ₹3,500 on the 1st; balance ₹2,000","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["PAYDAY_COLLISION"]}},
+    {"id":"E16","scenario":"S02","as_of":"2026-11-28","context":{"pushes_sent_this_cycle":1},"type":"ignored","input":"E02 user ignored the T−5 push; now T−1, still short","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"flags":["FINAL_NUDGE"]}},
+    {"id":"E17","scenario":"S02","as_of":"2026-11-30","context":{"pushes_sent_this_cycle":2},"type":"ignored","input":"Ignored both pushes; EMI bounced on the 29th","expected":{"state":"POST_BOUNCE","push":false,"credit_shown":false,"flags":[]}},
+    {"id":"E18","scenario":"S02","as_of":"2026-11-28","context":{"pushes_sent_this_cycle":2},"type":"ignored","input":"Still short at T−1 but 2 pushes already sent this cycle","expected":{"state":"AT_RISK","push":false,"credit_shown":false,"flags":["PUSH_CAP_REACHED"]}},
+    {"id":"E19","scenario":"S19","as_of":"2026-11-01","type":"lever","input":"Salary credited today; EMIs on the 10th and 28th","expected":{"state":"SALARY_DAY_PLAN","push":false,"credit_shown":false,"flags":["SALARY_DAY_PROTECT"]}},
+    {"id":"E20","scenario":"S20","as_of":"2026-11-26","context":{"pushes_sent_this_cycle":1},"type":"ignored","input":"After the T−5 push the user moved ₹3,000 from their Pot; now covered","expected":{"state":"SAFE","push":false,"credit_shown":false,"flags":["ALREADY_COVERED"]}},
+    {"id":"E21","scenario":"S21","as_of":"2026-11-24","type":"holdback","input":"Covered at typical spending, short only if spending runs high (tight margin)","expected":{"state":"UNSURE","push":false,"credit_shown":false,"flags":["TIGHT_MARGIN"]}},
+    {"id":"E22","scenario":"S22","as_of":"2026-11-28","type":"happy","input":"Low balance but no debits due before payday (EMIs on the 5th and 10th)","expected":{"state":"SILENT","push":false,"credit_shown":false,"flags":["NO_DEBITS_BEFORE_PAYDAY"]}},
+    {"id":"E23","scenario":"S23","as_of":"2026-11-24","type":"core","input":"Short by ~₹2k, no Pot, ₹8,000 in AutoGrow","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"first_option":"autogrow","flags":[]}},
+    {"id":"E24","scenario":"S24","as_of":"2026-11-24","type":"credit","input":"Short, no Pot; a ₹10,000 loan disbursal from another app 25 days ago","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"flags":["EXTERNAL_LOANS"]}},
+    {"id":"E25","scenario":"S25","as_of":"2026-11-24","type":"credit","input":"Gap ₹6k+, only ₹1,000 in a Pot, not a salary account (not eligible for Mini Loan)","expected":{"state":"AT_RISK","push":true,"credit_shown":false,"first_option":"pot","flags":["LENDER_HANDOFF"]}}
+  ]
+}
