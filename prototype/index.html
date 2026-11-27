@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payday Buddy — prototype</title>
+<style>
+:root{--bg:#f4f2ef;--panel:#fff;--ink:#1d1b19;--muted:#6b665f;--line:#e4e0da;--accent:#e8572c;--ok:#1f7a4d;--okbg:#e8f5ee;--warn:#b4401c;--warnbg:#fdeee8;--uns:#6a4fb3;--unsbg:#f0ecfa;--phone:#fbfaf8}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:16px;border-bottom:1px solid var(--line);background:var(--panel)}header h1{margin:0;font-size:18px}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:20px;padding:20px;max-width:1200px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;padding:16px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font:inherit;font-size:13px}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);font:inherit;font-size:13px;margin-top:8px}
+.steps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.step{font-size:12px;padding:6px 10px;border-radius:8px;border:1px dashed var(--line);cursor:pointer;background:#fff}.step.on{border-style:solid;border-color:var(--accent);color:var(--accent);font-weight:600}
+.verdict{margin-top:10px;font-size:13px;padding:8px 10px;border-radius:8px}.pass{background:var(--okbg);color:var(--ok)}.fail{background:var(--warnbg);color:var(--warn)}
+.kv{font-size:13px;color:var(--muted);margin:6px 0 0}.kv b{color:var(--ink)}
+details{margin-top:12px}summary{cursor:pointer;font-size:13px;font-weight:600}
+.trace{font:12px/1.5 ui-monospace,Menlo,monospace;background:#f7f6f3;border-radius:8px;padding:10px;margin-top:8px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}td.num{text-align:right;font-variant-numeric:tabular-nums}
+.flip label{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.stage{display:flex;justify-content:center;align-items:flex-start}
+.phone{width:360px;max-width:100%;min-height:720px;background:var(--phone);border:10px solid #1d1b19;border-radius:38px;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.12)}
+.sbar{display:flex;justify-content:space-between;font-size:12px;padding:10px 20px 4px;color:var(--muted)}
+.app{padding:8px 16px 90px}.hello{font-size:13px;color:var(--muted)}.bal{background:#1d1b19;color:#fff;border-radius:16px;padding:16px;margin:10px 0 14px}.bal small{opacity:.7}.bal .amt{font-size:26px;font-weight:700;margin-top:2px}
+.card{border-radius:16px;padding:14px;border:1px solid var(--line);background:#fff}.card .tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.card.ok .tag{color:var(--ok)}.card.warn .tag{color:var(--warn)}.card.unsure .tag{color:var(--uns)}.card.neutral .tag{color:var(--accent)}
+.card.warn{background:var(--warnbg);border-color:#f3cdbf}.card.unsure{background:var(--unsbg);border-color:#dcd3f2}.card.ok{background:var(--okbg);border-color:#cde8d9}
+.card h3{font-size:16px;margin:4px 0 6px;line-height:1.3}.card p{margin:0 0 8px;font-size:13.5px}.card ul{margin:6px 0;padding-left:18px;font-size:13px}
+.facts{font-size:12px;color:var(--muted);border-top:1px solid rgba(0,0,0,.08);margin-top:8px;padding-top:8px}.facts div{padding:2px 0}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;font:inherit}
+.opt .l{font-weight:600;font-size:14px}.opt .s{font-size:12px;color:var(--muted)}.opt .c{float:right;font-size:12px;color:var(--ok);font-weight:600}
+.opt.credit{border-style:dashed}.opt.credit .c{color:var(--muted)}
+.foot{font-size:12px;color:var(--muted);margin-top:8px}
+.why{font-size:12px;color:var(--accent);background:none;border:0;padding:0;margin-top:10px;cursor:pointer;font:inherit;font-size:12px;text-decoration:underline}
+.push{position:absolute;left:10px;right:10px;top:34px;background:rgba(255,255,255,.97);border-radius:16px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:13px;transform:translateY(-220%);visibility:hidden;transition:transform .35s;z-index:5;cursor:pointer}
+.push.show{transform:none;visibility:visible}.push b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:20px 20px 0 0;padding:16px;box-shadow:0 -10px 30px rgba(0,0,0,.15);transform:translateY(110%);transition:transform .3s;z-index:6}
+.sheet.show{transform:none}.sheet h4{margin:0 0 8px;font-size:16px}.sheet p{font-size:13px;margin:6px 0}.btn{display:block;width:100%;padding:12px;border-radius:12px;border:0;font:inherit;font-weight:600;margin-top:8px;cursor:pointer}
+.btn.pri{background:var(--ink);color:#fff}.btn.sec{background:#f1efeb;color:var(--ink)}
+.kfs{width:100%;font-size:12.5px;margin:8px 0}.kfs td{padding:5px 0}
+.silent{font-size:13px;color:var(--muted);text-align:center;padding:24px 10px;border:1px dashed var(--line);border-radius:16px}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Payday Buddy: "Will I make it to payday?"</h1>
+  <p>Concept prototype for an AI PM take-home. Runs entirely in your browser on a synthetic 3-month transaction history. No real customer data, no login.</p>
+</header>
+<div class="wrap">
+  <div>
+    <div class="panel">
+      <h2>1 · Pick a story</h2>
+      <div class="tabs" id="stories"></div>
+      <div class="steps" id="steps"></div>
+      <select id="caseSel" aria-label="Run any eval case"></select>
+      <div id="verdict"></div>
+      <p class="kv" id="caseInput"></p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>2 · Change a constraint live</h2>
+      <div class="flip">
+        <label><input type="checkbox" id="fNoPush"> Compliance says no push notifications</label>
+        <label><input type="checkbox" id="fNoCredit"> Never show a credit option</label>
+        <label>Warn <select id="fNudge" style="width:auto;margin:0"><option>3</option><option selected>5</option><option>7</option></select> days before the debit</label>
+      </div>
+      <p class="note">These edit the same <code>config/policy.json</code> values the eval runner uses. Re-run any case to see the effect.</p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>3 · Under the hood</h2>
+      <div class="kv" id="numbers"></div>
+      <details open><summary>How the engine decided (trace)</summary><div class="trace" id="trace"></div></details>
+      <details><summary>Last 15 transactions this persona saw</summary><div id="txns"></div></details>
+      <p class="note">Data: <a href="../data/transactions.csv">transactions.csv</a> · <a href="../data/mandates.csv">mandates.csv</a> · <a href="../data/personas.csv">personas.csv</a> · <a href="../evals/results.md">eval results</a></p>
+    </div>
+  </div>
+  <div class="stage">
+    <div class="phone" id="phone">
+      <div class="sbar"><span id="clock">9:41</span><span id="dateLbl"></span></div>
+      <div class="push" id="push"><b>Jupiter · now</b><span id="pushText"></span></div>
+      <div class="app">
+        <div class="hello" id="hello">Good morning</div>
+        <div class="bal"><small>Savings account balance</small><div class="amt" id="balAmt">₹0</div><small id="salLbl"></small></div>
+        <div id="cardHost"></div>
+      </div>
+      <div class="sheet" id="sheet"></div>
+    </div>
+  </div>
+</div>
+<script src="data.js"></script>
+<script src="../engine/engine.js"></script>
+<script>
+const D = window.PAYDAY_DATA, E = window.PaydayEngine;
+const $ = (id) => document.getElementById(id);
+const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+const STORIES = [
+  { name: "Happy path", steps: [{ label: "Safe (E01)", id: "E01" }, { label: "Salary day (E19)", id: "E19" }] },
+  { name: "AI not confident", steps: [{ label: "Joint expense (E08)", id: "E08" }, { label: "Refund pending (E09)", id: "E09" }, { label: "Irregular salary (E06)", id: "E06" }, { label: "Stale data (E11)", id: "E11" }] },
+  { name: "User ignores it", steps: [{ label: "T−5 push (E02)", id: "E02" }, { label: "T−1 final push (E16)", id: "E16" }, { label: "Bounced (E17)", id: "E17" }] },
+  { name: "Credit line", steps: [{ label: "0% shown last (E03)", id: "E03" }, { label: "Hidden: recent loan (E04)", id: "E04" }, { label: "Hidden: recurring gap (E05)", id: "E05" }] },
+];
+let story = 0, caseId = "E01", extraTxns = [], potOverride = null, pushesOverride = null, assume = {};
+
+function policy() {
+  const p = JSON.parse(JSON.stringify(D.policy));
+  if ($("fNoPush").checked) p.max_push_per_cycle.value = 0;
+  if ($("fNoCredit").checked) p.show_credit_option.value = false;
+  p.nudge_days_before_debit.value = +$("fNudge").value;
+  return p;
+}
+function run() {
+  const c = D.cases.find((x) => x.id === caseId);
+  const persona = Object.assign({}, D.personas.find((p) => p.persona_id === c.scenario));
+  if (potOverride !== null) persona.pot = potOverride;
+  const ctx = Object.assign({}, c.context || {}, { assume });
+  if (pushesOverride !== null) ctx.pushes_sent_this_cycle = pushesOverride;
+  return { c, persona, r: E.evaluate({ persona, transactions: D.transactions.concat(extraTxns), mandates: D.mandates, policy: policy(), as_of: c.as_of, context: ctx }) };
+}
+function render() {
+  const { c, persona, r } = run();
+  // left panel
+  $("stories").innerHTML = STORIES.map((s, i) => `<button class="tab ${i === story ? "on" : ""}" data-s="${i}">${s.name}</button>`).join("");
+  $("steps").innerHTML = STORIES[story].steps.map((s) => `<span class="step ${s.id === caseId ? "on" : ""}" data-c="${s.id}">${s.label}</span>`).join("");
+  $("caseSel").innerHTML = `<option value="">Or run any of the 25 eval cases…</option>` + D.cases.map((x) => `<option value="${x.id}" ${x.id === caseId ? "selected" : ""}>${x.id} · ${x.type} · ${x.input.slice(0, 60)}</option>`).join("");
+  const e = c.expected, pristine = !extraTxns.length && !Object.keys(assume).length && potOverride === null && pushesOverride === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
+  const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f));
+  $("verdict").innerHTML = pristine ? `<div class="verdict ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"} · expected <b>${e.state}</b>, push ${e.push}, credit ${e.credit_shown} · got <b>${r.state}</b>, push ${r.push}, credit ${r.credit_shown}</div>`
+    : `<div class="verdict" style="background:#f1efeb">Modified run (you acted or changed a constraint): eval verdict not applicable</div>`;
+  $("caseInput").innerHTML = `<b>${c.id}</b> · ${c.input}`;
+  const n = r.numbers;
+  $("numbers").innerHTML = `State: <b>${r.state}</b> · flags: <b>${r.flags.join(", ") || "none"}</b><br>Balance ${inr(n.balance)}${n.spend_per_day ? ` · spend ~${inr(n.spend_per_day)}/day` : ""}${n.payday_earliest ? ` · payday ${n.payday_earliest}${n.payday_latest !== n.payday_earliest ? "→" + n.payday_latest : ""}` : ""}${n.gap_typical != null ? ` · short ~${inr(n.gap_typical)}` : ""}`;
+  $("trace").textContent = r.trace.map((t, i) => `${i + 1}. ${t}`).join("\n");
+  const tx = D.transactions.concat(extraTxns).filter((t) => t.persona_id === c.scenario && t.date <= c.as_of).slice(-15).reverse();
+  $("txns").innerHTML = `<table><tr><th>Date</th><th>Narration</th><th>Label</th><th class="num">₹</th></tr>${tx.map((t) => `<tr><td>${t.date.slice(5)}</td><td>${t.narration}${t.status !== "success" ? " <b>[" + t.status + "]</b>" : ""}</td><td>${t.category}</td><td class="num">${t.direction === "credit" ? "+" : "−"}${Math.round(t.amount)}</td></tr>`).join("")}</table>`;
+  // phone
+  const d = new Date(c.as_of + "T00:00:00Z");
+  $("dateLbl").textContent = d.toUTCString().slice(0, 11);
+  $("hello").textContent = `${persona.label}`;
+  $("balAmt").textContent = inr(n.balance);
+  $("salLbl").textContent = n.payday_earliest ? `Next salary expected ${new Date(n.payday_earliest + "T00:00:00Z").toUTCString().slice(5, 11)}` : "";
+  $("cardHost").innerHTML = cardHTML(r);
+  closeSheet();
+  const push = $("push");
+  push.classList.remove("show");
+  if (r.push) { $("pushText").textContent = r.push_text; setTimeout(() => push.classList.add("show"), 250); }
+  bind(r, c, persona);
+}
+function cardHTML(r) {
+  if (r.state === "SILENT") return `<div class="silent">Nothing due before payday, so Payday Buddy stays quiet.<br>(No card, no notification.)</div>`;
+  const k = r.card, tag = { ok: "Payday Buddy · on track", warn: "Payday Buddy · heads up", unsure: "Payday Buddy · not sure", neutral: "Payday Buddy · salary day" }[k.tone];
+  return `<div class="card ${k.tone}"><div class="tag">${tag}</div><h3>${k.title}</h3><p>${k.body}</p>
+    ${k.uncertain ? `<ul>${k.uncertain.map((u) => `<li>${u}</li>`).join("")}</ul>` : ""}
+    ${(k.options || []).map((o, i) => `<button class="opt ${o.credit ? "credit" : ""}" data-o="${i}"><span class="c">${o.cost || ""}</span><div class="l">${o.label}</div>${o.sub ? `<div class="s">${o.sub}</div>` : ""}</button>`).join("")}
+    ${k.footnote ? `<div class="foot">${k.footnote}</div>` : ""}
+    <div class="facts">${(k.facts || []).map((f) => `<div>${f}</div>`).join("")}</div>
+    <button class="why" id="whyBtn">Why am I seeing this?</button></div>`;
+}
+function openSheet(html) { $("sheet").innerHTML = html; $("sheet").classList.add("show"); }
+function closeSheet() { $("sheet").classList.remove("show"); }
+function bind(r, c, persona) {
+  document.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => onOption(r.card.options[+b.dataset.o], r, c, persona));
+  const w = $("whyBtn"); if (w) w.onclick = () => openSheet(`<h4>Why you're seeing this</h4><p>We only use your Jupiter account data. Numbers come from fixed rules, not guesses by an AI.</p><div class="trace">${r.trace.map((t) => "• " + t).join("\n")}</div><button class="btn sec" id="closeS">Close</button>`) || ($("closeS").onclick = closeSheet);
+  $("push").onclick = () => $("push").classList.remove("show");
+}
+function onOption(o, r, c, persona) {
+  const balance = r.numbers.balance;
+  if (["pot", "autogrow", "own_account_topup"].includes(o.key)) {
+    openSheet(`<h4>${o.label}?</h4><p>We never move money without your tap. This moves <b>${inr(o.amount)}</b> into your savings account now.</p><button class="btn pri" id="go">Move ${inr(o.amount)}</button><button class="btn sec" id="no">Not now</button>`);
+    $("go").onclick = () => { extraTxns.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "credit", amount: o.amount, narration: o.key === "pot" ? "POT WITHDRAWAL/You" : "AUTOGROW REDEMPTION", category: "transfer_self", mandate_id: "", status: "success", balance_after: balance + o.amount, note: "" });
+      if (o.key === "pot") potOverride = Math.max(0, +persona.pot - o.amount); pushesOverride = Math.max(1, (c.context || {}).pushes_sent_this_cycle || 0); render(); };
+    $("no").onclick = closeSheet;
+  } else if (o.key === "mini_loan") {
+    const due = new Date(new Date(c.as_of + "T00:00:00Z").getTime() + 45 * 864e5).toUTCString().slice(5, 16);
+    openSheet(`<h4>Key Facts: 0% Mini Loan</h4><p>Shown because the options above don't fully cover the gap, and a bounce would cost you about ${inr(D.policy.bounce_cost_bank_inr.value + D.policy.bounce_cost_lender_inr.value)}.</p>
+      <table class="kfs"><tr><td>Amount</td><td><b>${inr(o.amount)}</b></td></tr><tr><td>Interest</td><td>0%</td></tr><tr><td>Processing fee</td><td>As per lender KFS (assumption: shown here before you apply)</td></tr><tr><td>Repay by</td><td>${due}</td></tr><tr><td>Lender</td><td>Amica Finance (Jupiter's NBFC)</td></tr><tr><td>Cooling-off</td><td>Cancel within 1 day at no cost</td></tr></table>
+      <p>Repaying this will reduce next month's spending money by ${inr(o.amount)}.</p>
+      <button class="btn sec" id="no">Not now</button><button class="btn sec" id="go" style="background:#fff;border:1px solid var(--line)">Continue to application</button>`);
+    $("no").onclick = closeSheet; $("go").onclick = () => openSheet(`<h4>Prototype ends here</h4><p>The real flow would hand off to the existing Mini Loan application, with the KFS and consent.</p><button class="btn sec" id="no">Close</button>`) || ($("no").onclick = closeSheet);
+  } else if (o.key === "answer_yes" || o.key === "answer_no") {
+    assume = o.key === "answer_yes" ? { count_reimbursement: true } : { count_reimbursement: false }; render();
+  } else if (o.key === "pause_sip") {
+    openSheet(`<h4>Skip this month's SIP?</h4><p>This only pauses one instalment. It's your decision; this isn't investment advice. You can restart it anytime.</p><button class="btn pri" id="go">Skip one instalment</button><button class="btn sec" id="no">Keep it</button>`);
+    $("go").onclick = () => openSheet(`<h4>Done (prototype)</h4><p>In the real app this uses the existing mandate controls.</p><button class="btn sec" id="no">Close</button>`) || ($("no").onclick = closeSheet); $("no").onclick = closeSheet;
+  } else {
+    openSheet(`<h4>${o.label}</h4><p>${o.sub || "Prototype: this would open the relevant existing Jupiter screen."}</p><button class="btn sec" id="no">Close</button>`); $("no").onclick = closeSheet;
+  }
+}
+function go(id) { const si = STORIES.findIndex((s) => s.steps.some((x) => x.id === id)); if (si >= 0) story = si; caseId = id; extraTxns = []; potOverride = null; pushesOverride = null; assume = {}; render(); }
+document.addEventListener("click", (e) => { const s = e.target.closest("[data-s]"), st = e.target.closest("[data-c]");
+  if (s) { story = +s.dataset.s; go(STORIES[story].steps[0].id); } if (st) go(st.dataset.c); });
+$("caseSel").onchange = (e) => e.target.value && go(e.target.value);
+["fNoPush", "fNoCredit", "fNudge"].forEach((id) => $(id).onchange = render);
+const q = new URLSearchParams(location.search).get("case"); go(q && D.cases.some((c) => c.id === q) ? q : "E01");
+</script>
+</body>
+</html>
