@@ -381,6 +381,7 @@
     function creditGate(recurring) {
       const why = [];
       if (base.firstFail && base.firstFail.inferred) why.push("the at-risk debit is detected from history, not a confirmed mandate (never offer credit on a guess)");
+      else if (base.firstFail && obligations.some((o) => o.inferred && o.due <= base.firstFail.due)) why.push("the shortfall depends on a payment we only detected (not confirmed), so it isn't certain enough to justify credit");
       if (!P(policy, "show_credit_option")) why.push("credit option disabled by policy");
       if (persona.account_type !== "salary") why.push("not eligible (Mini Loan needs a salary account)");
       const cd = persona.jupiter_credit_days_ago === "" || persona.jupiter_credit_days_ago == null ? null : +persona.jupiter_credit_days_ago;

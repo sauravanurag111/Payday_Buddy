@@ -2,3 +2,5 @@
 *.bundle
 .env.local
 __pycache__/
+.vercel
+.env*

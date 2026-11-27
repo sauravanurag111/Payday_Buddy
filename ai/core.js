@@ -20,7 +20,7 @@ async function callGemini({ system, user, schema, apiKey, model = MODEL, tempera
   if (schema) Object.assign(body.generationConfig, { responseMimeType: "application/json", responseSchema: schema });
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   let lastErr;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 5; i++) {
     const t0 = Date.now();
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (r.ok) {
@@ -31,7 +31,7 @@ async function callGemini({ system, user, schema, apiKey, model = MODEL, tempera
     }
     lastErr = `${r.status} ${(await r.text()).slice(0, 200)}`;
     if (![429, 500, 503].includes(r.status)) break;
-    await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
+    await new Promise((res) => setTimeout(res, (r.status === 429 ? 20000 : 2000) * (i + 1)));
   }
   throw new Error("Gemini error: " + lastErr);
 }
@@ -58,7 +58,11 @@ function guardExplanation(text, payload) {
   for (const n of numbersIn(norm)) if (!allowed.has(n)) reasons.push(`number ${n} is not in the engine output`);
   if (/you'?re (fine|safe)|guarantee|don'?t worry|no need to worry|chinta mat|tension mat|चिंता मत|गारंटी/i.test(norm)) reasons.push("reassurance phrase");
   const creditAllowed = (payload.card?.options || []).some((o) => o.credit);
-  if (!creditAllowed && /\b(loan|credit|advance|borrow|udhaar|karz)|लोन|क़र्ज़|कर्ज|उधार/i.test(norm)) reasons.push("mentions credit with no credit option");
+  // Names already in the engine output (e.g. "HDFC BANK TWO WHEELER LOAN") may be repeated; only NEW credit talk is banned.
+  let scrubbed = norm;
+  const names = (JSON.stringify(payload).match(/[A-Za-z][A-Za-z .&-]*(?:LOAN|FINANCE|FIN|CREDIT|CAPITAL)[A-Za-z .&-]*/gi) || []).sort((a, b) => b.length - a.length);
+  for (const n of names) scrubbed = scrubbed.split(n.trim()).join(" ").replace(new RegExp(n.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
+  if (!creditAllowed && /\b(loan|credit|advance|borrow|udhaar|karz)|लोन|क़र्ज़|कर्ज|उधार/i.test(scrubbed)) reasons.push("mentions credit with no credit option");
   if (norm.length > 600) reasons.push("too long");
   if (!norm.trim()) reasons.push("empty");
   return { ok: reasons.length === 0, reasons };

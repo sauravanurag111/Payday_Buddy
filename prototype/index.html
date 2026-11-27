@@ -45,6 +45,13 @@ table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}td,th{pa
 .silent{font-size:13px;color:var(--muted);text-align:center;padding:24px 10px;border:1px dashed var(--line);border-radius:16px}
 .note{font-size:12px;color:var(--muted);margin-top:14px}
 a{color:var(--accent)}
+.ai{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:#fff;padding:12px}
+.ai .hd{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.ai .hd b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--uns)}
+.ai .langs button{font:inherit;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 8px;cursor:pointer}.ai .langs button.on{background:var(--ink);color:#fff}
+.ai p{font-size:13.5px;margin:8px 0}.badge{font-size:11px;color:var(--ok)}.badge.bad{color:var(--warn)}
+.reply{display:flex;gap:6px;margin-top:8px}.reply input{flex:1;padding:9px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px}.reply button{border:0;background:var(--ink);color:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font-size:12px;border:1px dashed var(--line);border-radius:999px;padding:4px 9px;cursor:pointer;background:#fff}
+.parsed{font:11.5px/1.45 ui-monospace,Menlo,monospace;background:#f7f6f3;border-radius:8px;padding:8px;margin-top:8px;white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -68,6 +75,7 @@ a{color:var(--accent)}
         <label><input type="checkbox" id="fNoPush"> Compliance says no push notifications</label>
         <label><input type="checkbox" id="fNoCredit"> Never show a credit option</label>
         <label>Warn <select id="fNudge" style="width:auto;margin:0"><option>3</option><option selected>5</option><option>7</option></select> days before the debit</label>
+        <label><input type="checkbox" id="fL2" checked> AI finds hidden obligations (L2): rent, house help, fees paid by plain UPI</label>
       </div>
       <p class="note">These edit the same <code>config/policy.json</code> values the eval runner uses. Re-run any case to see the effect.</p>
     </div>
@@ -93,12 +101,21 @@ a{color:var(--accent)}
   </div>
 </div>
 <script src="data.js"></script>
+<script src="ai_cache.js"></script>
+<script src="config.js"></script>
 <script src="../engine/engine.js"></script>
 <script>
 const D = window.PAYDAY_DATA, E = window.PaydayEngine;
 const $ = (id) => document.getElementById(id);
 const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+const AI_CACHE = window.AI_CACHE || { explain: {}, obligations: {}, replies: {} };
+const AI_ENDPOINT = location.hostname.endsWith("vercel.app") ? "/api/ai" : (window.AI_REMOTE || null);
+D.cases = D.cases.filter((c) => c.id[0] !== "A").concat([{ id: "A01", scenario: "S26", as_of: "2026-11-24", type: "AI demo (not one of the 25)",
+  input: "House-help salary ₹5,000 paid by plain UPI on the 28th (no mandate), EMI ₹3,200 on the 29th, balance ₹9,000",
+  expected: { state: "AT_RISK", push: true, credit_shown: false, flags: ["AI_DETECTED_OBLIGATION"] } }]);
+let aiLang = "en", lastParse = null;
 const STORIES = [
+  { name: "AI layers", steps: [{ label: "Hidden obligation (A01)", id: "A01" }, { label: "Type a reply (E08)", id: "E08" }, { label: "Explain in Hindi (E02)", id: "E02x" }] },
   { name: "Happy path", steps: [{ label: "Safe (E01)", id: "E01" }, { label: "Salary day (E19)", id: "E19" }] },
   { name: "AI not confident", steps: [{ label: "Joint expense (E08)", id: "E08" }, { label: "Refund pending (E09)", id: "E09" }, { label: "Irregular salary (E06)", id: "E06" }, { label: "Stale data (E11)", id: "E11" }] },
   { name: "User ignores it", steps: [{ label: "T−5 push (E02)", id: "E02" }, { label: "T−1 final push (E16)", id: "E16" }, { label: "Bounced (E17)", id: "E17" }] },
@@ -119,14 +136,15 @@ function run() {
   if (potOverride !== null) persona.pot = potOverride;
   const ctx = Object.assign({}, c.context || {}, { assume });
   if (pushesOverride !== null) ctx.pushes_sent_this_cycle = pushesOverride;
-  return { c, persona, r: E.evaluate({ persona, transactions: D.transactions.concat(extraTxns), mandates: D.mandates, policy: policy(), as_of: c.as_of, context: ctx }) };
+  return { c, persona, r: E.evaluate({ persona, transactions: D.transactions.concat(extraTxns), mandates: D.mandates, policy: policy(), as_of: c.as_of, context: ctx,
+    detected_obligations: $("fL2").checked ? (AI_CACHE.obligations[c.scenario] || []) : [] }) };
 }
 function render() {
   const { c, persona, r } = run();
   // left panel
   $("stories").innerHTML = STORIES.map((s, i) => `<button class="tab ${i === story ? "on" : ""}" data-s="${i}">${s.name}</button>`).join("");
   $("steps").innerHTML = STORIES[story].steps.map((s) => `<span class="step ${s.id === caseId ? "on" : ""}" data-c="${s.id}">${s.label}</span>`).join("");
-  $("caseSel").innerHTML = `<option value="">Or run any of the 25 eval cases…</option>` + D.cases.map((x) => `<option value="${x.id}" ${x.id === caseId ? "selected" : ""}>${x.id} · ${x.type} · ${x.input.slice(0, 60)}</option>`).join("");
+  $("caseSel").innerHTML = `<option value="">Or run any of the 25 eval cases (+ A01 AI demo)…</option>` + D.cases.map((x) => `<option value="${x.id}" ${x.id === caseId ? "selected" : ""}>${x.id} · ${x.type} · ${x.input.slice(0, 60)}</option>`).join("");
   const e = c.expected, pristine = !extraTxns.length && !Object.keys(assume).length && potOverride === null && pushesOverride === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
   const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f));
   $("verdict").innerHTML = pristine ? `<div class="verdict ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"} · expected <b>${e.state}</b>, push ${e.push}, credit ${e.credit_shown} · got <b>${r.state}</b>, push ${r.push}, credit ${r.credit_shown}</div>`
@@ -143,7 +161,8 @@ function render() {
   $("hello").textContent = `${persona.label}`;
   $("balAmt").textContent = inr(n.balance);
   $("salLbl").textContent = n.payday_earliest ? `Next salary expected ${new Date(n.payday_earliest + "T00:00:00Z").toUTCString().slice(5, 11)}` : "";
-  $("cardHost").innerHTML = cardHTML(r);
+  $("cardHost").innerHTML = cardHTML(r) + (r.card ? `<div class="ai" id="aiBox"></div>` : "");
+  if (r.card) renderAI(r, c, pristine);
   closeSheet();
   const push = $("push");
   push.classList.remove("show");
@@ -182,6 +201,7 @@ function onOption(o, r, c, persona) {
       <button class="btn sec" id="no">Not now</button><button class="btn sec" id="go" style="background:#fff;border:1px solid var(--line)">Continue to application</button>`);
     $("no").onclick = closeSheet; $("go").onclick = () => openSheet(`<h4>Prototype ends here</h4><p>The real flow would hand off to the existing Mini Loan application, with the KFS and consent.</p><button class="btn sec" id="no">Close</button>`) || ($("no").onclick = closeSheet);
   } else if (o.key === "answer_yes" || o.key === "answer_no") {
+    lastParse = null;
     assume = o.key === "answer_yes" ? { count_reimbursement: true } : { count_reimbursement: false }; render();
   } else if (o.key === "pause_sip") {
     openSheet(`<h4>Skip this month's SIP?</h4><p>This only pauses one instalment. It's your decision; this isn't investment advice. You can restart it anytime.</p><button class="btn pri" id="go">Skip one instalment</button><button class="btn sec" id="no">Keep it</button>`);
@@ -190,7 +210,51 @@ function onOption(o, r, c, persona) {
     openSheet(`<h4>${o.label}</h4><p>${o.sub || "Prototype: this would open the relevant existing Jupiter screen."}</p><button class="btn sec" id="no">Close</button>`); $("no").onclick = closeSheet;
   }
 }
-function go(id) { const si = STORIES.findIndex((s) => s.steps.some((x) => x.id === id)); if (si >= 0) story = si; caseId = id; extraTxns = []; potOverride = null; pushesOverride = null; assume = {}; render(); }
+async function renderAI(r, c, pristine) {
+  const box = $("aiBox"); if (!box) return;
+  const head = `<div class="hd"><b>AI explanation</b><span class="langs">${[["en", "EN"], ["hinglish", "Hinglish"], ["hi", "हिंदी"]].map(([k, l]) => `<button data-lang="${k}" class="${k === aiLang ? "on" : ""}">${l}</button>`).join("")}</span></div>`;
+  const askReply = (r.card.options || []).some((o) => o.key === "answer_yes");
+  const replyUI = askReply ? `<div class="reply"><input id="replyIn" placeholder='Type a reply, e.g. "Rahul ne bola kal bhej dega"' maxlength="300"><button id="replyGo">Send</button></div>
+    ${AI_ENDPOINT ? "" : `<div class="chips">${((AI_CACHE.replies || {}).examples || []).slice(0, 8).map((x, i) => `<span class="chip" data-ex="${i}">${x.reply}</span>`).join("")}</div><div class="foot">Static demo: tap an example (precomputed by Gemini). Typing your own reply works on the live link.</div>`}
+    ${lastParse ? `<div class="parsed">${lastParse}</div>` : ""}` : "";
+  const paint = (body) => { box.innerHTML = head + body + replyUI; bindAI(r, c, pristine); };
+  const cached = (AI_CACHE.explain[c.id] || {})[aiLang];
+  if (AI_ENDPOINT) {
+    paint(`<p class="foot">Asking Gemini 3.1 Flash-Lite…</p>`);
+    try {
+      const resp = await fetch(AI_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: "explain", lang: aiLang, result: { state: r.state, card: r.card, numbers: r.numbers } }) });
+      const j = await resp.json();
+      if (!resp.ok) throw new Error(j.error || resp.status);
+      paint(j.text ? `<p>${esc(j.text)}</p><div class="badge">Gemini 3.1 Flash-Lite · live · every number checked against the engine ✓</div>`
+        : `<p>${esc(r.card.body)}</p><div class="badge bad">AI draft rejected by the code check (${esc(j.rejected.reasons.join("; "))}). Showing the reviewed template instead.</div>`);
+    } catch (e) { paint(`<p>${esc(r.card.body)}</p><div class="badge bad">AI unavailable (${esc(String(e.message || e))}). Showing the reviewed template.</div>`); }
+  } else if (cached && pristine) {
+    paint(cached.ok ? `<p>${esc(cached.text)}</p><div class="badge">Gemini 3.1 Flash-Lite · precomputed · numbers checked against the engine ✓</div>`
+      : `<p>${esc(r.card.body)}</p><div class="badge bad">The AI draft for this case was rejected by the code check (${esc(cached.reasons.join("; "))}). Showing the reviewed template, which is what users would see.</div>`);
+  } else paint(`<p class="foot">Precomputed explanations exist for the unmodified eval cases. Live explanations for any state run on the Vercel link.</p>`);
+}
+function esc(t) { return String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]); }
+function applyParse(p, decision, reply) {
+  lastParse = `You said: "${esc(reply)}"\nGemini understood: ${esc(JSON.stringify(p))}\nCode decided: ${esc(decision.say)}${decision.assume ? " → " + esc(JSON.stringify(decision.assume)) : " → still not sure, so we keep asking"}`;
+  assume = decision.assume || {}; render();
+}
+function bindAI(r, c) {
+  document.querySelectorAll("[data-lang]").forEach((b) => b.onclick = () => { aiLang = b.dataset.lang; render(); });
+  document.querySelectorAll("[data-ex]").forEach((ch) => ch.onclick = () => { const x = AI_CACHE.replies.examples[+ch.dataset.ex]; applyParse(x.parsed, { say: x.decision, assume: x.got === null ? null : { count_reimbursement: x.got } }, x.reply); });
+  const go = $("replyGo"); if (!go) return;
+  go.onclick = async () => {
+    const reply = $("replyIn").value.trim(); if (!reply) return;
+    if (!AI_ENDPOINT) { lastParse = "Typing your own reply needs the live link (the static page can't hold an API key). Tap an example instead."; render(); return; }
+    go.disabled = true; go.textContent = "…";
+    const q = AI_CACHE.replies.question || { text: "Will the money you're owed arrive before your debit?", today: c.as_of, debit_date: c.as_of };
+    try {
+      const resp = await fetch(AI_ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task: "reply", reply, question: q }) });
+      const j = await resp.json(); if (!resp.ok) throw new Error(j.error);
+      applyParse(j.parsed, j.decision, reply);
+    } catch (e) { lastParse = "AI unavailable: " + esc(e.message) + ". Use the Yes / Not this time buttons."; render(); }
+  };
+}
+function go(id) { lastParse = null; if (id === "E02x") { aiLang = "hi"; id = "E02"; } const si = STORIES.findIndex((s) => s.steps.some((x) => x.id === id)); if (si >= 0) story = si; caseId = id; extraTxns = []; potOverride = null; pushesOverride = null; assume = {}; render(); }
 document.addEventListener("click", (e) => { const s = e.target.closest("[data-s]"), st = e.target.closest("[data-c]");
   if (s) { story = +s.dataset.s; go(STORIES[story].steps[0].id); } if (st) go(st.dataset.c); });
 $("caseSel").onchange = (e) => e.target.value && go(e.target.value);

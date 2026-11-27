@@ -23,7 +23,7 @@ const add = (u) => { tok.input += u.input; tok.output += u.output; tok.calls++; 
   for (const pid of personas) {
     const asOf = (D.cases.find((c) => c.scenario === pid) || { as_of: "2026-11-24" }).as_of;
     const cands = AI.recurringCandidates(D.transactions, pid, asOf);
-    const r = await AI.findObligations(cands, apiKey); if (r.usage) add(r.usage);
+    const r = await AI.findObligations(cands, apiKey); if (r.usage) add(r.usage); if (cands.length) await sleep(4500);
     cache.obligations[pid] = r.obligations.map((o) => Object.assign({ persona_id: pid }, o));
     l2rows.push({ pid, candidates: cands.map((c) => c.narration), judged: (r.judged || []).map((j) => `${j.key} → ${j.is_obligation ? j.kind : "not obligation"} (${j.confidence})`) });
   }
@@ -40,6 +40,10 @@ const add = (u) => { tok.input += u.input; tok.output += u.output; tok.calls++; 
   const withL2 = run(s26, { detected_obligations: cache.obligations.S26 }), without = run(s26);
   out.l2 = { personas: l2rows.length, true_positives: tp, false_positives: fp, missed: fn,
     S26_without_L2: without.state, S26_with_L2: withL2.state, S26_flags: withL2.flags, detail: l2rows };
+  const save = () => { fs.writeFileSync(path.join(__dirname, "ai_results.json"), JSON.stringify(out, null, 1));
+    fs.writeFileSync(path.join(root, "prototype", "ai_cache.js"), "window.AI_CACHE = " + JSON.stringify(cache) + ";\n"); };
+  out.l2.false_positive_detail = l2rows.flatMap((row) => cache.obligations[row.pid].filter((o) => !isTrueObligation(o.narration)).map((o) => `${row.pid}: ${o.narration} → ${o.kind}`));
+  save();
   console.log(`L2: TP ${tp} · FP ${fp} · missed ${fn} · S26 without L2 = ${without.state}, with L2 = ${withL2.state} (credit shown: ${withL2.credit_shown})`);
 
   // ---------- L4 guard unit tests (no model; does the checker catch bad text?) ----------
@@ -67,10 +71,11 @@ const add = (u) => { tok.input += u.input; tok.output += u.output; tok.calls++; 
       const x = await AI.explain(r, lang, apiKey); add(x.usage);
       rows.push({ id: c.id, lang, ok: x.guard.ok, reasons: x.guard.reasons, text: x.text });
       (cache.explain[c.id] = cache.explain[c.id] || {})[lang] = { text: x.text, ok: x.guard.ok, reasons: x.guard.reasons };
-      await sleep(300);
+      await sleep(4500);
     }
   }
   out.l4_explain = { generated: rows.length, accepted: rows.filter((r) => r.ok).length, rejected: rows.filter((r) => !r.ok), rows };
+  save();
   console.log(`Explanations: ${out.l4_explain.accepted}/${rows.length} passed the guard`);
   for (const r of out.l4_explain.rejected) console.log("   rejected", r.id, r.lang, r.reasons.join("; "), "|", r.text.slice(0, 90));
 
@@ -90,7 +95,7 @@ const add = (u) => { tok.input += u.input; tok.output += u.output; tok.calls++; 
     const x = await AI.parseReply(reply, q, apiKey); add(x.usage);
     const got = x.decision.assume ? x.decision.assume.count_reimbursement : null;
     rr.push({ reply, parsed: x.parsed, decision: x.decision.say, got, acceptable, ok: acceptable.includes(got) });
-    await sleep(300);
+    await sleep(4500);
   }
   cache.replies = { question: q, examples: rr.map(({ reply, parsed, decision, got }) => ({ reply, parsed, decision, got })) };
   out.l4_reply = { passed: rr.filter((r) => r.ok).length, total: rr.length, rows: rr };
