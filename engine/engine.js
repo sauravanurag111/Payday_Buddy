@@ -138,6 +138,18 @@
         }
       }
     }
+    // L2: obligations the AI found in plain-UPI history (rent, house help, fees). Treated as "inferred":
+    // they count in the forecast, are shown as "detected, please confirm", and never justify credit.
+    for (const o of (input.detected_obligations || [])) {
+      if (o.persona_id && o.persona_id !== persona.persona_id) continue;
+      if (o.user_rejected) continue;
+      const due = nextOcc(+o.typical_day);
+      if (due > horizon || due <= asOf) continue;
+      obligations.push({ name: o.display_name, type: o.kind, due, amount: +o.typical_amount, typical: +o.typical_amount, variable: false,
+        source: o.user_confirmed ? "you confirmed this" : "detected by AI · please confirm", inferred: !o.user_confirmed, ai: true });
+      flags.add("AI_DETECTED_OBLIGATION");
+      trace.push(`AI-detected obligation: ${o.display_name} ~${inr(+o.typical_amount)} around day ${o.typical_day} (${o.user_confirmed ? "confirmed" : "unconfirmed"})`);
+    }
     obligations.sort((a, b) => a.due - b.due);
     out.numbers.obligations = obligations.map((o) => ({ name: o.name, due: iso(o.due), amount: o.amount, typical: Math.round(o.typical), source: o.source }));
 
@@ -323,7 +335,7 @@
       tone: "warn",
       title: `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
       body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}: roughly ${inr(base.fail50)} short. Covering ${inr(ceil100(base.gap80))} keeps a small safety margin. A bounce typically costs about ${inr(P(policy, "bounce_cost_bank_inr") + P(policy, "bounce_cost_lender_inr"))} in fees and can show up on your credit report within weeks.`,
-      facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Next salary: ${fmt(paydayEarliest)}`]),
+      facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.ai ? " (" + o.source + ")" : o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Next salary: ${fmt(paydayEarliest)}`]),
       options: opts.list,
       footnote: opts.footnote,
     };

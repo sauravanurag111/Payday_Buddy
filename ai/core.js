@@ -1,0 +1,143 @@
+/*
+ * The AI layers (one implementation, used by the Vercel function api/ai.js and by the eval scripts).
+ *
+ *   L2 findObligations: CODE finds recurring non-mandate payment patterns; the LLM judges which are
+ *                       real commitments (rent, maid, school fee) vs habits (Swiggy). Output must be
+ *                       confirmed by the user and never justifies credit.
+ *   L4 explain:         the LLM rewrites the engine's card in the user's language. CODE then checks it:
+ *                       any number not in the engine output, any banned phrase, or credit talk when no
+ *                       credit option exists means it's REJECTED and the reviewed template is shown.
+ *   L4 parseReply:      free-text answer ("Rahul pays Sunday") -> structured intent + date. CODE decides
+ *                       what it means for the forecast (a date after the debit = not in time).
+ *
+ * The LLM never produces a state, an amount or a credit decision.
+ */
+const MODEL = "gemini-3.1-flash-lite";
+
+async function callGemini({ system, user, schema, apiKey, model = MODEL, temperature = 0 }) {
+  const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }],
+    generationConfig: { temperature } };
+  if (schema) Object.assign(body.generationConfig, { responseMimeType: "application/json", responseSchema: schema });
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  let lastErr;
+  for (let i = 0; i < 3; i++) {
+    const t0 = Date.now();
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.ok) {
+      const d = await r.json();
+      const text = (d.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+      const u = d.usageMetadata || {};
+      return { text, usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), ms: Date.now() - t0 } };
+    }
+    lastErr = `${r.status} ${(await r.text()).slice(0, 200)}`;
+    if (![429, 500, 503].includes(r.status)) break;
+    await new Promise((res) => setTimeout(res, 2000 * (i + 1)));
+  }
+  throw new Error("Gemini error: " + lastErr);
+}
+
+// ---------------- L4: explanation + guard ----------------
+const LANG = { en: "simple English", hinglish: "Hinglish (Hindi written in Roman script, the way people text in India)", hi: "Hindi in Devanagari script" };
+const EXPLAIN_SYSTEM = (lang) => `You explain a money alert inside an Indian banking app to a salaried user, in ${LANG[lang] || LANG.en}.
+You receive the app's computed card as JSON. Rewrite it as 2–3 short, warm, plain sentences.
+Hard rules:
+- Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number.
+- Never say the user is fine, safe, guaranteed, or tell them not to worry.
+- Never recommend borrowing, a loan, credit or an advance, and don't mention them unless an option in the JSON has "credit": true.
+- Don't give investment advice. If the state is UNSURE or HANDOFF, say plainly what is uncertain and that the app won't guess.
+- No greetings, no emojis, no markdown.`;
+
+function numbersIn(s) {
+  return (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => Number(x.replace(/,/g, ""))).filter((n) => !Number.isNaN(n));
+}
+function guardExplanation(text, payload) {
+  const reasons = [];
+  const allowed = new Set(numbersIn(JSON.stringify(payload)));
+  // Devanagari digits -> ASCII before checking
+  const norm = String(text).replace(/[०-९]/g, (d) => "०१२३४५६७८९".indexOf(d));
+  for (const n of numbersIn(norm)) if (!allowed.has(n)) reasons.push(`number ${n} is not in the engine output`);
+  if (/you'?re (fine|safe)|guarantee|don'?t worry|no need to worry|chinta mat|tension mat|चिंता मत|गारंटी/i.test(norm)) reasons.push("reassurance phrase");
+  const creditAllowed = (payload.card?.options || []).some((o) => o.credit);
+  if (!creditAllowed && /\b(loan|credit|advance|borrow|udhaar|karz)|लोन|क़र्ज़|कर्ज|उधार/i.test(norm)) reasons.push("mentions credit with no credit option");
+  if (norm.length > 600) reasons.push("too long");
+  if (!norm.trim()) reasons.push("empty");
+  return { ok: reasons.length === 0, reasons };
+}
+function explainPayload(result) {
+  // Only what the model may talk about: state, card text, key numbers.
+  const c = result.card || {};
+  return { state: result.state, card: { title: c.title, body: c.body, uncertain: c.uncertain, facts: c.facts, footnote: c.footnote,
+    options: (c.options || []).map((o) => ({ label: o.label, sub: o.sub, cost: o.cost, credit: !!o.credit })) },
+    numbers: { balance: result.numbers?.balance, gap: result.numbers?.gap_typical, cover: result.numbers?.cover_amount } };
+}
+async function explain(result, lang, apiKey) {
+  const payload = explainPayload(result);
+  const { text, usage } = await callGemini({ system: EXPLAIN_SYSTEM(lang), user: JSON.stringify(payload), apiKey, temperature: 0.2 });
+  const guard = guardExplanation(text.trim(), payload);
+  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: MODEL };
+}
+
+// ---------------- L4: reply understanding ----------------
+const REPLY_SCHEMA = { type: "OBJECT", properties: {
+  intent: { type: "STRING", enum: ["already_received", "will_arrive", "will_not_arrive", "unsure", "off_topic"] },
+  expected_date: { type: "STRING", nullable: true, description: "YYYY-MM-DD if the reply implies a date, else null" },
+  confidence: { type: "NUMBER" } }, required: ["intent", "expected_date", "confidence"] };
+const REPLY_SYSTEM = `You read a user's short reply in an Indian banking app. They were asked whether money they're owed will arrive.
+Replies may be English, Hinglish or Hindi. Classify the intent and, if they imply a date, convert it to YYYY-MM-DD using "today" from the question.
+Weekday names mean the next such day after today. "kal" means tomorrow. Do not guess a date that isn't implied.`;
+async function parseReply(reply, question, apiKey) {
+  const user = JSON.stringify({ question: question.text, today: question.today, reply: String(reply).slice(0, 300) });
+  const { text, usage } = await callGemini({ system: REPLY_SYSTEM, user, schema: REPLY_SCHEMA, apiKey });
+  const p = JSON.parse(text);
+  return { parsed: p, decision: decideReply(p, question), usage, model: MODEL };
+}
+function decideReply(p, q) {
+  // CODE, not the model, decides what the answer means for the forecast.
+  if (p.confidence < 0.6 || p.intent === "unsure" || p.intent === "off_topic") return { assume: null, say: "ask_again" };
+  if (p.intent === "already_received") return { assume: { count_reimbursement: true }, say: "counting_it" };
+  if (p.intent === "will_not_arrive") return { assume: { count_reimbursement: false }, say: "not_counting" };
+  if (p.expected_date && p.expected_date >= q.debit_date) return { assume: { count_reimbursement: false }, say: "too_late" };
+  if (p.expected_date && p.expected_date < q.debit_date) return { assume: { count_reimbursement: true }, say: "counting_it" };
+  return { assume: null, say: "ask_date" }; // "will arrive" with no date: we still don't know if it's in time
+}
+
+// ---------------- L2: hidden obligations ----------------
+const OBL_SCHEMA = { type: "ARRAY", items: { type: "OBJECT", properties: {
+  key: { type: "STRING" }, is_obligation: { type: "BOOLEAN" },
+  kind: { type: "STRING", enum: ["rent", "household_staff", "education_fee", "chit_fund", "family_support", "loan_repayment", "habit", "other"] },
+  display_name: { type: "STRING" }, confidence: { type: "NUMBER" } }, required: ["key", "is_obligation", "kind", "display_name", "confidence"] } };
+const OBL_SYSTEM = `You review recurring payments from an Indian user's bank account that are NOT registered mandates.
+For each pattern, decide if it is an OBLIGATION (a commitment the user must pay on time: rent, maid/driver/cook salary, school or tuition fee,
+chit fund, regular family support, informal loan repayment) or a HABIT (food delivery, shopping, cabs, groceries: recurring but flexible).
+display_name: a short friendly name like "Sunita (house help) salary". Be conservative: if unclear, is_obligation=false with low confidence.`;
+function recurringCandidates(transactions, personaId, asOf, mandateIds) {
+  // CODE: same payee, ≥2 different months, amounts within ±15%, day-of-month spread ≤ 5
+  const g = {};
+  for (const t of transactions) {
+    if (t.persona_id !== personaId || t.date > asOf || t.direction !== "debit" || t.status !== "success") continue;
+    if (t.mandate_id || /^(NACH|UPI_AUTOPAY)\//.test(t.narration) || /MANUAL/.test(t.narration)) continue;
+    const payee = t.narration.split("/").slice(0, 2).join("/");
+    (g[payee] = g[payee] || []).push(t);
+  }
+  const out = [];
+  for (const [payee, list] of Object.entries(g)) {
+    const months = new Set(list.map((t) => t.date.slice(0, 7)));
+    if (months.size < 2) continue;
+    const amts = list.map((t) => +t.amount), mean = amts.reduce((a, b) => a + b, 0) / amts.length;
+    const days = list.map((t) => +t.date.slice(8));
+    if (Math.max(...amts.map((a) => Math.abs(a - mean) / mean)) > 0.15 || Math.max(...days) - Math.min(...days) > 5) continue;
+    out.push({ key: payee, narration: list[list.length - 1].narration, months: months.size, typical_amount: Math.round(mean),
+      typical_day: Math.round(days.reduce((a, b) => a + b, 0) / days.length), last_paid: list[list.length - 1].date });
+  }
+  return out;
+}
+async function findObligations(candidates, apiKey) {
+  if (!candidates.length) return { obligations: [], usage: { input: 0, output: 0 } };
+  const { text, usage } = await callGemini({ system: OBL_SYSTEM, user: JSON.stringify(candidates.map(({ key, narration, months, typical_amount, typical_day }) => ({ key, narration, months, typical_amount, typical_day }))), schema: OBL_SCHEMA, apiKey });
+  const judged = JSON.parse(text);
+  const obligations = candidates.map((c) => Object.assign({}, c, judged.find((j) => j.key === c.key) || { is_obligation: false, kind: "other", confidence: 0 }))
+    .filter((c) => c.is_obligation && c.confidence >= 0.6 && c.kind !== "habit");
+  return { obligations, judged, usage, model: MODEL };
+}
+
+module.exports = { MODEL, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };

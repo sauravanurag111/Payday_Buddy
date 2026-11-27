@@ -119,6 +119,8 @@ PERSONAS = {
           pots={"pot": 0, "autogrow": 8000, "super_pot": 0}),
  "S24": P(label="Short, recent loan from another app", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 3000),
           events=[("2026-10-30", "credit", 10000, "IMPS/KREDITBEE/LOAN DISB", "loan_disbursal", "")]),
+ "S26": P(label="House-help salary by plain UPI before the EMI (L2)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
+          events=[(f"2026-{m:02d}-28", "debit", 5000, "UPI/sunita.bai@ybl/salary", "household_staff", "") for m in (8, 9, 10)], calib_date="2026-11-10"),
  "S25": P(label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
           spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "autogrow": 0, "super_pot": 0}, opening=16000),
 }
