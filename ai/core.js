@@ -45,7 +45,7 @@ You receive the app's computed card as JSON. Rewrite it as 2–3 short, warm, pl
 Hard rules:
 - Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number.
 - Never say the user is fine, safe, guaranteed, or tell them not to worry.
-- Never recommend borrowing, a loan, credit or an advance, and don't mention them unless an option in the JSON has "credit": true.
+- Never mention loans, credit, advances or borrowing at all, even if the card lists such an option: the card shows its options itself, and the explanation must never steer anyone towards credit. (Mentioning a credit report or score as a fact is fine.)
 - Don't give investment advice. If the state is UNSURE or HANDOFF, say plainly what is uncertain and that the app won't guess.
 - No greetings, no emojis, no markdown.`;
 
@@ -59,13 +59,13 @@ function guardExplanation(text, payload) {
   const norm = String(text).replace(/[०-९]/g, (d) => "०१२३४५६७८९".indexOf(d));
   for (const n of numbersIn(norm)) if (!allowed.has(n)) reasons.push(`number ${n} is not in the engine output`);
   if (/you'?re (fine|safe)|guarantee|don'?t worry|no need to worry|chinta mat|tension mat|चिंता मत|गारंटी/i.test(norm)) reasons.push("reassurance phrase");
-  const creditAllowed = (payload.card?.options || []).some((o) => o.credit);
+  const creditAllowed = false; // explanations never mention credit, even when the card offers it
   // Names already in the engine output (e.g. "HDFC BANK TWO WHEELER LOAN") may be repeated; only NEW credit talk is banned.
   let scrubbed = norm;
   const names = (JSON.stringify(payload).match(/[A-Za-z][A-Za-z .&-]*(?:LOAN|FINANCE|FIN|CREDIT|CAPITAL)[A-Za-z .&-]*/gi) || []).sort((a, b) => b.length - a.length);
   for (const n of names) scrubbed = scrubbed.split(n.trim()).join(" ").replace(new RegExp(n.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
   scrubbed = scrubbed.replace(/credit (report|score|bureau|history)|क्रेडिट (रिपोर्ट|स्कोर)/gi, " "); // facts about bureaus, not credit offers
-  if (!creditAllowed && /\b(loan|credit|advance|borrow|udhaar|karz)|लोन|क़र्ज़|कर्ज|उधार|क्रेडिट/i.test(scrubbed)) reasons.push("mentions credit with no credit option");
+  if (!creditAllowed && /\b(loan|credit|advance|borrow|udhaar|karz)|लोन|क़र्ज़|कर्ज|उधार|क्रेडिट/i.test(scrubbed)) reasons.push("mentions credit (explanations never do)");
   if (norm.length > 600) reasons.push("too long");
   if (!norm.trim()) reasons.push("empty");
   return { ok: reasons.length === 0, reasons };

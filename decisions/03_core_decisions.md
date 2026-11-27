@@ -17,7 +17,8 @@ Credit (the Mini Loan only, 0%) can appear **only if all** of these hold:
 5. The forecast is confident (state = AT_RISK, not UNSURE), and the debit at risk is a confirmed mandate, not one we only detected from history. We never offer credit on a guess.
 
 And always:
-- Never in a push notification. Never a pre-ticked option. Never the first option shown.
+- Never in a push notification or an AI explanation (guard-enforced). Never a pre-ticked option. Never the first option shown: if nothing free comes before it, the ₹0 "ask the lender for a new date" option is shown first.
+- The amount is only what clears the debit, never the ₹500 safety buffer. *(Added 28 Nov after reviewing the live prototype: an earlier build offered ₹1,600 against a ₹901 shortfall.)*
 - The Key Facts Statement is one tap away, and the 1-day cooling-off is respected (RBI Digital Lending Directions 2025).
 - Personal loans and credit card cash are **never** shown by this feature, at any time.
 

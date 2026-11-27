@@ -2,7 +2,7 @@
 
 An AI feature concept for Jupiter: it helps a salaried user get to the next payday **without a bounce, a late fee or a panic loan**.
 
-**Live prototype:** https://sauravanurag111.github.io/Payday_Buddy/prototype/ (static, AI outputs precomputed) · live-AI link: see `prototype/config.js` / submission email
+**Live prototype (with live AI):** https://payday-buddy.vercel.app/prototype/ · mirror: https://sauravanurag111.github.io/Payday_Buddy/prototype/ (calls the same rate-limited AI function)
 
 ## How it works
 ```
@@ -33,7 +33,10 @@ transactions ──► L1 label (rules → shared merchant cache → Gemini 3.1 
 - **25 dev cases:** first run 21/25 (bugs found). Now 25/25. Also 25/25 when the engine runs on **AI labels** instead of correct ones.
 - **10 blind holdout cases**, written from the spec by an agent that never saw the code: **8/10 on the first and only run.** Two silent failures, since fixed (see `evals/iteration_log.md`).
 - **Labelling benchmark** (104 rows): Gemini 3.1 Flash-Lite 98.1% overall, 100% on decision-critical rows. 3.5 Flash-Lite 95.2%. 3.5 Flash 99.0%, but it uses 7k "thinking" tokens and runs 5× slower. Caveat: we wrote the benchmark, so its notes are cleaner than real statements.
-- **AI-layer eval:** see `evals/ai_results.md`.
+- **AI-layer eval** (`evals/ai_results.md`, live Gemini calls):
+  - Hidden obligations: 27 found, 1 debatable false positive, 0 missed. **S26 goes from SAFE (wrong) to AT_RISK (right) with L2.**
+  - Explanation guard: 12/12 unit tests. Explanations: 53/53 pass the final guard; the history of its versions is in the file.
+  - Typed replies (English, Hinglish, Hindi, plus one prompt injection): 19/20. The one miss stays UNSURE, which is safe.
 
 ## Reproduce
 ```bash

@@ -275,21 +275,24 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹4,999 iPhone EMI on 29 Nov may not go through because you are ₹3,316 short. You have a ₹1,000 SIP on 28 Nov and a current balance of ₹3,500. You can choose to skip the 28 Nov SIP or consider a 0% mini loan of ₹3,000."
+    "text": "Your account balance of ₹3,500 is not enough to cover the ₹4,999 iPhone EMI due on 29 Nov. You are short by ₹3,316, and a missed payment may result in a ₹795 fee and an impact on your credit report. You can review the options provided in the app to address this shortfall.",
+    "regenerated": true
    },
    {
     "id": "E03",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka 29 Nov ka ₹4,999 ka iPhone EMI shayad account mein balance kam hone ki wajah se fail ho sakta hai. Aapke account mein ₹3,500 hain aur ₹3,316 ki kami hai. Aap ya toh 28 Nov ka ₹1,000 ka SIP skip kar sakte hain ya ₹3,000 ka mini loan le sakte hain."
+    "text": "Aapke account mein 29 Nov ko ₹4,999 ka iPhone EMI payment hai, lekin balance ₹3,500 hone ki wajah se ₹3,316 kam pad sakte hain. Bounce hone par ₹795 tak ka charge lag sakta hai aur yeh aapke credit report mein dikh sakta hai. Aap ₹4,000 ka balance maintain karne ka soch sakte hain.",
+    "regenerated": true
    },
    {
     "id": "E03",
     "lang": "hi",
     "ok": true,
     "reasons": [],
-    "text": "29 नवंबर को ₹4,999 की आईफोन ईएमआई के लिए आपके खाते में ₹3,316 कम पड़ सकते हैं। बाउंस होने पर ₹795 तक का शुल्क लग सकता है और इसका असर क्रेडिट रिपोर्ट पर पड़ सकता है। आप 28 नवंबर की ₹1,000 की एसआईपी को रोक सकते हैं या ₹3,000 का मिनी लोन ले सकते हैं।"
+    "text": "29 नवंबर को आपके खाते से 4,999 रुपये का आईफोन ईएमआई भुगतान होना है। आपके खाते में 3,500 रुपये की वर्तमान शेष राशि के साथ, 29 नवंबर को लगभग 3,316 रुपये की कमी हो सकती है। बाउंस होने पर 795 रुपये का शुल्क लग सकता है और यह आपके क्रेडिट रिपोर्ट पर भी दिख सकता है।",
+    "regenerated": true
    },
    {
     "id": "E04",
@@ -607,11 +610,11 @@
     "text": "Aapka ₹9,000 ka home EMI 29 Nov ko shayad fail ho sakta hai kyunki account mein sirf ₹3,500 balance hai. 29 Nov tak aapke paas lagbhag ₹2,469 honge, jo ₹9,000 ke EMI ke liye ₹6,531 kam pad rahe hain. Bounce hone par ₹795 tak ka charge lag sakta hai aur ye aapke credit report par bhi dikh sakta hai."
    }
   ],
-  "guard_history": "first guard: 50/53 accepted; 3 were false alarms on \"credit report\". After fixing the guard: 53/53"
+  "guard_history": "first guard: 53/53 accepted; 3 were false alarms on \"credit report\". After fixing the guard: 50/53"
  },
  "l4_guard_unit": {
-  "passed": 10,
-  "total": 10,
+  "passed": 12,
+  "total": 12,
   "rows": [
    {
     "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. Moving ₹800 from your Pot covers it.",
@@ -650,6 +653,16 @@
    },
    {
     "text": "You are about ₹107 short; ₹800 keeps a margin.",
+    "expected": "accept",
+    "got": "accept"
+   },
+   {
+    "text": "Apply for a quick credit line to cover it.",
+    "expected": "reject",
+    "got": "reject"
+   },
+   {
+    "text": "A bounce can affect your credit score.",
     "expected": "accept",
     "got": "accept"
    },

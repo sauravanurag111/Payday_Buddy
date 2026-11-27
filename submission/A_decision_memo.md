@@ -22,7 +22,14 @@ Why this moment: the harm is concrete (₹295 bank charge + ~₹500 lender fee +
 - a late salary;
 - data more than 24h old.
 
-It never pushes or offers credit while unsure. Numbers come from code; the LLM only labels unclear transactions.
+It never pushes or offers credit while unsure.
+
+**Where the AI is, and why only there:** AI where the problem is ambiguity, code where the problem is correctness.
+1. **Reading messy, Hinglish transactions.** For example, telling "rent share" from "udhaar, return by 5th". 98% accuracy, and 100% on rows that change a decision.
+2. **Finding obligations no mandate shows**, like a house-help salary paid by plain UPI. In one persona this turned a wrong "covered" into a correct "heads up".
+3. **Explaining in English, Hinglish or Hindi, and understanding typed replies.** "He'll pay on Sunday" becomes a date; Sunday is the debit day, so code rules it too late.
+
+Every AI output passes a code check before a user sees it: any number not in the engine's output, any reassurance, or any credit talk means the reviewed template is shown instead. All of it runs on Gemini 3.1 Flash-Lite, the model we benchmarked and the one the live demo runs.
 
 ## Three things we deliberately won't build
 1. **A free-form AI chat ("ask me anything about your money").** A stressed user needs one clear answer, not a conversation. Chat costs more, drifts into regulated advice, and can make up numbers. ⟦INTERVIEW evidence if any⟧
@@ -36,6 +43,6 @@ Hiding credit entirely sounds virtuous, but a 0% advance can be cheaper than a �
 3. The gap isn't recurring (short in fewer than 2 of the last 3 cycles; a recurring gap is a budget problem, and credit deepens it).
 4. We're confident the debit will fail, and it's a confirmed mandate, not one we only detected.
 
-Never in a push. Never pre-selected. Key Facts one tap away, with the 1-day cooling-off. Personal loans and card cash are never shown by this feature. **This costs Jupiter revenue in the short term, and we'd measure that cost openly** (launch plan: the credit arm is its own experiment, with "credit taken in stress" as a kill-criteria guardrail).
+Never in a push or an AI explanation. Never pre-selected, never the first option (a free "ask the lender" always comes first). Never more than the shortfall: we don't lend the safety buffer. Key Facts one tap away, with the 1-day cooling-off. Personal loans and card cash are never shown by this feature. **This costs Jupiter revenue in the short term, and we'd measure that cost openly** (launch plan: the credit arm is its own experiment, with "credit taken in stress" as a kill-criteria guardrail).
 
 *Evidence → B · Prototype + data → C · Eval (25 dev cases + 10 blind) → D · Economics → E · Launch → F · AI log → G · Assumptions: see repo README.*
