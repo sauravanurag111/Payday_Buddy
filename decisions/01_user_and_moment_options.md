@@ -46,3 +46,9 @@ Status: **OPEN. Anurag decides after the P4/P5 interviews.**
 
 ## Claude's read (not a decision)
 A as the core moment, B as an optional upstream lever ("protect this EMI in a Pot"), and C's logic built in as the credit line. The interviews should confirm or break this, specifically H1, H2 and H6.
+
+---
+## DECIDED (Anurag, 27 Nov 2026, 23:3x IST): A + B as a support lever
+- Core moment: **A**, a mandate due before payday is projected to fail, caught 3–5 days ahead.
+- Support lever: **B**, on salary day an optional "protect this EMI" action that sets aside committed money in a Pot.
+- The interviews may adjust timing, wording and which options we show. Changes will be logged as separate commits that cite the interview.

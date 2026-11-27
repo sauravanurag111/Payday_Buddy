@@ -6,7 +6,7 @@
 
 ---
 
-## 0. Before the first call: write down what you believe now (5 min)
+## 0. Starting beliefs, locked 27 Nov 2026 23:3x IST before any interview
 "Changed my mind" is only convincing if the "before" was written down first. Edit these before you dial. They're yours, not mine.
 
 | # | Belief before interviews | How the interviews could prove it wrong |
