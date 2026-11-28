@@ -18,11 +18,12 @@
 **Where the AI is:** AI where the problem is ambiguity, code where the problem is correctness.
 - Gemini 3.1 Flash-Lite **reads messy Hinglish transactions:** 98% accuracy, 100% on decision-critical rows.
 - It **finds obligations no mandate shows**, like a house-help salary paid by UPI (turns a wrong "covered" into a right "heads up").
-- It **explains in English, Hinglish or Hindi, and understands typed replies:** "he'll pay on Sunday" becomes 29 Nov, which is the debit day, so too late.
+- **One card, written by AI in the app's language, with a scoped "ask about this"** (10 questions a month). The engine computes any "what if I spend ₹2,000?" and the AI only puts it into words. Typed replies are understood in any language: "he'll pay on Sunday" becomes 29 Nov, which is the debit day, so too late.
+- **On salary day, an AI plan:** "ring-fence ₹7,500 for this month's debits; the rest is safe to spend."
 - Code makes every decision and checks every AI sentence. A number not in the engine's output, any reassurance, or any credit talk means the reviewed template is shown instead.
 
 ## Three things we deliberately won't build
-1. **A free-form AI chat.** A stressed user needs one clear answer, not a conversation. Chat costs more, drifts into regulated advice and can make up numbers.
+1. **An open-ended AI chatbot.** A stressed user needs one clear answer. Our Q&A only covers this card, using the engine's numbers. An open chat drifts into regulated advice and can make up numbers.
 2. **Automatically moving money.** If the forecast is wrong, we'd have moved someone's money and caused the problem ourselves. A tap is cheap insurance. (Even "bridge and return" asks for a tap both ways.)
 3. **Forecasting across other banks and cards via Account Aggregator.** AA data lags, and a confident "covered" built on stale data is the exact failure constraint 1 warns about. P3 wanted his card due dates; v1 shows only Jupiter's own Edge card, and says so.
 
