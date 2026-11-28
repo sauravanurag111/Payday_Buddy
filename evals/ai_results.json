@@ -298,42 +298,47 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "A debit of ₹3,200 for HDFC BANK TWO WHEELER LOAN is scheduled for 29 Nov. Based on your usual spending, you would have ₹10,452 remaining after this transaction. Your next salary is expected on 1 Dec."
+    "text": "1 debit before payday looks covered. You have ₹11,100 available to spend after setting aside ₹3,200 for your 29 Nov payment and a ₹500 cushion. Your next salary is expected on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E01",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapke account se 29 Nov ko HDFC BANK TWO WHEELER LOAN ke liye ₹3,200 katne hain. Iske baad aapke paas ₹10,452 bachne ka anuman hai. Agli salary 1 Dec ko aane ki ummeed hai."
+    "text": "1 debit before payday looks covered. You have ₹3,200 set aside for the HDFC BANK TWO WHEELER LOAN on 29 Nov, leaving you with ₹11,100 to spend before your next salary on 1 Dec. You can check your account balance of ₹14,800 to track your spending.",
+    "regenerated": true
    },
    {
     "id": "E02",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹3,200 two wheeler EMI is due on 29 Nov, but your balance of ₹4,100 may be ₹107 short based on your usual spending. You can move ₹800 from your Pot to cover this payment. A bounce typically costs ₹795 in fees and can affect your credit report."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to be ₹107 short on that date based on your usual spending. You can choose to bridge ₹800 from your Pot until your salary arrives on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E02",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI 29 Nov ko hai aur account mein ₹3,093 hone ka anuman hai, jisse ₹107 kam pad sakte hain. ₹800 add karne ka option available hai taaki bounce charges se bacha ja sake. Aapka current balance ₹4,100 hai aur agli salary 1 Dec ko aayegi."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to be ₹107 short on that date based on your usual spending. You can choose to bridge ₹800 from your Pot until your salary arrives on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E02",
     "lang": "hi",
     "ok": true,
     "reasons": [],
-    "text": "29 नवंबर को ₹3,200 की टू व्हीलर ईएमआई के लिए आपके खाते में ₹107 कम पड़ सकते हैं। ₹800 का इंतजाम करने से ईएमआई भुगतान में मदद मिल सकती है। बाउंस होने पर ₹795 तक का शुल्क लग सकता है और इसका असर क्रेडिट रिपोर्ट पर पड़ सकता है।"
+    "text": "29 नवंबर को आपकी ₹3,200 की बाइक ईएमआई का भुगतान विफल हो सकता है। आपके खर्चों के आधार पर 29 नवंबर को खाते में लगभग ₹107 की कमी हो सकती है। आप अपने पॉट से ₹800 निकालकर इस भुगतान को पूरा कर सकते हैं।",
+    "regenerated": true
    },
    {
     "id": "E03",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your account balance of ₹3,500 is not enough to cover the ₹4,999 iPhone EMI due on 29 Nov. You are short by ₹3,316, and a missed payment may result in a ₹795 fee and an impact on your credit report. You can review the options provided in the app to address this shortfall.",
+    "text": "Your ₹4,999 iPhone EMI on 29 Nov may not go through. You are expected to be ₹3,316 short on that date after your ₹1,000 SIP on 28 Nov. You can choose to skip your ₹1,000 SIP on 28 Nov to help manage your balance.",
     "regenerated": true
    },
    {
@@ -341,7 +346,7 @@
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapke account mein 29 Nov ko ₹4,999 ka iPhone EMI payment hai, lekin balance ₹3,500 hone ki wajah se ₹3,316 kam pad sakte hain. Bounce hone par ₹795 tak ka charge lag sakta hai aur yeh aapke credit report mein dikh sakta hai. Aap ₹4,000 ka balance maintain karne ka soch sakte hain.",
+    "text": "Your ₹4,999 iPhone EMI on 29 Nov may not go through. You will be roughly ₹3,316 short on that date, and a bounce typically costs about ₹795 in fees which can show up on your credit report. You can choose to skip your ₹1,000 SIP on 28 Nov to manage your balance.",
     "regenerated": true
    },
    {
@@ -349,7 +354,7 @@
     "lang": "hi",
     "ok": true,
     "reasons": [],
-    "text": "29 नवंबर को आपके खाते से 4,999 रुपये का आईफोन ईएमआई भुगतान होना है। आपके खाते में 3,500 रुपये की वर्तमान शेष राशि के साथ, 29 नवंबर को लगभग 3,316 रुपये की कमी हो सकती है। बाउंस होने पर 795 रुपये का शुल्क लग सकता है और यह आपके क्रेडिट रिपोर्ट पर भी दिख सकता है।",
+    "text": "29 नवंबर को ₹4,999 का आईफोन ईएमआई भुगतान विफल हो सकता है। आपके खाते में ₹3,500 की वर्तमान शेष राशि के साथ, 29 नवंबर तक लगभग ₹3,316 की कमी होने की संभावना है। आप 28 नवंबर को होने वाले ₹1,000 के एसआईपी भुगतान को छोड़ने का विकल्प चुन सकते हैं।",
     "regenerated": true
    },
    {
@@ -357,28 +362,32 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹4,999 iphone EMI on 29 Nov may not go through because you will have about ₹1,696 remaining, leaving you ₹3,303 short. A bounce typically costs ₹795 in fees and can affect your credit report. You can choose to skip your ₹1,000 SIP on 28 Nov or contact the lender to request a new date or part payment."
+    "text": "Your ₹4,999 iPhone EMI on 29 Nov may not go through. You have a balance of ₹3,500 and are roughly ₹3,303 short to cover your upcoming payments. You can choose to skip your ₹1,000 SIP on 28 Nov or contact your lender to request a new date or part payment for your EMI.",
+    "regenerated": true
    },
    {
     "id": "E04",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka 29 Nov ka ₹4,999 ka iphone EMI shayad fail ho sakta hai kyunki aapke paas sirf ₹1,696 bachenge. ₹3,303 ki kami hai aur bounce hone par ₹795 tak ka charge lag sakta hai. Aap 28 Nov ka ₹1,000 ka SIP skip kar sakte hain ya phir iphone EMI ke liye naye date ya part payment ki baat kar sakte hain."
+    "text": "Your ₹4,999 iPhone EMI on 29 Nov may not go through. You will have about ₹1,696 on 29 Nov, which is roughly ₹3,303 short of the required amount. You can choose to skip your ₹1,000 SIP on 28 Nov or contact your lender to reschedule the EMI payment.",
+    "regenerated": true
    },
    {
     "id": "E05",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹3,200 two wheeler EMI is scheduled for 29 Nov, but your balance is ₹2,096. You are ₹2,813 short of the payment amount, and you need ₹3,700 to cover the EMI and maintain a margin. You can ask your lender for a new date or a part payment before 29 Nov."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are currently projected to be ₹2,813 short of the amount needed to cover this payment. You can contact your lender to request a new date for your bike EMI or a part payment.",
+    "regenerated": true
    },
    {
     "id": "E05",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI 29 Nov ko shayad fail ho sakta hai kyunki account mein sirf ₹2,096 hain. 29 Nov ko aapke paas lagbhag ₹387 honge, jo ₹2,813 kam pad rahe hain. Aap 29 Nov se pehle lender se EMI ki date badalne ya part payment ke liye baat kar sakte hain."
+    "text": "Aapka ₹3,200 ka bike EMI 29 Nov ko fail ho sakta hai. Aapke account mein ₹2,813 ki kami hai aur 1 Dec tak salary aane ki ummeed hai. Aap 29 Nov se pehle apne lender se baat karke EMI ki date badalne ya part payment ka option dekh sakte hain.",
+    "regenerated": true
    },
    {
     "id": "E06",
@@ -409,91 +418,104 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We are not sure if your ₹3,200 two wheeler EMI on 29 Nov will be covered. You recently cancelled ACKO HEALTH INSURANCE for ₹2,499 due on 27 Nov, and we cannot confirm if this will still debit your account. We will not guess the outcome, so please check again on 27 Nov."
+    "text": "We are not sure about your 3,200 bike EMI on 29 Nov. Your recent cancellation of the 2,499 ACKO HEALTH INSURANCE due on 27 Nov may still result in a debit, which could affect your 6,600 balance. You can check again on 27 Nov to see if the status has updated.",
+    "regenerated": true
    },
    {
     "id": "E07",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Hum ₹3,200 ke HDFC BANK TWO WHEELER LOAN ke baare mein 29 Nov ko sure nahi hain. Aapne ACKO HEALTH INSURANCE (₹2,499, due 27 Nov) cancel kiya hai, toh hum ye nahi bata sakte ki ye amount deduct hoga ya nahi. Aap 27 Nov ko dobara check kar sakte hain."
+    "text": "We are not sure about your 3,200 bike EMI on 29 Nov. You recently cancelled ACKO HEALTH INSURANCE for 2,499 due on 27 Nov, and if this still debits, it may affect your balance of 6,600. You can check again on 27 Nov.",
+    "regenerated": true
    },
    {
     "id": "E08",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We are not sure about your 3,200 two wheeler EMI on 29 Nov. We cannot see if the 6,000 payment from Rahul on 21 Nov will arrive in time, so we will not guess. Please let us know if you expect that money before your payment date."
+    "text": "We are not sure about your 3,200 bike EMI on 29 Nov. We cannot confirm if the 6,000 payment from Rahul will arrive before your 3,100 balance is needed for this payment. Please let us know if you expect the money to arrive before 29 Nov or if it will not be coming.",
+    "regenerated": true
    },
    {
     "id": "E08",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Humein 29 Nov ko ₹3,200 ke two wheeler EMI ke baare mein spasht nahi hai. 21 Nov ko aapne ek shared bill bhara tha, jiske ₹6,000 abhi tak wapas nahi aaye hain. Hum is baare mein koi anuman nahi laga sakte, toh kripya batayein ki kya yeh paise aane wale hain ya nahi."
+    "text": "We are not sure about your 3,200 bike EMI on 29 Nov. We cannot confirm if the 6,000 you are expecting from Rahul will arrive after your shared bill payment on 21 Nov. Please let us know if this money is coming before the due date or not.",
+    "regenerated": true
    },
    {
     "id": "E08",
     "lang": "hi",
     "ok": true,
     "reasons": [],
-    "text": "29 नवंबर को ₹3,200 की टू व्हीलर ईएमआई के बारे में हम निश्चित नहीं हैं। 21 नवंबर को आपके द्वारा भरे गए ₹6,000 के साझा बिल की वापसी अभी तक नहीं हुई है, इसलिए हम इस बारे में कोई अनुमान नहीं लगा रहे हैं।"
+    "text": "आपकी 29 नवंबर को होने वाली ₹3,200 की बाइक ईएमआई के बारे में स्थिति अभी स्पष्ट नहीं है। 21 नवंबर को भुगतान किए गए साझा बिल के ₹6,000 अभी तक प्राप्त नहीं हुए हैं, जिससे आपके खाते में ₹3,100 की शेष राशि के साथ यह भुगतान अनिश्चित है। कृपया बताएं कि क्या यह राशि 29 नवंबर से पहले आ जाएगी या नहीं।",
+    "regenerated": true
    },
    {
     "id": "E09",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We are not sure about your 3,200 two wheeler EMI on 29 Nov. A 2,500 refund is still pending and we have not counted it. You can check again on 27 Nov."
+    "text": "We are not sure about your ₹3,200 bike EMI on 29 Nov. A ₹2,500 refund is still pending and we have not counted it toward your balance. You can check again on 27 Nov to see if the status has changed.",
+    "regenerated": true
    },
    {
     "id": "E09",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Hum ₹3,200 ke 29 Nov wale two wheeler EMI ke baare mein sure nahi hain. Ek ₹2,500 ka refund abhi pending hai, isliye hum koi andaza nahi laga rahe hain. Aap 27 Nov ko dobara check kar sakte hain."
+    "text": "We are not sure about your ₹3,200 bike EMI on 29 Nov. A ₹2,500 refund is still pending and we have not counted it in our check. You can check again on 27 Nov to see if the status has changed.",
+    "regenerated": true
    },
    {
     "id": "E10",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "A debit of ₹3,200 for HDFC BANK TWO WHEELER LOAN is scheduled for 29 Nov. Based on your usual spending, you would have about ₹4,788 remaining after this payment. Your next salary is expected on 1 Dec."
+    "text": "1 debit before payday looks covered. You have ₹5,300 available to spend after setting aside ₹3,200 for your 29 Nov payment and a ₹500 cushion. Your next salary is expected on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E10",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka 29 Nov ko ₹3,200 ka HDFC BANK TWO WHEELER LOAN debit hona hai. Iske baad aapke paas lagbhag ₹4,788 bachenge aur aapki agli salary 1 Dec ko aani hai. Humne isme aapka ₹1,800 ka pending refund count nahi kiya hai."
+    "text": "1 debit before payday looks covered. We have kept ₹3,200 aside for your 29 Nov HDFC BANK TWO WHEELER LOAN payment and set aside a ₹500 cushion. You can check your account balance of ₹9,000 to see your remaining funds before your next salary arrives on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E11",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We are not sure about your ₹3,200 two wheeler EMI on 29 Nov. Your account data was last refreshed 2 days ago, so we cannot see your current balance and will not guess. Please pull to refresh the app or check again on 27 Nov."
+    "text": "We are not sure about your 3,200 bike EMI on 29 Nov. Your account data last refreshed 2 days ago, so we cannot be sure of your balance. Pull to refresh the app so we can check again.",
+    "regenerated": true
    },
    {
     "id": "E11",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapke account ka data 2 days ago refresh hua tha, isliye hum 29 Nov ko hone wale ₹3,200 ke HDFC BANK TWO WHEELER LOAN ke baare mein abhi kuch keh nahi sakte. Hum koi andaza nahi laga rahe hain. Aap 27 Nov ko dobara check kar sakte hain."
+    "text": "We are not sure about your ₹3,200 bike EMI on 29 Nov. Your account data was last refreshed 2 days ago, so we cannot confirm your current balance. Please pull to refresh the app or check again on 27 Nov.",
+    "regenerated": true
    },
    {
     "id": "E12",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your payment of ₹2,750 to BAJAJ FIN LTD is scheduled for 28 Nov. You are projected to be ₹240 short on that date, and a bounce may result in ₹795 in fees. You can contact BAJAJ FIN LTD to request a new date or a part payment."
+    "text": "Your ₹2,750 bajaj fin ltd payment on 28 Nov may not go through. You are expected to be ₹240 short of the required amount based on your current balance of ₹3,200. You can contact your lender to request a new payment date or a part payment before 28 Nov.",
+    "regenerated": true
    },
    {
     "id": "E12",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹2,750 ka BAJAJ FIN LTD payment 28 Nov ko shayad fail ho sakta hai kyunki aapke paas ₹240 kam pad sakte hain. Aap 28 Nov se pehle BAJAJ FIN LTD se nayi date ya part payment ke liye baat kar sakte hain."
+    "text": "Your ₹2,750 bajaj fin ltd payment on 28 Nov may not go through. You are expected to be ₹240 short of the amount needed for this transaction. You can contact your lender to request a new payment date or a part payment before 28 Nov.",
+    "regenerated": true
    },
    {
     "id": "E13",
@@ -516,161 +538,184 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We are not sure about your 15,000 card bill on 27 Nov. AXIS CC AUTOPAY can debit up to 15,000, but we cannot see the exact amount yet. We will know more from the pre-debit alert 24h before the 27 Nov date."
+    "text": "We are not sure about your 15,000 card bill on 27 Nov. We cannot confirm the exact amount for the AXIS CC AUTOPAY as it can debit up to 15,000. You can check again on 25 Nov to see the updated details.",
+    "regenerated": true
    },
    {
     "id": "E14",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Hum ye confirm nahi kar sakte ki 27 Nov ko AXIS CC AUTOPAY se kitna amount debit hoga, kyunki ye ₹15,000 tak ho sakta hai. Pichle bills ₹6,650 ke aas-paas rahe hain, isliye hum koi andaza nahi laga rahe hain. Aap 25 Nov ko dobara check kar sakte hain."
+    "text": "We are not sure about your 15,000 card bill on 27 Nov. We cannot confirm the exact amount for the AXIS CC AUTOPAY as your previous bills were around 6,650. You can check again on 25 Nov to see the updated details.",
+    "regenerated": true
    },
    {
     "id": "E15",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We are not sure if your 3,500 TATA CAPITAL CAR LOAN due on 1 Dec will be covered. Your salary arrives between 30 Nov and 2 Dec, so we cannot predict which will happen first. You can check again on 29 Nov."
+    "text": "We are not sure about your 3,500 car EMI on 1 Dec. Your salary has landed anywhere from 30 Nov to 2 Dec, so it depends on which comes first. You can check again on 29 Nov.",
+    "regenerated": true
    },
    {
     "id": "E15",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Hum ₹3,500 ke TATA CAPITAL CAR LOAN ke liye 1 Dec ki payment ko lekar sure nahi hain. Aapki salary 30 Nov se 2 Dec ke beech kabhi bhi aa sakti hai, isliye hum koi andaza nahi laga rahe hain. Aap 29 Nov ko dobara check kar sakte hain."
+    "text": "We are not sure about your ₹3,500 car EMI on 1 Dec. Your salary has landed anywhere from 30 Nov to 2 Dec, so it depends on which comes first. You can check again on 29 Nov.",
+    "regenerated": true
    },
    {
     "id": "E16",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your HDFC BANK TWO WHEELER LOAN payment of ₹3,200 is due on 29 Nov. You are expected to have a balance of ₹3,080, which is ₹120 short of the required amount. You can move ₹700 from your Pot to cover this payment."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to have ₹3,080 in your account, which is ₹120 short of the payment amount. You can choose to bridge ₹700 from your Pot until your salary arrives on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E16",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI 29 Nov ko hai, lekin us din account mein sirf ₹3,080 hone ka anuman hai. Iska matlab ₹120 ki kami ho sakti hai, jiske bounce hone par ₹795 tak ka charge lag sakta hai. Aap apne Pot se ₹700 transfer kar sakte hain taaki balance bana rahe."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You will have about ₹3,080 on that date, which is ₹120 short of the payment amount. You can bridge ₹700 from your Pot until your salary arrives on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E17",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹3,200 two wheeler EMI payment bounced on 29 Nov and your bank charged ₹295. Your current balance is ₹2,345 and your next salary is expected on 1 Dec. You can view lender details to pay directly or set a reminder for 1 Dec."
+    "text": "Your ₹3,200 bike EMI payment bounced on 29 Nov. Your bank charged a fee of ₹295, and your current balance is ₹2,345. You can view details to pay the lender directly or set a reminder for 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E17",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI payment 29 Nov ko bounce ho gaya hai aur bank ne ₹295 ka charge lagaya hai. Aapke account mein abhi ₹2,345 bache hain aur agli salary 1 Dec ko aani hai. Aap lender ko seedhe payment karne ka tareeka dekh sakte hain ya 1 Dec ke liye reminder set kar sakte hain."
+    "text": "Your ₹3,200 bike EMI payment bounced on 29 Nov. Your bank charged ₹295 and your current balance is ₹2,345. You can check the lender details to pay them directly or set a reminder for 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E17",
     "lang": "hi",
     "ok": true,
     "reasons": [],
-    "text": "29 नवंबर को आपकी ₹3,200 की टू-व्हीलर ईएमआई का भुगतान बाउंस हो गया है और बैंक ने ₹295 का शुल्क लगाया है। आपके खाते में अभी ₹2,345 शेष हैं और अगली सैलरी 1 दिसंबर को आने की उम्मीद है। आप सीधे लेंडर को भुगतान करने का तरीका देख सकते हैं या 1 दिसंबर को याद दिलाने का विकल्प चुन सकते हैं।"
+    "text": "आपकी ₹3,200 की बाइक ईएमआई का भुगतान 29 नवंबर को बाउंस हो गया है। बैंक ने इस पर ₹295 का शुल्क लगाया है और आपके खाते में अभी ₹2,345 शेष हैं। आप सीधे लेंडर को भुगतान करने का तरीका देख सकते हैं या 1 दिसंबर को भुगतान करने के लिए रिमाइंडर सेट कर सकते हैं।",
+    "regenerated": true
    },
    {
     "id": "E18",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹3,200 two wheeler EMI is scheduled for 29 Nov, but your balance is expected to be ₹3,080. You are ₹120 short, and a bounce may result in ₹795 in fees. You can move ₹700 from your Pot to cover the payment and maintain a margin."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to have ₹3,080 in your account on that date, leaving a gap of ₹120. You can bridge ₹700 from your Pot until your salary arrives on 1 Dec to help cover this payment.",
+    "regenerated": true
    },
    {
     "id": "E18",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI 29 Nov ko hai, lekin us din account mein sirf ₹3,080 hone ka anuman hai. Iska matlab ₹120 ki kami ho sakti hai, jiske bounce hone par ₹795 tak ka charge lag sakta hai. Aap apne Pot se ₹700 transfer karke isse manage kar sakte hain."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You will have about ₹3,080 on that date, which is ₹120 short of the payment amount. You can bridge ₹700 from your Pot until your salary arrives on 1 Dec.",
+    "regenerated": true
    },
    {
     "id": "E19",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your salary has arrived and you have 2 debits scheduled before your next payday. You can set aside ₹6,500 to cover the ₹2,000 payment on 10 Nov and the ₹4,000 payment on 28 Nov. You can choose to protect this amount in a Pot or skip this option for now."
+    "text": "Salary's in. Want to ring-fence this month's EMIs? You have 2 debits of ₹2,000 on 10 Nov and ₹4,000 on 28 Nov scheduled before your next salary. You can set aside ₹6,500 in a Pot now to cover these upcoming payments.",
+    "regenerated": true
    },
    {
     "id": "E19",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapke account mein 2 debits aane wale hain: 10 Nov ko ₹2,000 aur 28 Nov ko ₹4,000. Aap ₹6,500 ko Pot mein set aside kar sakte hain aur hum inhe debit se ek din pehle wapas move kar denge."
+    "text": "Salary's in. Want to ring-fence this month's EMIs? You have 2 debits of ₹2,000 on 10 Nov and ₹4,000 on 28 Nov scheduled before your next salary. You can use the Protect ₹6,500 in a Pot option to set this amount aside now.",
+    "regenerated": true
    },
    {
     "id": "E20",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your HDFC BANK TWO WHEELER LOAN payment of ₹3,200 was processed on 29 Nov. At your usual spending, you would have about ₹2,802 remaining. Your next salary is expected on 1 Dec."
+    "text": "Covered now. Nice move. You have ₹2,764 available to spend before your next salary arrives on 1 Dec. We have set aside ₹3,200 for your 29 Nov HDFC BANK TWO WHEELER LOAN payment and kept a ₹500 cushion.",
+    "regenerated": true
    },
    {
     "id": "E20",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapke account se 29 Nov ko HDFC BANK TWO WHEELER LOAN ke liye ₹3,200 katne hain. Iske baad aapke paas ₹2,802 bachenge aur agli salary 1 Dec ko aani hai."
+    "text": "Covered now. Nice move. You have ₹2,764 available to spend until your next salary arrives on 1 Dec. We have set aside ₹3,200 for your HDFC BANK TWO WHEELER LOAN payment due on 29 Nov.",
+    "regenerated": true
    },
    {
     "id": "E21",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your HDFC BANK TWO WHEELER LOAN payment of ₹3,200 is due on 29 Nov. We are unsure if your current balance of 4,850 will be enough because your spending leaves almost no margin. We will not guess the outcome, so please check again on 27 Nov."
+    "text": "We are not sure about your 3,200 bike EMI on 29 Nov. At your usual spending you would just make it, but with almost no margin, and a couple of bigger days could cause a shortfall. You can check again on 27 Nov.",
+    "regenerated": true
    },
    {
     "id": "E21",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "HDFC BANK TWO WHEELER LOAN ka ₹3,200 ka payment 29 Nov ko hai. Aapke usual spending ke hisaab se balance kam pad sakta hai, isliye hum abhi koi guess nahi kar rahe hain. Aap 27 Nov ko phir se check kar sakte hain."
+    "text": "We are not sure about your ₹3,200 bike EMI on 29 Nov. Your current balance is ₹4,850, but your spending patterns make it uncertain if you will have enough funds for this payment. You can check again on 27 Nov to see if the situation has become clearer.",
+    "regenerated": true
    },
    {
     "id": "E23",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹3,200 two wheeler EMI is scheduled for 29 Nov, but your balance is ₹2,700. You are short by ₹1,572, and a bounce may cost ₹795 in fees. You can withdraw ₹2,300 from AutoGrow to cover this payment."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to be ₹1,572 short of the amount needed to cover this payment. You can withdraw ₹2,300 from AutoGrow to help cover this expense.",
+    "regenerated": true
    },
    {
     "id": "E23",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI 29 Nov ko hai aur account mein ₹2,700 balance hai. 29 Nov ko aapke paas lagbhag ₹1,628 honge, jisse ₹1,572 ki kami ho sakti hai. Aap AutoGrow se ₹2,300 nikal kar isse cover kar sakte hain."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are currently ₹1,572 short to cover this payment based on your balance of ₹2,700. You can withdraw ₹2,300 from AutoGrow to manage this payment.",
+    "regenerated": true
    },
    {
     "id": "E24",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹3,200 two wheeler EMI is scheduled for 29 Nov, but your balance is ₹3,000. You are projected to be ₹1,241 short on that date. You may consider asking the lender for a new date or a part payment before 29 Nov."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to be ₹1,241 short on that date because your next salary arrives on 1 Dec. You can contact your lender to ask for a new payment date or a part payment.",
+    "regenerated": true
    },
    {
     "id": "E24",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹3,200 ka two wheeler EMI 29 Nov ko hai aur account mein ₹1,959 hone ka anuman hai, jisse ₹1,241 kam pad rahe hain. Bounce hone par ₹795 tak ka charge lag sakta hai. Aap 29 Nov se pehle lender se EMI ki date badalne ya part payment ke liye baat kar sakte hain."
+    "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. You are expected to be ₹1,241 short on that date based on your current balance of ₹3,000 and usual spending. You can contact your lender to ask for a new date or a part payment before 29 Nov.",
+    "regenerated": true
    },
    {
     "id": "E25",
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your ₹9,000 home EMI is scheduled for 29 Nov, but your balance is ₹3,500. You are currently ₹6,531 short of the amount needed to cover this payment. You can move ₹1,000 from your Pot or contact your lender to discuss a new date or part payment."
+    "text": "Your ₹9,000 home EMI on 29 Nov may not go through. You are currently ₹6,531 short of the amount needed to cover this payment, as your next salary is not expected until 1 Dec. You can move ₹1,000 from your Pot or contact your lender to request a new EMI date or a part payment.",
+    "regenerated": true
    },
    {
     "id": "E25",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka ₹9,000 ka home EMI 29 Nov ko shayad fail ho sakta hai kyunki account mein sirf ₹3,500 balance hai. 29 Nov tak aapke paas lagbhag ₹2,469 honge, jo ₹9,000 ke EMI ke liye ₹6,531 kam pad rahe hain. Bounce hone par ₹795 tak ka charge lag sakta hai aur ye aapke credit report par bhi dikh sakta hai."
+    "text": "Your ₹9,000 home EMI on 29 Nov may not go through. Aapke account mein ₹6,531 kam pad sakte hain kyunki aapka balance ₹3,500 hai aur agli salary 1 Dec ko aayegi. Aap apne Pot se ₹1,000 transfer kar sakte hain ya phir 29 Nov se pehle bank se EMI date badalne ki baat kar sakte hain.",
+    "regenerated": true
    }
   ],
   "guard_history": "first guard: 53/53 accepted; 3 were false alarms on \"credit report\". After fixing the guard: 50/53"
