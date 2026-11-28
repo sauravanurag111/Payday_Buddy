@@ -43,8 +43,9 @@ async function callOne({ system, user, schema, apiKey, model = MODEL, temperatur
       const u = d.usageMetadata || {};
       return { text, usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), ms: Date.now() - t0 } };
     }
-    lastErr = `${r.status} ${(await r.text()).slice(0, 600)}`;
-    if (r.status === 429 && /PerDay/.test(lastErr)) break; // daily quota: don't wait, let the caller fall back
+    const bodyText = await r.text();
+    lastErr = `${r.status} ${bodyText.slice(0, 300)}`;
+    if (r.status === 429 && /PerDay|exceeded your current quota/i.test(bodyText)) { lastErr += " [daily quota]"; break; } // don't wait: let the caller fall back
     if (![429, 500, 503].includes(r.status)) break;
     await new Promise((res) => setTimeout(res, (r.status === 429 ? (RETRIES > 2 ? 20000 : 1500) : 1000) * (i + 1)));
   }
