@@ -6,7 +6,7 @@
     const round = (x) => Math.max(500, Math.round(x / 500) * 500);
     if (reply) return ["He'll pay on Sunday", "Rahul ne bola kal bhej dega", "Not sure"];
     const q = [];
-    if (r.state === "AT_RISK") { q.push("What happens if it bounces?"); if (+persona.pot > 0) q.push("Pot se lena safe hai?"); q.push("Can I still spend ₹500 today?"); }
+    if (r.state === "AT_RISK") { q.push(/SIP/.test(r.card.title) ? "What happens if the SIP fails?" : "What happens if it bounces?"); if (+persona.pot > 0) q.push("Pot se lena safe hai?"); q.push("Can I still spend ₹500 today?"); }
     else if (r.state === "SAFE") q.push(`Can I spend ₹${round((n.safe_to_spend || 1000) * 0.6).toLocaleString("en-IN")} this weekend?`, "When is my next payment?");
     else if (r.state === "UNSURE") q.push("What should I do now?", "What if it doesn't work out?");
     else if (r.state === "HANDOFF") q.push("Why aren't you counting my salary?", "Kitna kharch kar sakta hoon?");

@@ -387,7 +387,7 @@
     out.card = {
       tone: "warn",
       title: causedNow ? `${cause.hypothetical ? "Sending" : "That"} ${inr(cause.amount)} ${cause.hypothetical ? "now leaves" : "payment leaves"} your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} short` : `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
-      body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}. That's ${inr(base.fail50)} short. Adding ${inr(ceil100(base.gap80))} covers it with a little extra. If it bounces, you'll pay about ${inr(P(policy, "bounce_cost_bank_inr") + P(policy, "bounce_cost_lender_inr"))} in fees, and it can hurt your credit score. Sort it by the evening of ${fmt(addDays(f.due, -1))}: EMIs are usually taken early in the morning.`,
+      body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}. That's ${inr(base.fail50)} short. Adding ${inr(ceil100(base.gap80))} covers it with a little extra. ${failNote(f)} Sort it by the evening of ${fmt(addDays(f.due, -1))}: these payments are usually taken early in the morning.`,
       facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.ai ? " (" + o.source + ")" : o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Safe to spend till payday: ${inr(safeToSpend)} · Next salary: ${fmt(paydayEarliest)}`]),
       options: opts.list,
       footnote: opts.footnote,
@@ -395,6 +395,19 @@
     return finish();
 
     // ---------- helpers (closures over this evaluation) ----------
+    function failNote(o) {
+      const bank = P(policy, "bounce_cost_bank_inr"), lender = P(policy, "bounce_cost_lender_inr");
+      const last = settled.filter((t) => o.mandate_id && t.mandate_id === o.mandate_id).slice(-1)[0];
+      const viaNach = last ? /^NACH\//.test(last.narration) : /EMI|insurance/i.test(o.type || "");
+      const t = String(o.type || "").toLowerCase();
+      if (t === "sip") return viaNach
+        ? `If it fails, the fund doesn't charge a penalty, but your bank may charge about ${inr(bank)} for a failed NACH debit. Miss 3 instalments in a row and the SIP may stop.`
+        : `If it fails, there's no fee: this month's instalment is just skipped. Miss 3 in a row and the SIP may stop.`;
+      if (t === "insurance") return `If it fails, your bank may charge about ${inr(bank)}, and the policy can lapse if it isn't paid within the grace period.`;
+      if (t === "card_bill") return `If it fails, the card company adds a late fee and interest, and it can hurt your credit score.`;
+      if (t === "subscription" || t === "utility") return `If it fails, the service may pause until you pay.`;
+      return `If it bounces, you'll pay about ${inr(bank + lender)} in fees, and it can hurt your credit score.`;
+    }
     function spendModel() {
       const winStart = addDays(asOf, -60);
       const daily = {};

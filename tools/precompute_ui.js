@@ -22,7 +22,7 @@ async function safe(fn) { for (let i = 0; i < 4; i++) { try { return await fn();
     ui.explain[c.id] = {};
     for (const lang of ["en", "hi"]) {
       const x = await safe(() => AI.explain(r, lang, apiKey)); calls++; if (!x) continue; if (!x.guard.ok) rejected++;
-      ui.explain[c.id][lang] = { text: x.shown, ok: x.guard.ok, reasons: x.guard.reasons, title: r.card.title, model: x.model };
+      ui.explain[c.id][lang] = { text: x.shown, ok: x.guard.ok, reasons: x.guard.reasons, title: r.card.title, body: r.card.body, model: x.model };
       await sleep(4200);
     }
     const reply = (r.card.options || []).some((o) => o.key === "answer_yes");

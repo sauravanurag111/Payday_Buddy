@@ -71,7 +71,7 @@
   "bounce_cost_lender_inr": {
     "value": 500,
     "depends_on": "-",
-    "_note": "assumed typical lender bounce fee; varies by lender"
+    "_note": "assumed typical lender bounce fee for loans/EMIs only; varies by lender. Not applied to SIPs, insurance or subscriptions"
   },
   "salary_day_protect_lever": {
     "value": true,
