@@ -458,7 +458,7 @@
         if (key === "autogrow" && +persona.autogrow > 0) { const a = Math.min(remaining, +persona.autogrow); list.push({ key, label: `Withdraw ${inr(a)} from AutoGrow`, sub: `${inr(+persona.autogrow)} invested · instant`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
         if (key === "own_account_topup" && String(persona.has_linked_account).toLowerCase() === "true") { list.push({ key, label: `Bridge ${inr(remaining)} from your other account until payday`, sub: `We'll remind you to move it back on salary day (${fmt(paydayEarliest)})`, amount: remaining, cost: "₹0", return_on_payday: true }); remaining = 0; nonCredit++; }
         if (key === "pause_sip") {
-          obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice. This isn't investment advice.", amount: o.amount, cost: "₹0 fee · investment delayed a month" }); remaining -= o.amount; nonCredit++; });
+          obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice, not investment advice. Your investing just shifts by a month.", amount: o.amount, cost: "₹0 fee" }); remaining -= o.amount; nonCredit++; });
         }
         if (key === "super_pot" && +persona.super_pot > 0) { const a = Math.min(remaining, +persona.super_pot); list.push({ key, label: `Break ${inr(a)} from your Super Pot`, sub: "Early-withdrawal charge applies", amount: a, cost: "Small interest loss" }); remaining -= a; nonCredit++; }
         if (key === "mini_loan" && remaining > 0) {

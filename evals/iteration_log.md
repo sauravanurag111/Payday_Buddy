@@ -33,3 +33,9 @@ Open ambiguities the blind author flagged (the product decisions we took):
 ## After the interviews (28 Nov): `evals/cases_v2.json`
 Nine cases (I01–I09), each citing a conversation, were written and committed **before** the engine changes. Pre-interview engine: **1/9** (`results_v2_before.md`). After the changes: **9/9** (`results_v2.md`). The original 25 and the 10 holdout cases still pass.
 - One case failed during the build and changed the design (I08). The engine offered a loan to someone *about to* send ₹8,000 to a mason. Now: no credit for a gap caused by a planned transfer; the first option is "send ₹6,600 now, the rest after payday".
+
+## Owner review of the prototype (28 Nov)
+- **"Can't forecast" replaced by a worst-case fallback.** For an irregular or too-new salary we now check whether the user is covered even if *no* salary arrives before the debits. If covered, we say so. If not, we show the gap and free options: Pot on standby, an alert if the salary is late. Still no push and no credit. The global eval rule changed from "HANDOFF shows no projection" to "HANDOFF never counts on the unpredictable salary". E06 and E13 still pass under the new rule. We record the rule change here rather than hide it.
+- "home loan EMI" tripped the "no credit words in pushes" check, so the wording became "home EMI"; the check was not loosened.
+- The prompt still told the model "for HANDOFF, say you won't guess", left over from before the worst-case fallback, so explanations led with "we can't predict". The prompt is fixed and the texts regenerated.
+- AI-detected obligations were stale after re-banding salaries. L2 was re-run on current data: 31 found, 1 debatable false positive, 0 missed. With L2 on, no eval outcome changes.

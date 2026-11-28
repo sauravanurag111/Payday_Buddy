@@ -2,7 +2,7 @@
 
 | Layer | Result |
 |---|---|
-| L2 hidden obligations (23 personas) | 27 found · 1 false positives · 0 missed · S26: **SAFE without L2 → AT_RISK with L2** |
+| L2 hidden obligations (26 personas, re-run on income-banded data) | 31 found · 1 false positives · 0 missed · S26: **SAFE without L2 → AT_RISK with L2** |
 | L4 guard unit tests (bad text must be caught, good text passed) | 12/12 |
 | L4 explanations passing the number/phrase/credit guard | **53/53** final. History: guard v1 50/53 (3 false alarms on "credit report") → v2 fixed that → v3 tightened the policy so explanations never mention credit, and the credit amount changed (no lending the buffer), so E03 was regenerated (3/3 pass) |
 | L4 reply understanding (EN/Hinglish/Hindi + 1 injection) | 19/20 |

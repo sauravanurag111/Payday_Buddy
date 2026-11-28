@@ -1,16 +1,15 @@
 {
  "model": "gemini-3.1-flash-lite",
  "l2": {
-  "personas": 23,
-  "true_positives": 27,
+  "personas": 26,
+  "true_positives": 31,
   "false_positives": 1,
   "missed": 0,
+  "false_positive_detail": [
+   "S08: UPI/BESCOM+SOCIETY MAINT/split w rahul"
+  ],
   "S26_without_L2": "SAFE",
   "S26_with_L2": "AT_RISK",
-  "S26_flags": [
-   "AI_DETECTED_OBLIGATION",
-   "LENDER_HANDOFF"
-  ],
   "detail": [
    {
     "pid": "S01",
@@ -30,8 +29,8 @@
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/landlord.reddy@oksbi → rent (1)",
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/landlord.reddy@oksbi → rent (0.95)",
+     "UPI/maa.home@okaxis → family_support (0.85)"
     ]
    },
    {
@@ -41,8 +40,8 @@
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/pg.owner@ybl → rent (0.95)",
-     "UPI/maa.home@okaxis → family_support (0.85)"
+     "UPI/pg.owner@ybl → rent (1)",
+     "UPI/maa.home@okaxis → family_support (0.9)"
     ]
    },
    {
@@ -52,8 +51,8 @@
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/pg.owner@ybl → rent (0.95)",
-     "UPI/maa.home@okaxis → family_support (0.85)"
+     "UPI/pg.owner@ybl → rent (1)",
+     "UPI/maa.home@okaxis → family_support (0.9)"
     ]
    },
    {
@@ -116,16 +115,20 @@
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/maa.home@okaxis → family_support (0.85)"
     ]
    },
    {
     "pid": "S12",
     "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → rent (0.85)"
     ]
    },
    {
@@ -136,37 +139,53 @@
    {
     "pid": "S14",
     "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → family_support (0.85)"
     ]
    },
    {
     "pid": "S15",
     "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → family_support (0.85)"
     ]
    },
    {
     "pid": "S19",
     "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → family_support (0.7)"
     ]
    },
    {
     "pid": "S20",
     "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/CRED.club@axisb → not obligation (0.7)",
+     "UPI/ZERODHA BROKING → not obligation (0.8)",
+     "UPI/maa.home@okaxis → family_support (0.85)"
     ]
    },
    {
@@ -181,10 +200,14 @@
    {
     "pid": "S22",
     "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
-     "UPI/maa.home@okaxis → family_support (0.9)"
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → family_support (0.85)"
     ]
    },
    {
@@ -217,18 +240,53 @@
     ]
    },
    {
-    "pid": "S25",
+    "pid": "S27",
+    "candidates": [
+     "UPI/aditya.flat@okaxis/splitwise settle",
+     "UPI/maa.home@okaxis/ghar ke liye"
+    ],
+    "judged": [
+     "UPI/aditya.flat@okaxis → rent (0.85)",
+     "UPI/maa.home@okaxis → family_support (0.9)"
+    ]
+   },
+   {
+    "pid": "S28",
+    "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
+     "UPI/maa.home@okaxis/ghar ke liye"
+    ],
+    "judged": [
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → family_support (0.7)"
+    ]
+   },
+   {
+    "pid": "S29",
     "candidates": [
      "UPI/maa.home@okaxis/ghar ke liye"
     ],
     "judged": [
      "UPI/maa.home@okaxis → family_support (0.9)"
     ]
+   },
+   {
+    "pid": "S25",
+    "candidates": [
+     "UPI/CRED.club@axisb/CREDIT CARD BILL",
+     "UPI/ZERODHA BROKING/fund transfer",
+     "UPI/maa.home@okaxis/ghar ke liye"
+    ],
+    "judged": [
+     "UPI/CRED.club@axisb → not obligation (0.8)",
+     "UPI/ZERODHA BROKING → not obligation (0.9)",
+     "UPI/maa.home@okaxis → family_support (0.9)"
+    ]
    }
   ],
-  "false_positive_detail": [
-   "S08: UPI/BESCOM+SOCIETY MAINT/split w rahul → rent"
-  ]
+  "rerun": "28 Nov on re-banded data"
  },
  "l4_explain": {
   "generated": 53,
