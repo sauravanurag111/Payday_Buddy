@@ -17,7 +17,10 @@
  */
 (function (root) {
   const DAY = 86400000;
-  const DISCRETIONARY = new Set(["food", "groceries", "transport", "fuel", "shopping", "entertainment", "p2p_out", "bills_misc"]);
+  // Day-to-day spending = every payment EXCEPT known commitments and money moves. Unknown or mislabelled small
+  // payments (₹120 to "ramesh.k@ybl") still count, so a labelling miss makes the forecast more careful, never rosier.
+  const NOT_DAY_TO_DAY = new Set(["emi", "sip", "insurance", "card_bill", "rent", "family_transfer", "household_staff", "education_fee",
+    "chit_fund", "loan_repayment", "shared_expense", "transfer_self", "invest_out", "bank_charge"]);
   const ONE_OFF_MIN = 3000; // single spends at or above this are lumpy one-offs, kept out of the daily spend rate
   const Z = { 0.5: 0, 0.8: 0.8416, 0.9: 1.2816, 0.95: 1.6449 };
 
@@ -397,7 +400,7 @@
       const daily = {};
       for (let d = winStart; d < asOf; d = addDays(d, 1)) daily[iso(d)] = 0;
       let oneOffs = 0;
-      settled.filter((t) => t.direction === "debit" && DISCRETIONARY.has(t.category) && t.d >= winStart && t.d < asOf).forEach((t) => {
+      settled.filter((t) => t.direction === "debit" && !t.mandate_id && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration) && t.d >= winStart && t.d < asOf).forEach((t) => {
         if (t.amount >= ONE_OFF_MIN) { oneOffs++; return; }
         if (daily[t.date] !== undefined) daily[t.date] += t.amount;
       });
