@@ -1,26 +1,18 @@
-# AI-layer eval — gemini-3.1-flash-lite — 2026-11-27T20:48Z
+# AI test results (gemini-3.1-flash-lite)
 
-| Layer | Result |
+| What | Result |
 |---|---|
-| L2 hidden obligations (26 personas, re-run on income-banded data) | 31 found · 1 false positives · 0 missed · S26: **SAFE without L2 → AT_RISK with L2** |
-| L4 guard unit tests (bad text must be caught, good text passed) | 12/12 |
-| L4 explanations passing the number/phrase/credit guard | **53/53** final. History: guard v1 50/53 (3 false alarms on "credit report") → v2 fixed that → v3 tightened the policy so explanations never mention credit, and the credit amount changed (no lending the buffer), so E03 was regenerated (3/3 pass) |
-| L4 reply understanding (EN/Hinglish/Hindi + 1 injection) | 19/20 |
-| Tokens | 96 calls · avg 263 in / 66 out |
+| Finding payments with no mandate (rent, house help) across 29 people | 34 found · 1 wrong · 0 missed. In the house-help case the answer goes from **SAFE** (wrong) to **AT_RISK** (right) |
+| Code check on AI text: blocks bad sentences, allows good ones | 9/9 |
+| AI card text (English + Hindi) that passed the code check | 0/0 |
+| AI answers to suggested questions that passed the code check | 0/0 |
+| Typed replies understood (English, Hinglish, Hindi, one trick attempt) | 19/20 |
 
-## Rejected explanations
-- none in the final run (see history above)
+Anything blocked by the code check is replaced by the reviewed text, so users never see it.
 
-## Reply failures
-- "nahi yaar, wo trip pe hai, next month dega" → {"intent":"will_arrive","expected_date":null,"confidence":0.95} → ask_date (expected [false])
+## Misses
+- Marked as a payment you must make, but it isn't: UPI/BESCOM+SOCIETY MAINT/split w rahul
+- Reply "nahi yaar, wo trip pe hai, next month dega" → read as {"intent":"will_arrive","expected_date":null,"confidence":0.95} (ask_date)
 
-## Notes
-- L2's single false positive: S08's monthly "BESCOM + society maintenance, split w rahul" was flagged as **rent**. It is a real monthly obligation but mislabelled, and half of it is reimbursed. It falls after payday, so it doesn't change any forecast.
-- Reply failure: "nahi yaar, wo trip pe hai, next month dega" was read as will_arrive with no date, so code asked for a date instead of ruling it out. Safe (it stays UNSURE), but the model missed "next month". Fix idea: tell the prompt that "next month" means a date after payday.
-- The guard checks numbers, reassurance and credit talk. It does NOT check meaning (e.g. tense: "was processed" for a future debit). That's why line 1 of the cost model is a 5% quality audit by a stronger model.
-
-## Notes
-- L2's single false positive: S08's monthly "BESCOM + society maintenance, split w rahul" was flagged as **rent**. It is a real monthly obligation but mislabelled, and half of it is reimbursed. It falls after payday, so it doesn't change any forecast.
-- Reply failure: "nahi yaar, wo trip pe hai, next month dega" was read as will_arrive with no date, so code asked for a date instead of ruling it out. Safe (it stays UNSURE), but the model missed "next month". Fix idea: tell the prompt that "next month" means a date after payday.
-- The guard checks numbers, reassurance and credit talk. It does NOT check meaning (e.g. tense: "was processed" for a future debit). That's why line 1 of the cost model is a 5% quality audit by a stronger model.
-- Found while reviewing the live prototype, now fixed: (1) credit could be the first option when nothing free came before it. Now a ₹0 "ask the lender" option always comes first. (2) The loan amount included the ₹500 safety buffer. Now we lend only what clears the debit. (3) An explanation said "you can consider the 0% Mini Loan". Explanations now never mention credit, and the guard enforces it.
+## Labelling transactions
+See `labeller/results/`: 104 messy bank narrations, 3 Gemini models. 3.1 Flash-Lite: 98% right, and 100% on the ones that change a decision.

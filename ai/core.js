@@ -24,7 +24,9 @@ async function callGemini({ system, user, schema, apiKey, model = MODEL, tempera
   let lastErr;
   for (let i = 0; i < RETRIES; i++) {
     const t0 = Date.now();
-    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let r;
+    try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(RETRIES > 2 ? 30000 : 8000) }); }
+    catch (e) { lastErr = "network: " + (e.name || e.message); await new Promise((res) => setTimeout(res, 1500)); continue; } // a hung or dropped call must never block
     if (r.ok) {
       const d = await r.json();
       const text = (d.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
