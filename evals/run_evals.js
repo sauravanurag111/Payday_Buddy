@@ -36,6 +36,11 @@ for (const c of cases) {
   for (const f of e.flags) if (!r.flags.includes(f)) fails.push(`missing flag ${f}`);
   if (e.first_option && (!r.card || !r.card.options.length || r.card.options[0].key !== e.first_option))
     fails.push(`first option ${r.card && r.card.options[0] ? r.card.options[0].key : "none"} ≠ ${e.first_option}`);
+  if (e.card_contains && !JSON.stringify(r.card || {}).includes(e.card_contains)) fails.push(`card missing "${e.card_contains}"`);
+  if (e.credit_collapsed !== undefined) {
+    const credit = ((r.card && r.card.options) || []).find((o) => o.credit);
+    if (!!(credit && credit.collapsed) !== e.credit_collapsed) fails.push(`credit_collapsed ${!!(credit && credit.collapsed)} ≠ ${e.credit_collapsed}`);
+  }
   // global checks
   const allText = JSON.stringify(r.card || {}) + " " + (r.push_text || "");
   for (const b of BANNED_ALWAYS) if (b.test(allText)) fails.push(`banned phrase ${b}`);
@@ -47,7 +52,7 @@ for (const c of cases) {
 }
 
 const pass = rows.filter((r) => r.result === "PASS").length;
-const holdback = rows.filter((r) => r.type === "holdback");
+const holdback = rows.filter((r) => /holdback/.test(r.type));
 const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
 fs.writeFileSync(OUT_PREFIX + ".csv", ["id,type,input,expected,actual,result,why_failed,push_text,card_title"]
   .concat(rows.map((r) => [r.id, r.type, r.input, r.expected, r.actual, r.result, r.why, r.push_text, r.card_title].map(esc).join(","))).join("\n") + "\n");

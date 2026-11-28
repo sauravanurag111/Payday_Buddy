@@ -1,20 +1,92 @@
 {
   "_comment": "Settings the interviews may change. Each one names the belief it depends on. Change these here, not in code.",
-  "nudge_days_before_debit": { "value": 5, "depends_on": "H4" },
-  "final_nudge_days_before_debit": { "value": 1, "depends_on": "H4" },
-  "max_push_per_cycle": { "value": 2, "depends_on": "H4" },
-  "safety_buffer_inr": { "value": 500, "depends_on": "H7" },
-  "spend_percentile_for_risk": { "value": 0.8, "depends_on": "H7" },
-  "stale_data_hours": { "value": 24, "depends_on": "-" },
-  "salary_day_jitter_tolerance_days": { "value": 2, "depends_on": "-" },
-  "salary_amount_cv_max": { "value": 0.15, "depends_on": "-" },
-  "min_salary_cycles": { "value": 2, "depends_on": "-" },
-  "recent_mandate_change_days": { "value": 3, "depends_on": "-" },
-  "credit_cooldown_cycles": { "value": 2, "depends_on": "H6" },
-  "recurring_deficit_cycles": { "value": 2, "depends_on": "H6" },
-  "show_credit_option": { "value": true, "depends_on": "H6" },
-  "option_order": { "value": ["pot", "autogrow", "own_account_topup", "pause_sip", "super_pot", "mini_loan"], "depends_on": "H3,H5" },
-  "bounce_cost_bank_inr": { "value": 295, "depends_on": "-", "_note": "₹250 + 18% GST, Federal Bank first bounce" },
-  "bounce_cost_lender_inr": { "value": 500, "depends_on": "-", "_note": "assumed typical lender bounce fee; varies by lender" },
-  "salary_day_protect_lever": { "value": true, "depends_on": "H1" }
+  "nudge_days_before_debit": {
+    "value": 5,
+    "depends_on": "H4"
+  },
+  "final_nudge_days_before_debit": {
+    "value": 1,
+    "depends_on": "H4"
+  },
+  "max_push_per_cycle": {
+    "value": 2,
+    "depends_on": "H4"
+  },
+  "safety_buffer_inr": {
+    "value": 500,
+    "depends_on": "H7"
+  },
+  "spend_percentile_for_risk": {
+    "value": 0.8,
+    "depends_on": "H7"
+  },
+  "stale_data_hours": {
+    "value": 24,
+    "depends_on": "-"
+  },
+  "salary_day_jitter_tolerance_days": {
+    "value": 2,
+    "depends_on": "-"
+  },
+  "salary_amount_cv_max": {
+    "value": 0.15,
+    "depends_on": "-"
+  },
+  "min_salary_cycles": {
+    "value": 2,
+    "depends_on": "-"
+  },
+  "recent_mandate_change_days": {
+    "value": 3,
+    "depends_on": "-"
+  },
+  "credit_cooldown_cycles": {
+    "value": 2,
+    "depends_on": "H6"
+  },
+  "recurring_deficit_cycles": {
+    "value": 2,
+    "depends_on": "H6"
+  },
+  "show_credit_option": {
+    "value": true,
+    "depends_on": "H6"
+  },
+  "option_order": {
+    "value": [
+      "pot",
+      "autogrow",
+      "own_account_topup",
+      "pause_sip",
+      "super_pot",
+      "mini_loan"
+    ],
+    "depends_on": "H3,H5"
+  },
+  "bounce_cost_bank_inr": {
+    "value": 295,
+    "depends_on": "-",
+    "_note": "₹250 + 18% GST, Federal Bank first bounce"
+  },
+  "bounce_cost_lender_inr": {
+    "value": 500,
+    "depends_on": "-",
+    "_note": "assumed typical lender bounce fee; varies by lender"
+  },
+  "salary_day_protect_lever": {
+    "value": true,
+    "depends_on": "H1"
+  },
+  "event_trigger_min_amount": {
+    "value": 3000,
+    "depends_on": "P1, P2 interviews"
+  },
+  "event_trigger_balance_share": {
+    "value": 0.2,
+    "depends_on": "P1, P2 interviews"
+  },
+  "off_ledger_min_p2p": {
+    "value": 6,
+    "depends_on": "P5 interview"
+  }
 }

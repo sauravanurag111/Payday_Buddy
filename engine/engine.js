@@ -51,6 +51,12 @@
       .filter((t) => t.persona_id === persona.persona_id && toD(t.date) <= asOf)
       .map((t) => Object.assign({}, t, { amount: +t.amount, balance_after: +t.balance_after, d: toD(t.date) }));
     const mandates = input.mandates.filter((m) => m.persona_id === persona.persona_id);
+    if (ctx.hypothetical_debit) { // P2: "what happens if I send this now?", checked inside the payment flow
+      const hd = ctx.hypothetical_debit, prev = txns.filter((t) => t.status !== "pending").slice(-1)[0];
+      txns.push({ persona_id: persona.persona_id, date: input.as_of, d: asOf, direction: "debit", amount: +hd.amount, narration: hd.narration || "Planned transfer",
+        category: "p2p_out", status: "success", mandate_id: "", balance_after: (prev ? prev.balance_after : 0) - hd.amount, hypothetical: true });
+      flags.add("PRE_TRANSFER_CHECK");
+    }
     const settled = txns.filter((t) => t.status !== "pending");
     const balance = settled.length ? settled[settled.length - 1].balance_after : 0;
     trace.push(`Balance as of ${fmt(asOf)}: ${inr(balance)} (data ${persona.data_freshness_hours}h old)`);
@@ -149,6 +155,13 @@
         source: o.user_confirmed ? "you confirmed this" : "detected by AI · please confirm", inferred: !o.user_confirmed, ai: true });
       flags.add("AI_DETECTED_OBLIGATION");
       trace.push(`AI-detected obligation: ${o.display_name} ~${inr(+o.typical_amount)} around day ${o.typical_day} (${o.user_confirmed ? "confirmed" : "unconfirmed"})`);
+    }
+    for (const o of (ctx.manual_obligations || [])) { // P5: money owed to people that no bank statement shows
+      const due = toD(o.due);
+      if (due <= asOf || due > horizon) continue;
+      obligations.push({ name: o.name, type: "iou", due, amount: +o.amount, typical: +o.amount, variable: false, source: "you added this", iou: true });
+      flags.add("MANUAL_IOU");
+      trace.push(`User-added IOU: ${o.name} ${inr(+o.amount)} on ${fmt(due)}`);
     }
     obligations.sort((a, b) => a.due - b.due);
     out.numbers.obligations = obligations.map((o) => ({ name: o.name, due: iso(o.due), amount: o.amount, typical: Math.round(o.typical), source: o.source }));
@@ -280,6 +293,28 @@
       out.card = unsureCard(base, [{ key: "stale", text: `Your account data last refreshed ${Math.round(persona.data_freshness_hours / 24)} days ago, so we can't be sure of your balance. Pull to refresh and we'll check again.` }], obligations);
       return finish();
     }
+    const committedTotal = obligations.reduce((sum, o) => sum + o.amount, 0);
+    const safeToSpend = Math.max(0, balance - committedTotal - buffer);
+    out.numbers.safe_to_spend = Math.round(safeToSpend);
+    // P5: frequent person-to-person outflows mean there are likely dues we can't see (Splitwise, a friend's card, cash IOUs)
+    const p2p = settled.filter((t) => t.direction === "debit" && t.category === "p2p_out" && !t.hypothetical && t.d >= addDays(asOf, -60) && t.d < asOf);
+    const p2pMonthly = p2p.reduce((sum, t) => sum + t.amount, 0) / 2;
+    if (base.safe80 && !ghostFlip && p2p.length >= P(policy, "off_ledger_min_p2p") && !ctx.assume.no_off_ledger && !(ctx.manual_obligations || []).length) {
+      const spare0 = Math.min(...obligationsSpare(obligations));
+      if (spare0 < p2pMonthly) {
+        flags.add("OFF_LEDGER_DUES");
+        trace.push(`${p2p.length} transfers to people in 60 days (~${inr(p2pMonthly)}/month) vs ~${inr(spare0)} spare: there may be dues we can't see, so we won't say "covered"`);
+        out.state = "UNSURE";
+        out.card = {
+          tone: "unsure", title: "Your debits look covered, unless you owe someone",
+          body: `We can see ${inr(balance)} and ${inr(committedTotal)} of debits before payday. We can't see money you owe people (a flatmate, Splitwise, a friend's card). You usually send about ${inr(p2pMonthly)} a month to people.`,
+          uncertain: ["Do you owe anyone before payday? If yes, add it and we'll re-check."],
+          facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`).concat([`Safe to spend till payday, before any dues to people: ${inr(safeToSpend)}`]),
+          options: [{ key: "no_iou", label: "Nothing pending before payday" }, { key: "add_iou", label: "Yes, add what I owe" }],
+        };
+        return finish();
+      }
+    }
     if (base.safe80 && !ghostFlip) {
       if (ctx.pushes_sent_this_cycle > 0) flags.add("ALREADY_COVERED");
       out.state = "SAFE";
@@ -288,7 +323,7 @@
       out.card = {
         tone: "ok",
         title: ctx.pushes_sent_this_cycle > 0 ? "Covered now. Nice move." : `${obligations.length} debit${obligations.length > 1 ? "s" : ""} before payday look${obligations.length > 1 ? "" : "s"} covered`,
-        body: `At your usual spending you'd still have about ${inr(spare)} after ${obligations.length > 1 ? "them" : "it"}. ${pendingRefund ? "We haven't counted your pending " + inr(pendingRefund) + " refund. " : ""}We'll tell you if this changes.`,
+        body: `Safe to spend till payday: ${inr(safeToSpend)} (we've kept ${inr(committedTotal)} aside for your debits, plus a ${inr(buffer)} cushion). At your usual spending you'd still have about ${inr(spare)} after ${obligations.length > 1 ? "them" : "it"}. ${pendingRefund ? "We haven't counted your pending " + inr(pendingRefund) + " refund. " : ""}We'll tell you if this changes.`,
         facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.inferred ? " (detected)" : ""}`).concat([`Next salary expected: ${fmt(paydayEarliest)}`]),
         options: [],
       };
@@ -316,10 +351,32 @@
     trace.push(`At risk: ${f.name} ${inr(f.amount)} on ${fmt(f.due)} (${daysTo}d away). Short ~${inr(base.fail50)}; ${inr(ceil100(base.gap80))} covers it with buffer at high spending`);
 
     const opts = buildOptions(ceil100(base.gap80), f, obligations, recurringDeficit(settled), daysTo);
+    // P1/P2: was the risk created just now, by one big payment? Then the moment is now, not T-5.
+    const minAmt = P(policy, "event_trigger_min_amount"), share = P(policy, "event_trigger_balance_share");
+    const cause = settled.filter((t) => iso(t.d) === iso(asOf) && t.direction === "debit" && !t.mandate_id && t.amount >= Math.max(minAmt, share * (balance + t.amount)))
+      .sort((a, b) => b.amount - a.amount)[0];
+    let causedNow = false;
+    if (cause && project(obligations, extraOf(cause)).fail50 <= 0) {
+      causedNow = true;
+      out.numbers.caused_by = { amount: cause.amount, narration: cause.narration };
+      if (!cause.hypothetical) flags.add("LARGE_SPEND_TRIGGER");
+      trace.push(`${cause.hypothetical ? "This planned" : "Today's"} ${inr(cause.amount)} payment (${cause.narration}) is what puts ${shortName(f.name)} at risk`);
+    }
+    function extraOf(t) { return t.amount; }
+    if (causedNow && cause.hypothetical) { // P2: the most useful option is to send less now
+      const sendNow = Math.max(0, Math.floor((cause.amount - ceil100(base.gap80)) / 100) * 100);
+      opts.list.unshift({ key: "send_less", label: sendNow > 0 ? `Send ${inr(sendNow)} now, the rest after payday` : `Send it after payday (${fmt(paydayEarliest)})`,
+        sub: `Keeps your ${shortName(f.name)} on ${fmt(f.due)} covered`, amount: sendNow, cost: "₹0" });
+      opts.list = opts.list.filter((o) => o.key !== "lender_handoff" || opts.list.some((x) => x.credit));
+    }
 
     // Push policy (D5)
     const cap = P(policy, "max_push_per_cycle");
-    if (daysTo <= P(policy, "nudge_days_before_debit")) {
+    if (ctx.hypothetical_debit || ctx.in_app) trace.push("User is in the app right now: show it in the flow, no push");
+    else if (causedNow && ctx.pushes_sent_this_cycle < cap) {
+      out.push = true;
+      out.push_text = `That ${inr(cause.amount)} payment leaves your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} about ${inr(base.fail50)} short. Tap to see your options.`;
+    } else if (daysTo <= P(policy, "nudge_days_before_debit")) {
       if (ctx.pushes_sent_this_cycle >= cap) { flags.add("PUSH_CAP_REACHED"); trace.push(`Push cap (${cap}/cycle) reached: in-app card only`); }
       else if (ctx.pushes_sent_this_cycle === 0 || daysTo <= P(policy, "final_nudge_days_before_debit")) {
         out.push = true;
@@ -333,9 +390,9 @@
     out.credit_shown = opts.list.some((o) => o.key === "mini_loan");
     out.card = {
       tone: "warn",
-      title: `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
+      title: causedNow ? `${cause.hypothetical ? "Sending" : "That"} ${inr(cause.amount)} ${cause.hypothetical ? "now leaves" : "payment leaves"} your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} short` : `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
       body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}: roughly ${inr(base.fail50)} short. Covering ${inr(ceil100(base.gap80))} keeps a small safety margin. A bounce typically costs about ${inr(P(policy, "bounce_cost_bank_inr") + P(policy, "bounce_cost_lender_inr"))} in fees and can show up on your credit report within weeks.`,
-      facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.ai ? " (" + o.source + ")" : o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Next salary: ${fmt(paydayEarliest)}`]),
+      facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.ai ? " (" + o.source + ")" : o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Safe to spend till payday: ${inr(safeToSpend)} · Next salary: ${fmt(paydayEarliest)}`]),
       options: opts.list,
       footnote: opts.footnote,
     };
@@ -357,9 +414,9 @@
       const order = P(policy, "option_order");
       for (const key of order) {
         if (remaining <= 0) break;
-        if (key === "pot" && +persona.pot > 0) { const a = Math.min(remaining, +persona.pot); list.push({ key, label: `Move ${inr(a)} from your Pot`, sub: `${inr(+persona.pot)} available`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
+        if (key === "pot" && +persona.pot > 0) { const a = Math.min(remaining, +persona.pot); list.push({ key, label: `Bridge ${inr(a)} from your Pot until payday`, sub: `${inr(+persona.pot)} in your Pot · we'll move it back on salary day (${fmt(paydayEarliest)})`, amount: a, cost: "₹0", return_on_payday: true }); remaining -= a; nonCredit++; }
         if (key === "autogrow" && +persona.autogrow > 0) { const a = Math.min(remaining, +persona.autogrow); list.push({ key, label: `Withdraw ${inr(a)} from AutoGrow`, sub: `${inr(+persona.autogrow)} invested · instant`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
-        if (key === "own_account_topup" && String(persona.has_linked_account).toLowerCase() === "true") { list.push({ key, label: `Add ${inr(remaining)} from your other bank account`, amount: remaining, cost: "₹0" }); remaining = 0; nonCredit++; }
+        if (key === "own_account_topup" && String(persona.has_linked_account).toLowerCase() === "true") { list.push({ key, label: `Bridge ${inr(remaining)} from your other account until payday`, sub: `We'll remind you to move it back on salary day (${fmt(paydayEarliest)})`, amount: remaining, cost: "₹0", return_on_payday: true }); remaining = 0; nonCredit++; }
         if (key === "pause_sip") {
           obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice. This isn't investment advice.", amount: o.amount, cost: "₹0 fee · investment delayed a month" }); remaining -= o.amount; nonCredit++; });
         }
@@ -371,7 +428,7 @@
             const a = Math.max(100, ceil100(remaining - P(policy, "safety_buffer_inr")));
             // Credit is never the first option: if nothing free came before it, offer the ₹0 lender conversation first.
             if (!list.length) { list.push({ key: "lender_handoff", label: `Ask your lender for a new date on your ${shortName(f.name)}, or a part payment`, sub: `Free. Lenders often agree if you ask before ${fmt(f.due)}`, cost: "₹0", amount: 0 }); flags.add("LENDER_HANDOFF"); }
-            list.push({ key, label: `0% Mini Loan of ${inr(a)}`, sub: `Repay within 45 days · See Key Facts before you decide`, amount: a, cost: "₹0 interest", credit: true }); remaining = 0;
+            list.push({ key, label: `0% Mini Loan of ${inr(a)}`, sub: `Repay within 45 days · See Key Facts before you decide`, amount: a, cost: "₹0 interest", credit: true, collapsed: true }); remaining = 0;
           }
           else trace.push(`Credit not shown: ${gate.why.join("; ")}`);
         }
@@ -386,6 +443,8 @@
     }
     function creditGate(recurring) {
       const why = [];
+      if (ctx.hypothetical_debit) why.push("the gap would come from a transfer the user hasn't made yet; we suggest sending less rather than lending");
+      if (base.firstFail && obligations.some((o) => o.iou && o.due <= base.firstFail.due)) why.push("the gap comes from money owed to people; we don't lend to repay informal debts");
       if (base.firstFail && base.firstFail.inferred) why.push("the at-risk debit is detected from history, not a confirmed mandate (never offer credit on a guess)");
       else if (base.firstFail && obligations.some((o) => o.inferred && o.due <= base.firstFail.due)) why.push("the shortfall depends on a payment we only detected (not confirmed), so it isn't certain enough to justify credit");
       if (!P(policy, "show_credit_option")) why.push("credit option disabled by policy");
