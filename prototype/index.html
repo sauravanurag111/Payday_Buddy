@@ -94,7 +94,7 @@ a{color:var(--accent)}
       <div class="push" id="push"><b>Jupiter · now</b><span id="pushText"></span></div>
       <div class="app">
         <div class="hello" id="hello">Good morning</div>
-        <div class="bal"><small>Savings account balance</small><div class="amt" id="balAmt">₹0</div><small id="salLbl"></small></div>
+        <div class="bal"><small>Savings account balance</small><div class="amt" id="balAmt">₹0</div><small id="salLbl"></small><div id="stsLbl" style="margin-top:8px;font-size:13px"></div><button id="sendBtn" style="margin-top:10px;border:1px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer">Send money (UPI)</button></div>
         <div id="cardHost"></div>
       </div>
       <div class="sheet" id="sheet"></div>
@@ -111,11 +111,12 @@ const $ = (id) => document.getElementById(id);
 const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
 const AI_CACHE = window.AI_CACHE || { explain: {}, obligations: {}, replies: {} };
 const AI_ENDPOINT = location.hostname.endsWith("vercel.app") ? "/api/ai" : (window.AI_REMOTE || null);
-D.cases = D.cases.filter((c) => c.id[0] !== "A").concat([{ id: "A01", scenario: "S26", as_of: "2026-11-24", type: "AI demo (not one of the 25)",
+D.cases = D.cases.filter((c) => c.id[0] !== "A" && c.id[0] !== "I").concat((D.cases_v2 || []).map((c) => Object.assign({}, c, { type: c.type + " (after interviews)" }))).concat([{ id: "A01", scenario: "S26", as_of: "2026-11-24", type: "AI demo (not one of the 25)",
   input: "House-help salary ₹5,000 paid by plain UPI on the 28th (no mandate), EMI ₹3,200 on the 29th, balance ₹9,000",
   expected: { state: "AT_RISK", push: true, credit_shown: false, flags: ["AI_DETECTED_OBLIGATION"] } }]);
-let aiLang = "en", lastParse = null;
+let aiLang = "en", lastParse = null, ious = [], planned = null, showMore = false;
 const STORIES = [
+  { name: "From the interviews", steps: [{ label: "P1 big buy → SIP at risk (I01)", id: "I01" }, { label: "P2 about to send ₹8k (I08)", id: "I08" }, { label: "P5 owes a flatmate? (I03)", id: "I03" }, { label: "P4 bridge, not break (I06)", id: "I06" }, { label: "P3 credit tucked away (I07)", id: "I07" }] },
   { name: "AI layers", steps: [{ label: "Hidden obligation (A01)", id: "A01" }, { label: "Type a reply (E08)", id: "E08" }, { label: "Explain in Hindi (E02)", id: "E02x" }] },
   { name: "Happy path", steps: [{ label: "Safe (E01)", id: "E01" }, { label: "Salary day (E19)", id: "E19" }] },
   { name: "AI not confident", steps: [{ label: "Joint expense (E08)", id: "E08" }, { label: "Refund pending (E09)", id: "E09" }, { label: "Irregular salary (E06)", id: "E06" }, { label: "Stale data (E11)", id: "E11" }] },
@@ -135,7 +136,9 @@ function run() {
   const c = D.cases.find((x) => x.id === caseId);
   const persona = Object.assign({}, D.personas.find((p) => p.persona_id === c.scenario));
   if (potOverride !== null) persona.pot = potOverride;
-  const ctx = Object.assign({}, c.context || {}, { assume });
+  const ctx = Object.assign({}, c.context || {}, { assume: Object.assign({}, (c.context || {}).assume || {}, assume) });
+  if (ious.length) { ctx.manual_obligations = ious; ctx.in_app = true; }
+  if (planned) ctx.hypothetical_debit = planned;
   if (pushesOverride !== null) ctx.pushes_sent_this_cycle = pushesOverride;
   return { c, persona, r: E.evaluate({ persona, transactions: D.transactions.concat(extraTxns), mandates: D.mandates, policy: policy(), as_of: c.as_of, context: ctx,
     detected_obligations: $("fL2").checked ? (AI_CACHE.obligations[c.scenario] || []) : [] }) };
@@ -146,8 +149,10 @@ function render() {
   $("stories").innerHTML = STORIES.map((s, i) => `<button class="tab ${i === story ? "on" : ""}" data-s="${i}">${s.name}</button>`).join("");
   $("steps").innerHTML = STORIES[story].steps.map((s) => `<span class="step ${s.id === caseId ? "on" : ""}" data-c="${s.id}">${s.label}</span>`).join("");
   $("caseSel").innerHTML = `<option value="">Or run any of the 25 eval cases (+ A01 AI demo)…</option>` + D.cases.map((x) => `<option value="${x.id}" ${x.id === caseId ? "selected" : ""}>${x.id} · ${x.type} · ${x.input.slice(0, 60)}</option>`).join("");
-  const e = c.expected, pristine = !extraTxns.length && !Object.keys(assume).length && potOverride === null && pushesOverride === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
-  const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f));
+  const e = c.expected, pristine = !ious.length && !planned && !extraTxns.length && !Object.keys(assume).length && potOverride === null && pushesOverride === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
+  const credit = ((r.card && r.card.options) || []).find((o) => o.credit);
+  const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f))
+    && (!e.card_contains || JSON.stringify(r.card || {}).includes(e.card_contains)) && (e.credit_collapsed === undefined || !!(credit && credit.collapsed) === e.credit_collapsed);
   $("verdict").innerHTML = pristine ? `<div class="verdict ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"} · expected <b>${e.state}</b>, push ${e.push}, credit ${e.credit_shown} · got <b>${r.state}</b>, push ${r.push}, credit ${r.credit_shown}</div>`
     : `<div class="verdict" style="background:#f1efeb">Modified run (you acted or changed a constraint): eval verdict not applicable</div>`;
   $("caseInput").innerHTML = `<b>${c.id}</b> · ${c.input}`;
@@ -160,7 +165,10 @@ function render() {
   const d = new Date(c.as_of + "T00:00:00Z");
   $("dateLbl").textContent = d.toUTCString().slice(0, 11);
   $("hello").textContent = `${persona.label}`;
-  $("balAmt").textContent = inr(n.balance);
+  $("balAmt").textContent = inr(n.balance_before != null ? n.balance_before : n.balance);
+  if (n.balance_before != null) $("salLbl").dataset.after = `After this payment: ${inr(n.balance)}`; else delete $("salLbl").dataset.after;
+  $("stsLbl").innerHTML = (n.balance_before != null ? `If you send it: ${inr(n.balance)} left · ` : "") + (n.safe_to_spend != null ? `Safe to spend till payday: <b>${inr(n.safe_to_spend)}</b>` : "");
+  $("sendBtn").onclick = () => openSheet(`<h4>Send money</h4><p>Before you pay, Payday Buddy checks your upcoming debits.</p><input id="sendTo" placeholder="To (e.g. mason.rakesh@ybl)" value="mason.rakesh@ybl" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;margin:4px 0"><input id="sendAmt" type="number" placeholder="Amount ₹" value="8000" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;margin:4px 0"><button class="btn pri" id="sendCheck">Continue</button><button class="btn sec" id="no">Cancel</button>`) || ($("no").onclick = closeSheet) && ($("sendCheck").onclick = () => { const a = +$("sendAmt").value; if (!(a > 0)) return; planned = { amount: a, narration: "UPI/" + ($("sendTo").value || "payee") + "/transfer" }; render(); });
   $("salLbl").textContent = n.payday_earliest ? `Next salary expected ${new Date(n.payday_earliest + "T00:00:00Z").toUTCString().slice(5, 11)}` : "";
   $("cardHost").innerHTML = cardHTML(r) + (r.card ? `<div class="ai" id="aiBox"></div>` : "");
   if (r.card) renderAI(r, c, pristine);
@@ -175,7 +183,9 @@ function cardHTML(r) {
   const k = r.card, tag = { ok: "Payday Buddy · on track", warn: "Payday Buddy · heads up", unsure: "Payday Buddy · not sure", neutral: "Payday Buddy · salary day" }[k.tone];
   return `<div class="card ${k.tone}"><div class="tag">${tag}</div><h3>${k.title}</h3><p>${k.body}</p>
     ${k.uncertain ? `<ul>${k.uncertain.map((u) => `<li>${u}</li>`).join("")}</ul>` : ""}
-    ${(k.options || []).map((o, i) => `<button class="opt ${o.credit ? "credit" : ""}" data-o="${i}"><span class="c">${o.cost || ""}</span><div class="l">${o.label}</div>${o.sub ? `<div class="s">${o.sub}</div>` : ""}</button>`).join("")}
+    ${r.flags.includes("PRE_TRANSFER_CHECK") ? `<div class="foot" style="margin-bottom:4px">Checking a payment you haven't made yet. <a href="#" id="clearPlan">Cancel this check</a></div>` : ""}
+    ${(k.options || []).map((o, i) => (o.collapsed && !showMore) ? "" : `<button class="opt ${o.credit ? "credit" : ""}" data-o="${i}"><span class="c">${o.cost || ""}</span><div class="l">${o.label}</div>${o.sub ? `<div class="s">${o.sub}</div>` : ""}</button>`).join("")}
+    ${(k.options || []).some((o) => o.collapsed) && !showMore ? `<button class="why" id="moreOpts" style="text-decoration:none">More options (${(k.options || []).filter((o) => o.collapsed).length}) ▾</button>` : ""}
     ${k.footnote ? `<div class="foot">${k.footnote}</div>` : ""}
     <div class="facts">${(k.facts || []).map((f) => `<div>${f}</div>`).join("")}</div>
     <button class="why" id="whyBtn">Why am I seeing this?</button></div>`;
@@ -184,13 +194,21 @@ function openSheet(html) { $("sheet").innerHTML = html; $("sheet").classList.add
 function closeSheet() { $("sheet").classList.remove("show"); }
 function bind(r, c, persona) {
   document.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => onOption(r.card.options[+b.dataset.o], r, c, persona));
+  const m = $("moreOpts"); if (m) m.onclick = () => { showMore = true; render(); };
+  const cp = $("clearPlan"); if (cp) cp.onclick = (ev) => { ev.preventDefault(); planned = null; render(); };
   const w = $("whyBtn"); if (w) w.onclick = () => openSheet(`<h4>Why you're seeing this</h4><p>We only use your Jupiter account data. Numbers come from fixed rules, not guesses by an AI.</p><div class="trace">${r.trace.map((t) => "• " + t).join("\n")}</div><button class="btn sec" id="closeS">Close</button>`) || ($("closeS").onclick = closeSheet);
   $("push").onclick = () => $("push").classList.remove("show");
 }
 function onOption(o, r, c, persona) {
   const balance = r.numbers.balance;
+  if (o.key === "no_iou") { assume = Object.assign({}, assume, { no_off_ledger: true }); render(); return; }
+  if (o.key === "add_iou") {
+    openSheet(`<h4>Add what you owe</h4><p>Only you can see this. We use it to re-check your debits.</p><input id="iouName" value="Flatmate (Splitwise)" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;margin:4px 0"><input id="iouAmt" type="number" value="4500" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;margin:4px 0"><input id="iouDate" type="date" value="${c.as_of.slice(0, 8)}${String(+c.as_of.slice(8) + 1).padStart(2, "0")}" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:10px;margin:4px 0"><button class="btn pri" id="go">Add and re-check</button><button class="btn sec" id="no">Cancel</button>`);
+    $("no").onclick = closeSheet; $("go").onclick = () => { ious = [{ name: $("iouName").value, amount: +$("iouAmt").value, due: $("iouDate").value }]; render(); }; return;
+  }
+  if (o.key === "send_less") { openSheet(`<h4>${o.label}?</h4><p>Your EMI stays covered. We'll remind you on salary day to send the rest.</p><button class="btn pri" id="go">Send ${inr(o.amount)} now</button><button class="btn sec" id="no">Back</button>`); $("no").onclick = closeSheet; $("go").onclick = () => { planned = null; extraTxns.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "debit", amount: o.amount, narration: "UPI/payee/transfer (part)", category: "p2p_out", mandate_id: "", status: "success", balance_after: r.numbers.balance - o.amount, note: "" }); render(); }; return; }
   if (["pot", "autogrow", "own_account_topup"].includes(o.key)) {
-    openSheet(`<h4>${o.label}?</h4><p>We never move money without your tap. This moves <b>${inr(o.amount)}</b> into your savings account now.</p><button class="btn pri" id="go">Move ${inr(o.amount)}</button><button class="btn sec" id="no">Not now</button>`);
+    openSheet(`<h4>${o.label}?</h4><p>We never move money without your tap. This moves <b>${inr(o.amount)}</b> into your savings account now.</p>${o.return_on_payday ? `<label style="display:flex;gap:8px;font-size:13px;margin:8px 0"><input type="checkbox" checked> Move it back on salary day (one tap to confirm then)</label><p class="foot">Your Pot isn't broken, just lent to yourself for a few days.</p>` : ""}<button class="btn pri" id="go">Move ${inr(o.amount)}</button><button class="btn sec" id="no">Not now</button>`);
     $("go").onclick = () => { extraTxns.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "credit", amount: o.amount, narration: o.key === "pot" ? "POT WITHDRAWAL/You" : "AUTOGROW REDEMPTION", category: "transfer_self", mandate_id: "", status: "success", balance_after: balance + o.amount, note: "" });
       if (o.key === "pot") potOverride = Math.max(0, +persona.pot - o.amount); pushesOverride = Math.max(1, (c.context || {}).pushes_sent_this_cycle || 0); render(); };
     $("no").onclick = closeSheet;
@@ -257,7 +275,7 @@ function bindAI(r, c) {
     } catch (e) { lastParse = "AI unavailable: " + esc(e.message) + ". Use the Yes / Not this time buttons."; render(); }
   };
 }
-function go(id) { lastParse = null; if (id === "E02x") { aiLang = "hi"; id = "E02"; } const si = STORIES.findIndex((s) => s.steps.some((x) => x.id === id)); if (si >= 0) story = si; caseId = id; extraTxns = []; potOverride = null; pushesOverride = null; assume = {}; render(); }
+function go(id) { lastParse = null; if (id === "E02x") { aiLang = "hi"; id = "E02"; } const si = STORIES.findIndex((s) => s.steps.some((x) => x.id === id)); if (si >= 0) story = si; caseId = id; extraTxns = []; ious = []; planned = (D.cases.find((x) => x.id === id) || {}).context?.hypothetical_debit ? null : null; showMore = false; potOverride = null; pushesOverride = null; assume = {}; render(); }
 document.addEventListener("click", (e) => { const s = e.target.closest("[data-s]"), st = e.target.closest("[data-c]");
   if (s) { story = +s.dataset.s; go(STORIES[story].steps[0].id); } if (st) go(st.dataset.c); });
 $("caseSel").onchange = (e) => e.target.value && go(e.target.value);

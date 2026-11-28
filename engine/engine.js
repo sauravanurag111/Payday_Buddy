@@ -62,6 +62,7 @@
     trace.push(`Balance as of ${fmt(asOf)}: ${inr(balance)} (data ${persona.data_freshness_hours}h old)`);
 
     const out = { state: null, push: false, push_text: null, credit_shown: false, flags: [], card: null, numbers: { balance }, trace };
+    if (ctx.hypothetical_debit) out.numbers.balance_before = balance + +ctx.hypothetical_debit.amount;
     const finish = () => { out.flags = [...flags]; return out; };
 
     // ---------- 1. Salary: pattern and next payday ----------
@@ -368,6 +369,8 @@
       opts.list.unshift({ key: "send_less", label: sendNow > 0 ? `Send ${inr(sendNow)} now, the rest after payday` : `Send it after payday (${fmt(paydayEarliest)})`,
         sub: `Keeps your ${shortName(f.name)} on ${fmt(f.due)} covered`, amount: sendNow, cost: "₹0" });
       opts.list = opts.list.filter((o) => o.key !== "lender_handoff" || opts.list.some((x) => x.credit));
+      if (!opts.list.some((o) => o.key === "lender_handoff")) flags.delete("LENDER_HANDOFF");
+      opts.footnote = null; // sending less covers it
     }
 
     // Push policy (D5)
