@@ -1,9 +1,9 @@
 # Decision 1: who the feature is for, and the one moment we design for
 
-Status: **OPEN. Anurag decides after the P4/P5 interviews.**
+
 
 ## Two lenses to choose by
-1. **Is the harm concrete and measurable?** The brief names bounces, late fees and panic loans. A bounce costs ₹250–550 + GST at the bank, plus the lender's fee, and reaches the credit score within about 2–3 weeks.
+1. **Is the harm concrete and measurable?** The harm is bounces, late fees and panic loans. A bounce costs ₹250–550 + GST at the bank, plus the lender's fee, and reaches the credit score within about 2–3 weeks.
 2. **Can we be right?** Constraint 1 says wrong answers cost money, so we should prefer moments where the inputs are *known facts* (mandate amount and date, the 24h pre-debit notice, the balance) rather than predictions.
 
 ## Options
@@ -33,7 +33,7 @@ Status: **OPEN. Anurag decides after the P4/P5 interviews.**
 ### C. "About to panic-borrow" (the borrow-intent moment)
 - **Who:** a user in the last 10 days of their cycle who opens a loan page, a card cash option or the Mini Loan screen.
 - **Moment:** the decision to borrow.
-- **Pros:** takes the credit trap head-on, which makes for a strong judgement story.
+- **Pros:** takes the credit trap head-on, which is the most important ethical question.
 - **Cons:**
   - Reactive: it comes after the stress.
   - Small audience.
@@ -48,7 +48,7 @@ Status: **OPEN. Anurag decides after the P4/P5 interviews.**
 A as the core moment, B as an optional upstream lever ("protect this EMI in a Pot"), and C's logic built in as the credit line. The interviews should confirm or break this, specifically H1, H2 and H6.
 
 ---
-## DECIDED (Anurag, 27 Nov 2026, 23:3x IST): A + B as a support lever
+## Decided: A + B as a support lever
 - Core moment: **A**, a mandate due before payday is projected to fail, caught 3–5 days ahead.
 - Support lever: **B**, on salary day an optional "protect this EMI" action that sets aside committed money in a Pot.
 - The interviews may adjust timing, wording and which options we show. Changes will be logged as separate commits that cite the interview.

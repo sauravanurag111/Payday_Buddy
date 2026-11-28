@@ -1,4 +1,4 @@
-# Core decisions (Anurag, 28 Nov 2026 ~00:00 IST, made before interviews)
+# Core decisions
 
 | # | Decision | Chosen | Main reason |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Credit (the Mini Loan only, 0%) can appear **only if all** of these hold:
 
 And always:
 - Never in a push notification or an AI explanation (guard-enforced). Never a pre-ticked option. Never the first option shown: if nothing free comes before it, the ₹0 "ask the lender for a new date" option is shown first.
-- The amount is only what clears the debit, never the ₹500 safety buffer. *(Added 28 Nov after reviewing the live prototype: an earlier build offered ₹1,600 against a ₹901 shortfall.)*
+- The amount is only what clears the debit, never the ₹500 safety buffer.
 - The Key Facts Statement is one tap away, and the 1-day cooling-off is respected (RBI Digital Lending Directions 2025).
 - Personal loans and credit card cash are **never** shown by this feature, at any time.
 

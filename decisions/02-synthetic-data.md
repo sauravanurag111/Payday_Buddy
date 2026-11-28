@@ -1,6 +1,6 @@
 # Synthetic data structure (draft; the same whichever option is picked)
 
-Design principle: **build the personas backwards from the eval cases.** Each eval case is a persona plus an `as_of` date, so the prototype can load any eval case live, as the brief's live round requires.
+Design principle: **build the personas backwards from the eval cases.** Each eval case is a persona plus an `as_of` date, so the prototype can load any test case on demand.
 
 ## Files (CSV, in `data/`)
 **transactions.csv**: about 90 days per persona

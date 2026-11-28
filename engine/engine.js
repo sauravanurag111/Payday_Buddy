@@ -178,10 +178,10 @@
       out.state = "SALARY_DAY_PLAN";
       out.numbers.protect_amount = protect;
       out.card = {
-        tone: "neutral", title: "Salary's in. Want to ring-fence this month's EMIs?",
-        body: `${commits.length} debit${commits.length === 1 ? "" : "s"} will go out before your next salary. You can set aside ${inr(protect)} in a Pot now, and we'll move it back the day before each debit.`,
+        tone: "neutral", title: "Your salary is here. Set aside money for this month's payments?",
+        body: `${commits.length} payment${commits.length === 1 ? " is" : "s are"} due before your next salary. Put ${inr(protect)} in a Pot now, and we'll move it back a day before each one is due.`,
         facts: commits.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`),
-        options: [{ key: "protect_pot", label: `Protect ${inr(protect)} in a Pot`, amount: protect, cost: "₹0 · move it back anytime" }, { key: "dismiss", label: "Not this month" }],
+        options: [{ key: "protect_pot", label: `Put ${inr(protect)} in a Pot`, amount: protect, cost: "₹0" }, { key: "dismiss", label: "Not this month" }],
       };
       return finish();
     }
@@ -193,7 +193,7 @@
       const charge = settled.filter((t) => t.category === "bank_charge" && iso(t.d) === iso(b.d)).reduce((s, t) => s + t.amount, 0);
       out.card = {
         tone: "warn", title: `Your ${inr(b.amount)} ${shortName(b.narration)} payment bounced on ${fmt(b.d)}`,
-        body: `Your bank charged ${inr(charge)}. Lenders usually add their own fee and report missed EMIs to credit bureaus within about 2–3 weeks. Paying the lender directly soon usually limits the damage.`,
+        body: `Your bank charged ${inr(charge)}. The lender may add their own fee and tell credit bureaus in 2–3 weeks. Paying the lender yourself soon can limit the damage.`,
         facts: [`Balance now: ${inr(balance)}`, `Next salary expected: ${fmt(paydayEarliest)}`],
         options: [{ key: "pay_lender", label: "How to pay the lender directly", cost: "Opens lender details" }, { key: "remind_salary", label: `Remind me on ${fmt(paydayEarliest)} to pay it` }],
       };
@@ -243,32 +243,33 @@
     // What we don't count, and whether it would change the answer
     if (pendingRefund > 0 && !ctx.assume.count_refund) flags.add("REFUND_PENDING_NOT_COUNTED");
     const flips = [];
+    const fx = base.firstRisk || base.firstFail || obligations[0] || { amount: 0, name: "", due: asOf }; // the debit in question
     if (pendingRefund > 0 && !base.safe80 && !ctx.assume.count_refund && !ruledOut.has("count_refund")) {
       const r = project(obligations, extra + pendingRefund);
-      if (r.safe80 || (base.fail50 > 0 && r.fail50 <= 0)) flips.push({ key: "refund", text: `A ${inr(pendingRefund)} refund is still pending. We haven't counted it; if it lands before your debit, you're covered.` });
+      if (r.safe80 || (base.fail50 > 0 && r.fail50 <= 0)) flips.push({ key: "refund", title: `Your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)} depends on a ${inr(pendingRefund)} refund`, text: `Your ${inr(pendingRefund)} refund hasn't arrived yet. If it comes before ${fmt(fx.due)}, you're covered. If not, you may fall short.` });
     }
     if (pendingReimb && !base.safe80 && !ctx.assume.count_reimbursement && !ruledOut.has("count_reimbursement")) {
       flags.add("JOINT_EXPENSE_PENDING");
       const r = project(obligations, extra + pendingReimb.amount);
-      if (r.safe80 || (base.fail50 > 0 && r.fail50 <= 0)) flips.push({ key: "reimbursement", text: `You paid a shared bill on ${fmt(pendingReimb.date)}. ${pendingReimb.who} usually sends back ${inr(pendingReimb.amount)} within a few days; it hasn't arrived yet.` });
+      if (r.safe80 || (base.fail50 > 0 && r.fail50 <= 0)) flips.push({ key: "reimbursement", title: `Your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)} depends on ${pendingReimb.who}'s ${inr(pendingReimb.amount)}`, text: `You paid a shared bill on ${fmt(pendingReimb.date)}. ${pendingReimb.who} usually pays you back ${inr(pendingReimb.amount)} within a few days, but hasn't yet. Will it come before ${fmt(fx.due)}?` });
     }
     let ghostFlip = false;
     if (ghost) {
       const withGhost = project([...obligations, ghost].sort((a, b) => a.due - b.due), 0);
-      if (base.safe80 && !withGhost.safe80) { ghostFlip = true; flips.push({ key: "mandate", text: `You cancelled ${ghost.name} (${inr(ghost.amount)}, due ${fmt(ghost.due)}) recently. Cancellations can take a few days to reach the bank; if it still debits, you'd be short.` }); }
+      if (base.safe80 && !withGhost.safe80) { ghostFlip = true; flips.push({ key: "mandate", title: `Make sure your ${shortName(ghost.name)} is really cancelled before ${fmt(ghost.due)}`, text: `You cancelled ${ghost.name} (${inr(ghost.amount)}) recently. It can take a few days for the bank to stop it. If ${inr(ghost.amount)} still goes out on ${fmt(ghost.due)}, your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)} may fall short.` }); }
     }
     const vari = obligations.filter((o) => o.variable);
     if (vari.length && !base.safe80) {
       const typ = project(obligations.map((o) => Object.assign({}, o, { amount: o.typical })), 0);
-      if (typ.safe80) { flags.add("VARIABLE_MANDATE"); flips.push({ key: "variable", text: `${vari[0].name} can debit up to ${inr(vari[0].amount)}. Your last bills were around ${inr(vari[0].typical)}; we'll know the exact amount from the pre-debit alert 24h before.` }); }
+      if (typ.safe80) { flags.add("VARIABLE_MANDATE"); flips.push({ key: "variable", title: `Your ${shortName(vari[0].name)} on ${fmt(vari[0].due)} could be up to ${inr(vari[0].amount)}`, text: `Your last bills were about ${inr(vari[0].typical)}. At that amount, you're covered. If this one is much bigger, you may fall short. You'll see the exact amount a day before it's taken.` }); }
     }
     const collide = obligations.filter((o) => o.due >= paydayEarliest && o.due <= paydayLatest);
     if (collide.length && !base.safe80) {
       const r = project(obligations.filter((o) => o.due < paydayEarliest), 0);
-      if (r.safe80 || r.fail50 <= 0) { flags.add("PAYDAY_COLLISION"); flips.push({ key: "collision", text: `Your ${inr(collide[0].amount)} ${collide[0].name} is due ${fmt(collide[0].due)}. Your salary has landed anywhere from ${fmt(paydayEarliest)} to ${fmt(paydayLatest)}, so it depends on which comes first.` }); }
+      if (r.safe80 || r.fail50 <= 0) { flags.add("PAYDAY_COLLISION"); flips.push({ key: "collision", title: `Your ${inr(collide[0].amount)} ${shortName(collide[0].name)} may go out before your salary comes`, text: `It's due on ${fmt(collide[0].due)}. Your salary has come anywhere between ${fmt(paydayEarliest)} and ${fmt(paydayLatest)}. If the EMI is taken first, you may fall short.` }); }
     }
 
-    if (salaryLate && !base.safe80) flips.push({ key: "salary_late", text: `Your salary usually arrives by ${fmt(paydayLatest)} and hasn't come in yet. If it lands before ${fmt(obligations[0].due)}, your ${shortName(obligations[0].name)} is covered; if not, it may not go through. Worth checking with your employer or HR.` });
+    if (salaryLate && !base.safe80) flips.push({ key: "salary_late", title: `Your salary is late, and your ${shortName(obligations[0].name)} on ${fmt(obligations[0].due)} depends on it`, text: `Your salary usually comes by ${fmt(paydayLatest)}. It hasn't come yet. If it comes before ${fmt(obligations[0].due)}, you're covered. It may help to check with your employer.` });
 
     // ---------- 6. State ----------
     const stale = persona.data_freshness_hours > P(policy, "stale_data_hours");
@@ -276,7 +277,7 @@
 
     if (stale && !base.safe80) {
       out.state = "UNSURE";
-      out.card = unsureCard(base, [{ key: "stale", text: `Your account data last refreshed ${Math.round(persona.data_freshness_hours / 24)} days ago, so we can't be sure of your balance. Pull to refresh and we'll check again.` }], obligations);
+      out.card = unsureCard(base, [{ key: "stale", title: `Refresh to check your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)}`, text: `Your account details are ${Math.round(persona.data_freshness_hours / 24)} days old, so we can't be sure of your balance. Pull down to refresh and we'll check again.` }], obligations);
       return finish();
     }
     const committedTotal = obligations.reduce((sum, o) => sum + o.amount, 0);
@@ -292,9 +293,9 @@
         trace.push(`${p2p.length} transfers to people in 60 days (~${inr(p2pMonthly)}/month) vs ~${inr(spare0)} spare: there may be dues we can't see, so we won't say "covered"`);
         out.state = "UNSURE";
         out.card = {
-          tone: "unsure", title: "Your debits look covered, unless you owe someone",
-          body: `We can see ${inr(balance)} and ${inr(committedTotal)} of debits before payday. We can't see money you owe people (a flatmate, Splitwise, a friend's card). You usually send about ${inr(p2pMonthly)} a month to people.`,
-          uncertain: ["Do you owe anyone before payday? If yes, add it and we'll re-check."],
+          tone: "unsure", title: "You're covered, unless you owe someone",
+          body: `We can see your ${inr(balance)} and ${inr(committedTotal)} of payments before payday. We can't see money you owe friends or flatmates (Splitwise, a friend's card). You usually send about ${inr(p2pMonthly)} a month to people. Do you owe anyone before payday?`,
+          uncertain: [],
           facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`).concat([`Safe to spend till payday, before any dues to people: ${inr(safeToSpend)}`]),
           options: [{ key: "no_iou", label: "Nothing pending before payday" }, { key: "add_iou", label: "Yes, add what I owe" }],
         };
@@ -309,7 +310,7 @@
       out.card = {
         tone: "ok",
         title: ctx.pushes_sent_this_cycle > 0 ? "Covered now. Nice move." : `${obligations.length} debit${obligations.length > 1 ? "s" : ""} before payday look${obligations.length > 1 ? "" : "s"} covered`,
-        body: `Safe to spend till payday: ${inr(safeToSpend)} (we've kept ${inr(committedTotal)} aside for your debits, plus a ${inr(buffer)} cushion). At your usual spending you'd still have about ${inr(spare)} after ${obligations.length > 1 ? "them" : "it"}. ${pendingRefund ? "We haven't counted your pending " + inr(pendingRefund) + " refund. " : ""}We'll tell you if this changes.`,
+        body: `Safe to spend till payday: ${inr(safeToSpend)}. We've kept ${inr(committedTotal)} aside for your ${obligations.length > 1 ? "payments" : shortName(obligations[0].name)}, plus ${inr(buffer)} extra just in case. ${pendingRefund ? "We haven't counted your " + inr(pendingRefund) + " refund yet. " : ""}We'll tell you if anything changes.`,
         facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.inferred ? " (detected)" : ""}`).concat([`Next salary expected: ${fmt(paydayEarliest)}`]),
         options: [],
       };
@@ -323,7 +324,11 @@
     if (base.fail50 <= 0) {
       flags.add("TIGHT_MARGIN");
       out.state = "UNSURE";
-      out.card = unsureCard(base, [{ key: "tight", text: `At your usual spending you'd just make it, but with almost no margin. A couple of bigger days and it could fall short.` }], obligations);
+      const before = obligations.filter((o) => o.due < fx.due).reduce((a, o) => a + o.typical, 0);
+      const nDays = Math.max(1, daysBetween(asOf, fx.due) - 1);
+      const allow = Math.max(0, Math.floor((balance - before - fx.amount - buffer) / nDays / 10) * 10);
+      out.numbers.daily_allowance = allow;
+      out.card = unsureCard(base, [{ key: "tight", title: `Your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)} is tight. Keep spending under ${inr(allow)} a day`, text: `You usually spend about ${inr(mu)} a day. At that pace you'll just make it. A couple of big days could leave you short.` }], obligations);
       return finish();
     }
 
@@ -379,7 +384,7 @@
     out.card = {
       tone: "warn",
       title: causedNow ? `${cause.hypothetical ? "Sending" : "That"} ${inr(cause.amount)} ${cause.hypothetical ? "now leaves" : "payment leaves"} your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} short` : `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
-      body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}: roughly ${inr(base.fail50)} short. Covering ${inr(ceil100(base.gap80))} keeps a small safety margin. A bounce typically costs about ${inr(P(policy, "bounce_cost_bank_inr") + P(policy, "bounce_cost_lender_inr"))} in fees and can show up on your credit report within weeks.`,
+      body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}. That's ${inr(base.fail50)} short. Adding ${inr(ceil100(base.gap80))} covers it with a little extra. If it bounces, you'll pay about ${inr(P(policy, "bounce_cost_bank_inr") + P(policy, "bounce_cost_lender_inr"))} in fees, and it can hurt your credit score. Sort it by the evening of ${fmt(addDays(f.due, -1))}: EMIs are usually taken early in the morning.`,
       facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.ai ? " (" + o.source + ")" : o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Safe to spend till payday: ${inr(safeToSpend)} · Next salary: ${fmt(paydayEarliest)}`]),
       options: opts.list,
       footnote: opts.footnote,
@@ -519,13 +524,14 @@
     const f = base.firstRisk || base.firstFail || obligations[0];
     return {
       tone: "unsure",
-      title: f ? `We're not sure about your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)}` : "We're not sure yet",
-      body: "Here's what we can't see clearly, so we won't guess:",
-      uncertain: reasons.map((r) => r.text),
+      title: reasons[0].title || (f ? `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} needs a check` : "Something needs a check"),
+      body: reasons[0].text,
+      uncertain: reasons.slice(1).map((r) => r.text),
       facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${o.variable ? "up to " : ""}${inr(o.amount)}`),
       options: reasons.some((r) => r.key === "reimbursement")
         ? [{ key: "answer_yes", label: "It's coming before then" }, { key: "answer_no", label: "Not this time" }]
-        : [{ key: "remind", label: f ? `Check again on ${fmt(addDays(f.due, -2))}` : "Check again later" }],
+        : reasons[0].key === "stale" ? [{ key: "refresh", label: "Refresh now" }]
+        : [{ key: "remind", label: f ? `Remind me on ${fmt(addDays(f.due, -2))}` : "Remind me later" }],
     };
   }
 

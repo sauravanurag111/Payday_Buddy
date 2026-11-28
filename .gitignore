@@ -5,3 +5,6 @@ __pycache__/
 .vercel
 .env*
 submission/_combined.md
+__pycache__/
+*.pyc
+out/

@@ -2,7 +2,7 @@ persona_id,label,name,city,monthly_salary,income_band,account_type,data_freshnes
 S01,"Stable, comfortable",Arjun,Pune,42000,< ₹50k,salary,2,0,0,0,False,,9147.0,0,
 S02,Core shortfall (P4-like: rent drains account),Vikram,Bengaluru,32000,< ₹50k,salary,2,3000,0,0,False,,9000,10385.0,2026-11-29
 S03,"Shortfall, SIP + iPhone EMI, no Pot, credit-eligible",Sneha,Hyderabad,38000,< ₹50k,salary,2,0,0,0,False,,9000,10594.0,
-S04,Same as S03 but took Mini Loan 20 days ago,Rohan,Hyderabad,38000,< ₹50k,salary,2,0,0,0,False,20,9000,16420.0,
+S04,Same as S03 but took Mini Loan 20 days ago,Rohan,Hyderabad,38000,< ₹50k,salary,2,0,0,0,False,20,9000,16420.0,2026-11-29
 S05,Recurring deficit (bounced 2 cycles),Imran,Lucknow,30000,< ₹50k,salary,2,0,0,0,False,,1585.0,0.0,2026-08-29 2026-09-29 2026-10-29
 S06,Irregular salary (contract),Meera,Kochi,39333,< ₹50k,salary,2,0,0,0,False,,9000,8233.0,
 S07,Mandate cancelled yesterday,Karan,Noida,65000,₹50k–1L,salary,2,0,0,0,False,,9000,9838.0,
@@ -18,10 +18,13 @@ S19,Salary day (lever B),Ritika,Gurugram,90000,₹50k–1L,salary,2,0,0,0,False,
 S20,Acted on warning (moved Pot money),Siddharth,Bengaluru,240000,₹2L+,salary,2,0,0,0,False,,9000,11443.0,
 S21,Tight margin,Tanvi,Pune,55000,₹50k–1L,salary,2,0,0,0,False,,9000,8077.0,
 S22,No debits before payday,Nikhil,Delhi,125000,₹1L–2L,salary,2,0,0,0,False,,9000,11788.0,
-S23,"Short, money in AutoGrow",Ayesha,Kolkata,36000,< ₹50k,salary,2,0,8000,0,False,,9000,9670.0,
+S23,"Short, money in AutoGrow",Ayesha,Kolkata,36000,< ₹50k,salary,2,0,8000,0,False,,9000,9670.0,2026-11-29
 S24,"Short, recent loan from another app",Manoj,Patna,31000,< ₹50k,salary,2,0,0,0,False,,9000,20482.0,
 S26,House-help salary by plain UPI before the EMI (L2),Kavya,Bengaluru,40000,< ₹50k,salary,2,0,0,0,False,,20145.0,795.0,
 S27,Owes flatmate off-ledger (P5),Kunal,Bengaluru,45000,< ₹50k,salary,2,0,0,0,False,,18357.0,0,
 S28,Big one-off purchase before SIPs (P1),Shruti,Gurugram,85000,₹50k–1L,salary,2,0,0,0,False,,9000,891.0,
 S29,Lump transfers for home build + iPhone EMI (P2),Sourav,Bardhaman,40000,< ₹50k,salary,2,0,0,0,False,,9000,1502.0,
-S25,"Big gap, not a salary account",Prakash,Chennai,160000,₹1L–2L,regular,2,1000,0,0,False,,16000,17702.0,
+S30,EMI due on payday itself,Harish,Nashik,48000,< ₹50k,salary,2,0,0,0,False,,9000,12925.0,
+S31,Salary late (due on a Saturday),Divya,Coimbatore,42000,< ₹50k,salary,2,0,0,0,False,,9000,3366.0,
+S32,SIP paused 2 days ago,Arnav,Bhopal,58000,₹50k–1L,salary,2,0,0,0,False,,9000,8565.0,
+S25,"Big gap, not a salary account",Prakash,Chennai,160000,₹1L–2L,regular,2,1000,0,0,False,,16000,17702.0,2026-11-29

@@ -6,7 +6,7 @@
 
 ---
 
-## 0. Starting beliefs, locked 27 Nov 2026 23:3x IST before any interview
+## 0. Starting beliefs (written before any call)
 "Changed my mind" is only convincing if the "before" was written down first. Edit these before you dial. They're yours, not mine.
 
 | # | Belief before interviews | How the interviews could prove it wrong |

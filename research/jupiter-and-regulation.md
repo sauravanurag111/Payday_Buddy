@@ -1,6 +1,6 @@
 # Jupiter product & regulatory context (researched 27 Nov 2026)
 
-Mark: [U] = unverified (forum, user reports or third-party). Use only verified facts in submission text.
+Mark: [U] = unverified (forum, user reports or third-party). Only verified facts are used in the product docs.
 
 ## Existing Jupiter features we can integrate with
 - **Salary account** (Federal Bank): needs ₹15k+ salary credits; 2 consecutive credits trigger salary detection and unlock loans. https://jupiter.money/pro-salary-account

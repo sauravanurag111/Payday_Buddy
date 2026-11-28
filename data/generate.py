@@ -129,15 +129,22 @@ PERSONAS = {
           spend_per_day=300, target=("2026-11-21", 13000),
           events=[("2026-11-22", "debit", 9000, "UPI/IKEA INDIA/ergonomic chair", "shopping", "")]),
  "S29": P(name="Sourav", city="Bardhaman", salary_amount=40000, label="Lump transfers for home build + iPhone EMI (P2)", mandates=[dict(EMI_PHONE, day=28)], spend_per_day=200, target=("2026-11-23", 13000)),
+ "S30": P(name="Harish", city="Nashik", label="EMI due on payday itself", salary_amount=48000,
+          mandates=[dict(id="CAR", merchant="MAHINDRA FINANCE CAR LOAN", type="EMI", amount_type="fixed", amount=3500, day=1)],
+          spend_per_day=250, target=("2026-11-26", 1800)),
+ "S31": P(name="Divya", city="Coimbatore", label="Salary late (due on a Saturday)", salary_credits=[("2026-08-21", 42000), ("2026-09-21", 42000), ("2026-10-21", 42000)],
+          mandates=[dict(EMI_BIKE, day=26)], spend_per_day=250, target=("2026-11-24", 1500)),
+ "S32": P(name="Arnav", city="Bhopal", label="SIP paused 2 days ago", salary_amount=58000,
+          mandates=[EMI_BIKE, dict(SIP, amount=2500, day=27, status="paused", status_changed_on="2026-11-22")],
+          spend_per_day=250, target=("2026-11-24", 6600)),
  "S25": P(name="Prakash", city="Chennai", salary_amount=160000, label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
           spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "autogrow": 0, "super_pot": 0}, opening=16000),
 }
 
 # The furthest "today" any eval case uses for each persona (history stops there).
 CASES = json.loads((OUT.parent / "evals" / "cases.json").read_text())["cases"]
-CASES_V2 = json.loads((OUT.parent / "evals" / "cases_v2.json").read_text())["cases"]
 END_FOR = {}
-for c in CASES + CASES_V2:
+for c in CASES:
     END_FOR[c["scenario"]] = max(END_FOR.get(c["scenario"], c["as_of"]), c["as_of"])
 
 
@@ -310,7 +317,7 @@ def main():
 
     # Bundle for the browser prototype (no server needed)
     bundle = dict(personas=all_pers, mandates=all_mand, transactions=all_txn,
-                  policy=json.loads((OUT.parent / "config" / "policy.json").read_text()), cases=CASES, cases_v2=CASES_V2)
+                  policy=json.loads((OUT.parent / "config" / "policy.json").read_text()), cases=CASES)
     (OUT.parent / "prototype").mkdir(exist_ok=True)
     (OUT.parent / "prototype" / "data.js").write_text("window.PAYDAY_DATA = " + json.dumps(bundle) + ";\n")
 

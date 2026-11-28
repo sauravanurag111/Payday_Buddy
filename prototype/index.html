@@ -64,8 +64,8 @@ a{color:var(--accent)}
 </head>
 <body>
 <header>
-  <div><h1>Payday Buddy</h1><p>A concept for Jupiter: get salaried users to payday without a bounce, a late fee or a panic loan. Synthetic data only.</p></div>
-  <div class="mode"><button id="mDemo" class="on">User demo</button><button id="mRev">Reviewer view</button></div>
+  <div><h1>Payday Buddy</h1><p>Helps you reach payday without a bounced EMI, a late fee or a last-minute loan. A concept for the Jupiter app, shown with made-up data.</p></div>
+  <div class="mode"><button id="mDemo" class="on">The app</button><button id="mRev">How it works</button></div>
 </header>
 <div class="howto demo-only" id="howto">
   <div class="st"><b>1</b>Pick <b style="color:inherit;margin:0">where</b> the feature appears (left)</div>
@@ -101,7 +101,7 @@ a{color:var(--accent)}
       </div>
     </div>
     <div class="panel rvw" id="rvPanel">
-      <h2>Reviewer · run any eval case</h2>
+      <h2>Test cases · open any one</h2>
       <div id="caseList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
       <div id="verdict"></div>
       <p class="hint" id="caseInput" style="margin-top:8px"></p>
@@ -132,6 +132,7 @@ a{color:var(--accent)}
 <script src="data.js"></script>
 <script src="ai_cache.js"></script>
 <script src="config.js"></script>
+<script src="suggest.js"></script>
 <script src="../engine/engine.js"></script>
 <script>
 const D = window.PAYDAY_DATA, E = window.PaydayEngine, $ = (id) => document.getElementById(id);
@@ -140,45 +141,47 @@ const AI_URL = location.hostname.endsWith("vercel.app") ? "/api/ai" : (window.AI
 const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const fmtD = (iso) => new Date(iso + "T00:00:00Z").toUTCString().slice(5, 11);
-const CASES = D.cases.concat((D.cases_v2 || []).map((c) => Object.assign({}, c, { type: c.type + " (after interviews)" })))
-  .concat([{ id: "A01", scenario: "S26", as_of: "2026-11-24", type: "AI demo", input: "House-help salary ₹5,000 paid by plain UPI on the 28th, EMI ₹3,200 on the 29th", expected: { state: "AT_RISK", push: true, credit_shown: false, flags: ["AI_DETECTED_OBLIGATION"] } }]);
+const CASES = D.cases.concat([
+  { id: "A01", scenario: "S26", as_of: "2026-11-24", type: "demo", title: "AI finds a UPI payment with no mandate", input: "House-help salary ₹5,000 paid by plain UPI on the 28th, EMI ₹3,200 on the 29th", expected: { state: "AT_RISK", push: true, credit_shown: false, flags: ["AI_DETECTED_OBLIGATION"] } },
+  { id: "P01", scenario: "S29", as_of: "2026-11-23", type: "demo", title: "Before paying the mason", input: "Covered today. Try paying ₹8,000 on the Pay screen", expected: { state: "SAFE", push: false, credit_shown: false, flags: [] } },
+]);
 
 // ---------- Entry points (MECE: where/when the user meets the feature) ----------
 const EPS = [
   { id: "home", ic: "🏠", name: "Home screen card", when: "Always there, under the balance: covered, heads up, not sure, or a worst-case check", screen: "home",
-    sc: [["Covered", "E01"], ["Heads up", "E02"], ["Not sure: flatmate owes", "E08"], ["Not sure: owe anyone?", "I03"], ["Irregular salary: worst-case check", "E06"], ["Unconfirmed UPI payment found by AI", "A01"]] },
+    sc: [["Covered", "T01"], ["Heads up", "T02"], ["Not sure: flatmate owes", "T16"], ["Not sure: owe anyone?", "T22"], ["Irregular salary: worst-case check", "T14"], ["Unconfirmed UPI payment found by AI", "A01"]] },
   { id: "push", ic: "🔔", name: "Push notification", when: "Only when a debit is likely to bounce · max 2 per salary cycle", screen: "lock",
-    sc: [["Right after a big buy", "I01"], ["5 days before the EMI", "E02"], ["Final reminder (ignored once)", "E16"]] },
+    sc: [["Right after a big buy", "T04"], ["5 days before the EMI", "T02"], ["Final reminder (ignored once)", "T08"]] },
   { id: "pay", ic: "↗", name: "UPI pay screen", when: "Before you send a big payment", screen: "pay",
-    sc: [["Send ₹8,000 to the mason", "I09"]] },
-  { id: "salary", ic: "💰", name: "Salary day", when: "The morning salary lands", screen: "home", sc: [["Plan this month", "E19"]] },
-  { id: "money", ic: "📅", name: "Money tab › Upcoming", when: "Any time the user checks what's coming", screen: "money", sc: [["Upcoming debits", "E02"], ["Credit tucked away", "I07"]] },
-  { id: "bounce", ic: "⚠", name: "After a bounce", when: "If a debit bounced anyway: damage control, never a loan", screen: "home", sc: [["EMI bounced", "E17"]] },
+    sc: [["Send ₹8,000 to the mason", "P01"]] },
+  { id: "salary", ic: "💰", name: "Salary day", when: "The morning salary lands", screen: "home", sc: [["Plan this month", "T07"]] },
+  { id: "money", ic: "📅", name: "Money tab › Upcoming", when: "Any time the user checks what's coming", screen: "money", sc: [["Upcoming debits", "T02"], ["Credit tucked away", "T11"]] },
+  { id: "bounce", ic: "⚠", name: "After a bounce", when: "If a debit bounced anyway: damage control, never a loan", screen: "home", sc: [["EMI bounced", "T09"]] },
 ];
 const WHY = {
-  E01: "Arjun's EMI is covered with room to spare. The card stays quiet: no notification, just a calm number.",
-  E02: "Vikram's bike EMI is 5 days away and he's likely ₹107 short. Rent drained the account. The Pot can bridge it.",
-  E08: "Ankit paid a shared ₹12,000 bill; his flatmate usually pays back half within days but hasn't yet. Payday Buddy can't know, so it asks.",
-  I03: "Kunal looks covered, but he often settles with friends (Splitwise). The bank can't see that, so the app asks instead of saying 'covered'. (Interview P5)",
-  E06: "Meera's salary date and amount swing a lot, so Payday Buddy doesn't count on it. It checks the worst case instead: is she covered even if no salary arrives before the EMI?",
+  T01: "Arjun's EMI is covered with room to spare. The card stays quiet: no notification, just a calm number.",
+  T02: "Vikram's bike EMI is 5 days away and he's likely ₹107 short. Rent drained the account. The Pot can bridge it.",
+  T16: "Ankit paid a shared ₹12,000 bill; his flatmate usually pays back half within days but hasn't yet. Payday Buddy can't know, so it asks.",
+  T22: "Kunal looks covered, but he often settles with friends (Splitwise). The bank can't see that, so the app asks instead of saying 'covered'. (Interview P5)",
+  T14: "Meera's salary date and amount swing a lot, so Payday Buddy doesn't count on it. It checks the worst case instead: is she covered even if no salary arrives before the EMI?",
   A01: "Kavya pays her house help ₹5,000 by plain UPI on the 28th. No mandate shows it, so AI finds it. Without that, the app would wrongly say 'covered'.",
-  I01: "Shruti just bought a ₹9,000 chair. Her SIPs are 8 days out, but the risk was created now, so this is the moment to tell her. (Interview P1)",
-  E16: "Vikram ignored the first notification and nothing changed. One final reminder the day before. That's the limit.",
-  I09: "Sourav is building his family home. Try paying the mason ₹8,000: the app checks his iPhone EMI first. (Interview P2)",
-  E19: "Ritika's salary just landed. AI turns this month's debits into a short plan with one tap to ring-fence them.",
-  I07: "Sneha is short and technically eligible for a 0% Mini Loan. It exists, but only behind 'More options'. (Interview P3)",
-  E17: "Vikram ignored both notifications and the EMI bounced. The card limits the damage. No loan is offered.",
+  T04: "Shruti just bought a ₹9,000 chair. Her SIPs are 8 days out, but the risk was created now, so this is the moment to tell her. (Interview P1)",
+  T08: "Vikram ignored the first notification and nothing changed. One final reminder the day before. That's the limit.",
+  P01: "Sourav is building his family home. Try paying the mason ₹8,000: the app checks his iPhone EMI first. (Interview P2)",
+  T07: "Ritika's salary just landed. AI turns this month's debits into a short plan with one tap to ring-fence them.",
+  T11: "Sneha is short and technically eligible for a 0% Mini Loan. It exists, but only behind 'More options'. (Interview P3)",
+  T09: "Vikram ignored both notifications and the EMI bounced. The card limits the damage. No loan is offered.",
 };
 const TOUR = [
-  { ep: "push", c: "E02", t: "Meet Vikram (Bengaluru, ₹32k salary). His bike EMI is in 5 days and he'll likely be ₹107 short. Payday Buddy sends <b>one</b> notification. <b>Tap it.</b>" },
-  { ep: "home", c: "E02", t: "One card, written by AI in his app's language, every number checked by code. Options are ranked by what they cost him. <b>Tap 'Bridge ₹800 from your Pot'</b> and confirm." },
-  { ep: "home", c: "E02", t: "That tap is <b>adoption</b>: he settled the risk before the debit. Below the card he can ask anything about it. Try a suggested question." },
-  { ep: "pay", c: "I09", t: "Another user, another moment. Sourav is about to pay his mason ₹8,000. <b>Tap Pay</b> and watch the check." },
-  { ep: "home", c: "E08", t: "When it can't see something, it says so. Ankit's flatmate owes him. <b>Type a reply</b> like <i>he'll pay on Sunday</i> (Sunday is the EMI day, so too late)." },
-  { ep: "home", c: "E06", t: "When the salary is unpredictable, it doesn't guess and it doesn't give up: it checks the worst case (no salary before the EMI). Tour done. Explore any entry point on the left." },
+  { ep: "push", c: "T02", t: "Meet Vikram (Bengaluru, ₹32k salary). His bike EMI is in 5 days and he'll likely be ₹107 short. Payday Buddy sends <b>one</b> notification. <b>Tap it.</b>" },
+  { ep: "home", c: "T02", t: "One card, written by AI in his app's language, every number checked by code. Options are ranked by what they cost him. <b>Tap 'Bridge ₹800 from your Pot'</b> and confirm." },
+  { ep: "home", c: "T02", t: "That tap is <b>adoption</b>: he settled the risk before the debit. Below the card he can ask anything about it. Try a suggested question." },
+  { ep: "pay", c: "P01", t: "Another user, another moment. Sourav is about to pay his mason ₹8,000. <b>Tap Pay</b> and watch the check." },
+  { ep: "home", c: "T16", t: "When it can't see something, it says so. Ankit's flatmate owes him. <b>Type a reply</b> like <i>he'll pay on Sunday</i> (Sunday is the EMI day, so too late)." },
+  { ep: "home", c: "T14", t: "When the salary is unpredictable, it doesn't guess and it doesn't give up: it checks the worst case (no salary before the EMI). Tour done. Explore any entry point on the left." },
 ];
 
-let ep = "home", caseId = "E01", screen = "home", lockOpen = false, appLang = "en", mode = "demo", tourI = -1;
+let ep = "home", caseId = "T01", screen = "home", lockOpen = false, appLang = "en", mode = "demo", tourI = -1;
 let assume = {}, extra = [], potOv = null, pushesOv = null, ious = [], planned = null, showMore = false, chat = [], quota = 10, events = [];
 const aiMem = {};
 
@@ -201,7 +204,7 @@ function run(over = {}) {
   return E.evaluate({ persona: persona(), transactions: D.transactions.concat(extra), mandates: D.mandates, policy: policy(), as_of: c.as_of, context: ctx,
     detected_obligations: $("fL2").checked ? (AI_CACHE.obligations[c.scenario] || []) : [] });
 }
-const pristine = () => !extra.length && !ious.length && !planned && !Object.keys(assume).length && potOv === null && pushesOv === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
+const pristine = () => $("fL2").checked && $("fTier").value === "full" && !extra.length && !ious.length && !planned && !Object.keys(assume).length && potOv === null && pushesOv === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
 const capped = () => $("fTier").value === "cap050";
 
 function go(epId, cId, keepTour) {
@@ -220,10 +223,10 @@ function renderLeft(r) {
   $("who").innerHTML = `<div class="nm">${p.name || p.label}, ${p.city}</div><div class="tags"><span>Salary ${inr(p.monthly_salary)}/mo</span><span>Band ${p.income_band}</span><span>${p.account_type === "salary" ? "Jupiter salary account" : "Regular account"}</span>${+p.pot ? `<span>Pot ${inr(p.pot)}</span>` : ""}${+p.autogrow ? `<span>AutoGrow ${inr(p.autogrow)}</span>` : ""}</div>`;
   $("why").innerHTML = (WHY[caseId] || cur().input) + (pristine() ? "" : " <i>(You've changed something; the card reflects it.)</i>");
   // reviewer
-  const grp = (x) => x.id[0] === "E" ? "25 main cases (frozen before code)" : x.id[0] === "I" ? "9 interview cases" : "AI demo";
+  const grp = (x) => x.id[0] === "T" ? "The 25 test cases" : "Extra demos";
   let lastG = "";
   $("caseList").innerHTML = CASES.map((x) => { const g = grp(x); const h = g !== lastG ? `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px 2px;background:#faf9f7">${g}</div>` : ""; lastG = g;
-    return h + `<button data-case="${x.id}" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:${x.id === caseId ? "#fff4ef" : "#fff"};padding:7px 10px;font-size:12.5px;line-height:1.35"><b>${x.id}</b> · ${esc(x.type)}<br><span style="color:var(--muted)">${esc(x.input)}</span></button>`; }).join("");
+    return h + `<button data-case="${x.id}" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:${x.id === caseId ? "#fff4ef" : "#fff"};padding:7px 10px;font-size:12.5px;line-height:1.35"><b>${x.id} · ${esc(x.title || "")}</b> <span style="color:var(--muted)">(${esc(x.type)})</span><br><span style="color:var(--muted)">${esc(x.input)}</span></button>`; }).join("");
   const e = cur().expected, credit = ((r.card && r.card.options) || []).find((o) => o.credit);
   const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f))
     && (!e.card_contains || JSON.stringify(r.card || {}).includes(e.card_contains)) && (e.credit_collapsed === undefined || !!(credit && credit.collapsed) === e.credit_collapsed);
@@ -281,54 +284,48 @@ function cardHTML(r) {
     `<button class="opt ${o.credit ? "credit" : ""}" data-o="${i}"><div class="top"><div class="l">${esc(o.label)}</div>${o.cost ? `<span class="c">${esc(o.cost)}</span>` : ""}</div>${o.sub ? `<div class="s">${esc(o.sub)}</div>` : ""}</button>`).join("");
   const nMore = (k.options || []).filter((o) => o.collapsed).length;
   return `<div class="card ${k.tone}" id="card"><div class="tag">${TAG[k.tone] || "Payday Buddy"}</div><h3>${esc(k.title)}</h3>
-    <p class="body ${capped() ? "" : "loading"}" id="cbody">${esc(k.body)}</p><div class="rv rvw" id="rvAI"></div>
+    <p class="body" id="cbody">${esc(k.body)}</p>
     ${k.uncertain && capped() ? `<ul style="font-size:13px;margin:4px 0 8px;padding-left:18px">${k.uncertain.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
     ${ob.length && r.state !== "SALARY_DAY_PLAN" ? `<div class="rows">${ob.map((o) => `<div><span>${fmtD(o.due)} · ${esc(shortN(o.name))}</span><b>${inr(o.amount)}</b></div>`).join("")}</div>` : ""}
     ${opts}${nMore && !showMore ? `<button class="more" id="moreBtn">More options (${nMore}) ▾</button>` : ""}
     ${k.footnote ? `<p class="body" style="font-size:12px;color:var(--muted);margin-top:8px">${esc(k.footnote)}</p>` : ""}
     ${askHTML(r)}</div>`;
 }
-function suggestions(r) {
-  const p = persona(), n = r.numbers, reply = (r.card.options || []).some((o) => o.key === "answer_yes");
-  const round = (x) => Math.max(500, Math.round(x / 500) * 500);
-  if (reply) return ["He'll pay on Sunday", "Rahul ne bola kal bhej dega", "Not sure"];
-  const q = [];
-  if (r.state === "AT_RISK") { q.push("What happens if it bounces?"); if (+p.pot > 0) q.push("Pot se lena safe hai?"); q.push("Can I still spend ₹500 today?"); }
-  else if (r.state === "SAFE") { q.push(`Can I spend ₹${round((n.safe_to_spend || 1000) * 0.6).toLocaleString("en-IN")} this weekend?`, "When is my next debit?"); }
-  else if (r.state === "UNSURE") q.push("What exactly are you unsure about?", "What should I do now?");
-  else if (r.state === "HANDOFF") q.push("Why aren't you counting my salary?", "Kitna kharch kar sakta hoon?");
-  else if (r.state === "SALARY_DAY_PLAN") q.push("Why this amount?", "Can I spend ₹5,000 this week?");
-  else if (r.state === "POST_BOUNCE") q.push("How do I pay the lender now?", "Will this hurt my credit score?");
-  return q;
-}
+function suggestions(r) { return PaydaySuggest.suggestions(r, persona()); }
 function askHTML(r) {
   if (capped()) return "";
   const reply = (r.card.options || []).some((o) => o.key === "answer_yes");
-  return `<div class="ask">${chat.length ? "" : `<div class="chips">${suggestions(r).map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`}
-    ${chat.map((m) => `<div class="bub ${m.who}">${esc(m.text)}</div>`).join("")}
+  const asked = new Set(chat.filter((m) => m.who === "u").map((m) => m.text));
+  const left = suggestions(r).filter((q) => !asked.has(q));
+  const busy = chat.length && chat[chat.length - 1].who === "u";
+  return `<div class="ask">${chat.map((m) => `<div class="bub ${m.who}">${esc(m.text)}</div>`).join("")}${busy ? `<div class="bub a" style="color:var(--muted)">…</div>` : ""}
+    ${left.length && !busy ? `<div class="chips" style="margin-top:${chat.length ? 8 : 0}px">${left.map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>` : ""}
     <div class="in"><input id="askIn" maxlength="300" placeholder="${reply ? "Or type, e.g. “Rahul ne bola kal bhej dega”" : "Ask about this, in any language"}"><button class="send" id="askGo">↑</button></div>
     <div class="quota">${quota} of 10 questions left this month</div></div>`;
 }
 
 // ---------- AI ----------
-async function post(body) {
-  const resp = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function post(body, ms = 6000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  const resp = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal }).finally(() => clearTimeout(t));
   const j = await resp.json(); if (!resp.ok) throw new Error(j.error || resp.status); return j;
 }
 async function fillAI(r) {
-  const el = $("cbody"); if (!el) return;
-  const key = JSON.stringify([r.state, r.card.title, r.card.body, r.card.uncertain, appLang]);
-  const cached = pristine() && (AI_CACHE.explain[caseId] || {})[appLang];
-  const show = (text, info, bad) => { const e2 = $("cbody"); if (!e2) return; e2.classList.remove("loading"); e2.textContent = text; const rv = $("rvAI"); if (rv) { rv.textContent = info; rv.className = "rv rvw" + (bad ? " bad" : ""); } $("aiInfo").textContent = info; };
-  if (aiMem[key]) return show(aiMem[key].text, aiMem[key].info, aiMem[key].bad);
-  if (cached && cached.ok && !AI_URL) { aiMem[key] = { text: cached.text, info: "Gemini 3.1 Flash-Lite (precomputed) · code check passed" }; return show(cached.text, aiMem[key].info); }
-  if (!AI_URL) return show(r.card.body, "Reviewed template (AI not available on this host)", true);
+  // Card text: precomputed AI text shows instantly; otherwise the reviewed text shows at once and the live AI version
+  // replaces it when (and if) it passes the code check. Technical status goes only to the "How it works" panel.
+  const key = JSON.stringify([r.state, r.card.title, r.card.body, appLang]);
+  const ui = (AI_CACHE.ui || {}).explain || {};
+  const cached = pristine() && (ui[caseId] || {})[appLang];
+  const show = (text, info) => { const e2 = $("cbody"); if (e2 && text) e2.textContent = text; $("aiInfo").textContent = info; };
+  if (aiMem[key]) return show(aiMem[key].text, aiMem[key].info);
+  if (cached && cached.title === r.card.title) { aiMem[key] = cached.ok ? { text: cached.text, info: "Gemini 3.1 Flash-Lite · precomputed when the card changed · passed the code check" } : { text: null, info: "AI text failed the code check (" + cached.reasons.join("; ") + "): reviewed text shown" }; return show(aiMem[key].text, aiMem[key].info); }
+  if (!AI_URL) return show(null, "Reviewed text shown (no live AI on this host)");
+  const t0 = performance.now();
   try {
-    const j = await post({ task: "explain", lang: appLang, result: { state: r.state, card: r.card, numbers: r.numbers } });
-    aiMem[key] = j.text ? { text: j.text, info: `Gemini 3.1 Flash-Lite · live · code check passed · ${j.usage.input}/${j.usage.output} tokens` }
-      : { text: r.card.body, info: "AI draft rejected by the code check (" + j.rejected.reasons.join("; ") + "): reviewed template shown", bad: true };
-  } catch (e) { aiMem[key] = cached && cached.ok ? { text: cached.text, info: "Live AI busy: precomputed Gemini text shown (code check passed)" } : { text: r.card.body, info: "AI unavailable (" + e.message + "): reviewed template shown", bad: true }; }
-  show(aiMem[key].text, aiMem[key].info, aiMem[key].bad);
+    const j = await post({ task: "explain", lang: appLang, result: { state: r.state, card: r.card, numbers: r.numbers } }, 5000);
+    aiMem[key] = j.text ? { text: j.text, info: `Gemini 3.1 Flash-Lite · live · ${Math.round(performance.now() - t0)} ms · ${j.usage.input}/${j.usage.output} tokens · passed the code check` } : { text: null, info: "AI text failed the code check (" + j.rejected.reasons.join("; ") + "): reviewed text shown" };
+  } catch (e) { aiMem[key] = { text: null, info: "Live AI didn't answer in time: reviewed text shown" }; }
+  if (JSON.stringify([run().state, run().card && run().card.title, run().card && run().card.body, appLang]) === key) show(aiMem[key].text, aiMem[key].info);
 }
 async function ask(q, r) {
   if (!q.trim() || quota <= 0) return;
@@ -338,7 +335,8 @@ async function ask(q, r) {
   try {
     if (reply) {
       const qq = AI_CACHE.replies.question || { text: "Will the money you're owed arrive before your debit?", today: cur().as_of, debit_date: cur().as_of };
-      const j = await post({ task: "reply", reply: q, question: qq });
+      const ex = ((AI_CACHE.replies || {}).examples || []).find((x) => x.reply.toLowerCase() === q.trim().toLowerCase());
+      const j = ex ? { parsed: ex.parsed, decision: { say: ex.decision, assume: ex.got === null ? null : { count_reimbursement: ex.got } } } : await post({ task: "reply", reply: q, question: qq });
       const ed = j.parsed.expected_date, dd = qq.debit_date;
       const say = {
         counting_it: ed ? `Great. If it arrives by ${fmtD(ed)}, your EMI on ${fmtD(dd)} is covered. We'll check again that day.` : "Great, we'll count it. Your EMI is covered.",
@@ -348,10 +346,11 @@ async function ask(q, r) {
       chat.push({ who: "a", text: say });
       if (j.decision.assume) { assume = Object.assign({}, assume, j.decision.assume); events.push(`ANSWERED the question by text → engine re-ran (${j.decision.say}) · counts as adoption`); }
     } else {
-      const m = q.replace(/,/g, "").match(/₹?\s?(\d{3,7})/);
+      const amt = PaydaySuggest.amountIn(q);
       let whatIf = null;
-      if (m) { const w = run({ hypothetical_debit: { amount: +m[1], narration: "what-if" }, in_app: true }); whatIf = { amount: +m[1], state_after: w.state, safe_to_spend_after: w.numbers.safe_to_spend, short_after: w.numbers.gap_typical ?? null }; }
-      const j = await post({ task: "ask", question: q, what_if: whatIf, result: { state: r.state, card: r.card, numbers: r.numbers } });
+      if (amt) { const w = run({ hypothetical_debit: { amount: amt, narration: "what-if" }, in_app: true }); whatIf = { amount: amt, state_after: w.state, safe_to_spend_after: w.numbers.safe_to_spend, short_after: w.numbers.gap_typical ?? null }; }
+      const pre = pristine() && (((AI_CACHE.ui || {}).ask || {})[caseId] || {})[q];
+      const j = pre && pre.ok ? { text: pre.text } : await post({ task: "ask", question: q, what_if: whatIf, result: { state: r.state, card: r.card, numbers: r.numbers } });
       chat.push({ who: "a", text: j.text || "I can't answer that one reliably. Here's what I know: " + r.card.body });
     }
   } catch (e) { chat.push({ who: "a", text: "I can't answer right now. Your card above is up to date." }); }
@@ -439,10 +438,11 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-ca
 ["fNoPush", "fNoCredit", "fNudge", "fTier", "fL2"].forEach((id) => $(id).onchange = render);
 $("mDemo").onclick = () => { mode = "demo"; document.body.classList.remove("reviewer"); $("mDemo").classList.add("on"); $("mRev").classList.remove("on"); };
 $("mRev").onclick = () => { mode = "rev"; document.body.classList.add("reviewer"); $("mRev").classList.add("on"); $("mDemo").classList.remove("on"); };
+if (AI_URL) fetch(AI_URL, { method: "OPTIONS" }).catch(() => {}); // wake the AI function so the first answer is fast
 const q = new URLSearchParams(location.search);
 const qc = q.get("case"); const qe = q.get("ep");
 if (q.get("view") === "reviewer") $("mRev").click();
-if (qc && CASES.some((c) => c.id === qc)) { const epx = EPS.find((x) => x.id === qe) || EPS.find((x) => x.sc.some((s) => s[1] === qc)) || EPS[0]; go(epx.id, qc); } else go("home", "E01");
+if (qc && CASES.some((c) => c.id === qc)) { const epx = EPS.find((x) => x.id === qe) || EPS.find((x) => x.sc.some((s) => s[1] === qc)) || EPS[0]; go(epx.id, qc); } else go("home", "T01");
 </script>
 </body>
 </html>

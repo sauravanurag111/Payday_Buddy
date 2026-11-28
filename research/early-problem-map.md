@@ -1,3 +1,5 @@
+> **Early working note (27 Nov, before the interviews).** Written when only one call (P5) had happened, using sketches of typical users as stand-ins. It's kept for the record; the interviews in [docs/user-research.md](../docs/user-research.md) replace it.
+
 # Problem map: what goes wrong in the week before payday
 
 Sources:

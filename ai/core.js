@@ -167,4 +167,5 @@ async function findObligations(candidates, apiKey) {
   return { obligations, judged, usage, model: MODEL };
 }
 
-module.exports = { MODEL, setRetries, askAboutCard, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };
+const PROMPTS = { explain: EXPLAIN_SYSTEM, ask: ASK_SYSTEM, reply: REPLY_SYSTEM, obligations: OBL_SYSTEM, schemas: { reply: REPLY_SCHEMA, obligations: OBL_SCHEMA } };
+module.exports = { MODEL, PROMPTS, setRetries, askAboutCard, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };
