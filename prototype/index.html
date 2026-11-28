@@ -165,7 +165,7 @@ const CASES = D.cases.concat([
 // ---------- Entry points (MECE: where/when the user meets the feature) ----------
 const EPS = [
   { id: "home", ic: "🏠", name: "Home screen card", when: "The product itself, under the balance. Every state, option and question lives here.", screen: "home",
-    sc: [["Covered", "T01"], ["Heads up", "T02"], ["Depends on a flatmate", "T16"], ["Owe anyone?", "T22"], ["Irregular salary", "T14"],
+    sc: [["Covered", "T01"], ["Heads up", "T02"], ["Not sure: flatmate owes", "T16"], ["Owe anyone?", "T22"], ["Irregular salary", "T14"],
          ["Payment found by AI", "A01"], ["Salary day", "T07"], ["Loan tucked away", "T11"], ["After a bounce", "T09"], ["Before a big payment (use the Pay tab)", "P01"]] },
   { id: "push", ic: "🔔", name: "Push notification", when: "Only when a payment is likely to bounce, max 2 a month. Opens the home card.", screen: "lock",
     sc: [["Right after a big buy", "T04"], ["5 days before the EMI", "T02"], ["Final reminder", "T08"]] },

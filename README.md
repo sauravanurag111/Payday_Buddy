@@ -50,6 +50,7 @@ AI writes the card in your language and answers your questions
 | `evals/` | The 25 test cases and the AI tests |
 | `prototype/` | The clickable app |
 | `config/policy.json` | Every setting in one place (when to warn, limits, loan rules) |
+| `CHANGELOG.md` | What changed and when |
 
 ## Run it yourself
 ```bash
