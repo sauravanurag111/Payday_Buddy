@@ -110,7 +110,7 @@ a{color:var(--accent)}
       <div class="trace" id="trace"></div>
       <h2 style="margin-top:12px">AI on this card</h2>
       <div class="hint" id="aiInfo">—</div>
-      <h2 style="margin-top:12px">Adoption events</h2>
+      <h2 style="margin-top:12px">Adoption events (any interaction counts; "fixes the risk" is the deeper metric)</h2>
       <div id="events" class="hint">None yet. Take an action on the card.</div>
       <h2 style="margin-top:12px">Data this person has</h2>
       <div id="txns"></div>
@@ -175,7 +175,7 @@ const WHY = {
 const TOUR = [
   { ep: "push", c: "T02", t: "Meet Vikram (Bengaluru, ₹32k salary). His bike EMI is in 5 days and he'll likely be ₹107 short. Payday Buddy sends <b>one</b> notification. <b>Tap it.</b>" },
   { ep: "home", c: "T02", t: "One card, written by AI in his app's language, every number checked by code. Options are ranked by what they cost him. <b>Tap 'Bridge ₹800 from your Pot'</b> and confirm." },
-  { ep: "home", c: "T02", t: "That tap is <b>adoption</b>: he settled the risk before the debit. Below the card he can ask anything about it. Try a suggested question." },
+  { ep: "home", c: "T02", t: "Every tap, question or reply counts as <b>adoption</b>. This one also <b>fixed the risk</b> before the debit. Below the card he can ask anything about it. Try a suggested question." },
   { ep: "pay", c: "P01", t: "Another user, another moment. Sourav is about to pay his mason ₹8,000. <b>Tap Pay</b> and watch the check." },
   { ep: "home", c: "T16", t: "When it can't see something, it says so. Ankit's flatmate owes him. <b>Type a reply</b> like <i>he'll pay on Sunday</i> (Sunday is the EMI day, so too late)." },
   { ep: "home", c: "T14", t: "When the salary is unpredictable, it doesn't guess and it doesn't give up: it checks the worst case (no salary before the EMI). Tour done. Explore any entry point on the left." },
@@ -329,7 +329,7 @@ async function fillAI(r) {
 }
 async function ask(q, r) {
   if (!q.trim() || quota <= 0) return;
-  chat.push({ who: "u", text: q }); quota--;
+  chat.push({ who: "u", text: q }); quota--; events.push(`Asked or replied: "${q.slice(0, 40)}" · adoption ✓`);
   const reply = (r.card.options || []).some((o) => o.key === "answer_yes");
   render();
   try {
@@ -344,7 +344,7 @@ async function ask(q, r) {
         too_late: ed === dd ? `${fmtD(ed)} is the same day your EMI goes out, so the money would arrive too late. Here's what you can do now.` : `${fmtD(ed)} is after your EMI on ${fmtD(dd)}, so it would arrive too late. Here's what you can do now.`,
         ask_again: `Sorry, I didn't get that. Will the money arrive before ${fmtD(dd)}?`, ask_date: `Okay. Roughly which day? Your EMI goes out on ${fmtD(dd)}.` }[j.decision.say];
       chat.push({ who: "a", text: say });
-      if (j.decision.assume) { assume = Object.assign({}, assume, j.decision.assume); events.push(`ANSWERED the question by text → engine re-ran (${j.decision.say}) · counts as adoption`); }
+      if (j.decision.assume) { assume = Object.assign({}, assume, j.decision.assume); events.push(`ANSWERED the question by text → engine re-ran (${j.decision.say}) · adoption ✓ · fixes the risk`); }
     } else {
       const amt = PaydaySuggest.amountIn(q);
       let whatIf = null;
@@ -368,35 +368,35 @@ function onOpt(o, r) {
     $("no").onclick = closeSheet;
     $("ok").onclick = () => { extra.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "credit", amount: o.amount, narration: o.key === "pot" ? "POT WITHDRAWAL/Bridge" : "TRANSFER IN", category: "transfer_self", mandate_id: "", status: "success", balance_after: bal + o.amount, note: "" });
       if (o.key === "pot") potOv = Math.max(0, +persona().pot - o.amount); pushesOv = Math.max(1, (c.context || {}).pushes_sent_this_cycle || 0);
-      events.push(`ACTION: ${o.key} ${inr(o.amount)} before the debit → state ${run().state} · counts as adoption ✓`); closeSheet(); toast("Done. Your EMI is covered."); render(); };
+      events.push(`ACTION: ${o.key} ${inr(o.amount)} before the debit → state ${run().state} · adoption ✓ · fixes the risk`); closeSheet(); toast("Done. Your EMI is covered."); render(); };
   } else if (o.key === "pause_sip") {
     sheet(`<h4>Skip one SIP instalment?</h4><p>Only this month's instalment, and it's your call. This isn't investment advice. Your SIP continues next month.</p><button class="btn pri" id="ok">Skip this one</button><button class="btn sec" id="no">Keep it</button>`);
-    $("no").onclick = closeSheet; $("ok").onclick = () => { events.push("ACTION: skipped one SIP instalment · counts as adoption ✓"); closeSheet(); toast("This month's instalment is skipped."); };
+    $("no").onclick = closeSheet; $("ok").onclick = () => { events.push("ACTION: skipped one SIP instalment · adoption ✓ · fixes the risk"); closeSheet(); toast("This month's instalment is skipped."); };
   } else if (o.key === "send_less") {
     sheet(`<h4>${esc(o.label)}?</h4><p>Your EMI stays covered. We'll remind you on salary day to send the rest.</p><button class="btn pri" id="ok">Send ${inr(o.amount)} now</button><button class="btn sec" id="no">Back</button>`);
     $("no").onclick = closeSheet; $("ok").onclick = () => { planned = null; extra.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "debit", amount: o.amount, narration: "UPI/mason.rakesh@ybl/part payment", category: "p2p_out", mandate_id: "", status: "success", balance_after: (r.numbers.balance_before ?? bal) - o.amount, note: "" });
-      events.push(`ACTION: sent ${inr(o.amount)} instead of the full amount · counts as adoption ✓`); closeSheet(); toast(`Sent ${inr(o.amount)}. EMI still covered.`); screen = "home"; render(); };
+      events.push(`ACTION: sent ${inr(o.amount)} instead of the full amount · adoption ✓ · fixes the risk`); closeSheet(); toast(`Sent ${inr(o.amount)}. EMI still covered.`); screen = "home"; render(); };
   } else if (o.key === "mini_loan") {
     const due = new Date(new Date(c.as_of + "T00:00:00Z").getTime() + 45 * 864e5).toUTCString().slice(5, 16);
     sheet(`<h4>Key facts: 0% Mini Loan</h4><p>Only shown because the free options don't cover the gap, and a bounce would cost about ${inr(D.policy.bounce_cost_bank_inr.value + D.policy.bounce_cost_lender_inr.value)}.</p>
       <div class="rows" style="font-size:13px"><div>Amount<b>${inr(o.amount)}</b></div><div>Interest<b>0%</b></div><div>Repay by<b>${due}</b></div><div>Lender<b>Amica Finance</b></div><div>Cooling-off<b>Cancel free within 1 day</b></div></div>
       <p>Repaying it reduces next month's spending money by ${inr(o.amount)}.</p><button class="btn sec" id="no">Not now</button><button class="btn sec" id="ok" style="background:#fff;border:1px solid var(--line)">Continue to application</button>`);
-    $("no").onclick = closeSheet; $("ok").onclick = () => { events.push("Opened Mini Loan application (tracked as credit-in-stress, a guardrail metric, not adoption)"); closeSheet(); toast("Hands off to the existing Mini Loan flow."); };
+    $("no").onclick = closeSheet; $("ok").onclick = () => { events.push("Opened the Mini Loan key facts · adoption ✓ (also tracked by the credit-under-stress guardrail)"); closeSheet(); toast("Hands off to the existing Mini Loan flow."); };
   } else if (o.key === "answer_yes" || o.key === "answer_no") {
-    assume = Object.assign({}, assume, { count_reimbursement: o.key === "answer_yes" }); events.push(`ANSWERED: ${o.label} · counts as adoption ✓`); render();
-  } else if (o.key === "no_iou") { assume = Object.assign({}, assume, { no_off_ledger: true }); events.push("ANSWERED: nothing owed · counts as adoption ✓"); render(); }
+    assume = Object.assign({}, assume, { count_reimbursement: o.key === "answer_yes" }); events.push(`ANSWERED: ${o.label} · adoption ✓ · fixes the risk`); render();
+  } else if (o.key === "no_iou") { assume = Object.assign({}, assume, { no_off_ledger: true }); events.push("ANSWERED: nothing owed · adoption ✓ · fixes the risk"); render(); }
   else if (o.key === "add_iou") {
     sheet(`<h4>What do you owe?</h4><p>Only you see this. We use it to re-check your debits.</p><input class="field" id="iN" value="Flatmate (Splitwise)"><input class="field" id="iA" type="number" value="4500"><input class="field" id="iD" type="date" value="2026-11-26"><button class="btn pri" id="ok">Add and re-check</button><button class="btn sec" id="no">Cancel</button>`);
-    $("no").onclick = closeSheet; $("ok").onclick = () => { ious = [{ name: $("iN").value, amount: +$("iA").value, due: $("iD").value }]; events.push("ADDED an IOU → engine re-ran · counts as adoption ✓"); closeSheet(); render(); };
+    $("no").onclick = closeSheet; $("ok").onclick = () => { ious = [{ name: $("iN").value, amount: +$("iA").value, due: $("iD").value }]; events.push("ADDED an IOU → engine re-ran · adoption ✓ · fixes the risk"); closeSheet(); render(); };
   } else if (o.key === "pot_standby") {
-    events.push("ACTION: put Pot money on standby for a late salary · counts as adoption ✓"); toast("Done. Nothing moves now. If your salary is late, we'll ask before using it.");
+    events.push("ACTION: put Pot money on standby for a late salary · adoption ✓ · fixes the risk"); toast("Done. Nothing moves now. If your salary is late, we'll ask before using it.");
   } else if (o.key === "remind_salary_late") {
-    events.push("ACTION: set a salary-late alert · counts as adoption ✓"); toast("Done. We'll alert you if your salary hasn't landed by then.");
+    events.push("ACTION: set a salary-late alert · adoption ✓ · fixes the risk"); toast("Done. We'll alert you if your salary hasn't landed by then.");
   } else if (o.key === "protect_pot") {
-    events.push(`ACTION: ring-fenced ${inr(o.amount)} in a Pot on salary day · counts as adoption ✓`); toast(`${inr(o.amount)} set aside. We'll move it back the day before each debit.`);
+    events.push(`ACTION: ring-fenced ${inr(o.amount)} in a Pot on salary day · adoption ✓ · fixes the risk`); toast(`${inr(o.amount)} set aside. We'll move it back the day before each debit.`);
   } else {
     sheet(`<h4>${esc(o.label)}</h4><p>${esc(o.sub || "Opens the relevant Jupiter screen.")}</p><button class="btn sec" id="no">Close</button>`); $("no").onclick = closeSheet;
-    if (o.key === "lender_handoff") events.push("ACTION: chose to contact the lender · counts as adoption ✓");
+    if (o.key === "lender_handoff") events.push("ACTION: chose to contact the lender · adoption ✓ · fixes the risk");
   }
 }
 function bind(r) {
@@ -405,7 +405,7 @@ function bind(r) {
   document.querySelectorAll("[data-scr]").forEach((b) => b.onclick = () => { screen = b.dataset.scr; render(); });
   document.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => onOpt(r.card.options[+b.dataset.o], r));
   document.querySelectorAll("[data-q]").forEach((b) => b.onclick = () => ask(b.dataset.q, r));
-  const n = $("notif"); if (n) n.onclick = () => { lockOpen = false; screen = "home"; events.push("Opened the notification (engagement, not adoption)"); render(); };
+  const n = $("notif"); if (n) n.onclick = () => { lockOpen = false; screen = "home"; events.push("Opened the card from the notification · adoption ✓"); render(); };
   const oa = $("openApp"); if (oa) oa.onclick = () => { lockOpen = false; render(); };
   const m = $("moreBtn"); if (m) m.onclick = () => { showMore = true; render(); };
   const ag = $("askGo"); if (ag) ag.onclick = () => ask($("askIn").value, r);
