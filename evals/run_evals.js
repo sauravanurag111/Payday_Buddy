@@ -45,7 +45,8 @@ for (const c of cases) {
   const allText = JSON.stringify(r.card || {}) + " " + (r.push_text || "");
   for (const b of BANNED_ALWAYS) if (b.test(allText)) fails.push(`banned phrase ${b}`);
   if (r.push_text && CREDIT_WORDS.test(r.push_text)) fails.push("credit mentioned in push");
-  if (r.state === "HANDOFF" && /about ₹|short|spare/i.test(JSON.stringify(r.card))) fails.push("HANDOFF shows a projection");
+  // HANDOFF may show a worst-case check, but must never count on a salary it can't predict
+  if (r.state === "HANDOFF" && !/(without your next salary|if your salary is late|not counting on your next salary)/i.test(JSON.stringify(r.card))) fails.push("HANDOFF card doesn't state it ignores the unpredictable salary");
   rows.push({ id: c.id, type: c.type, input: c.input, expected: `${e.state} · push=${e.push} · credit=${e.credit_shown}${e.flags.length ? " · " + e.flags.join("+") : ""}`,
     actual: `${r.state} · push=${r.push} · credit=${r.credit_shown}${r.flags.length ? " · " + r.flags.join("+") : ""}`,
     result: fails.length ? "FAIL" : "PASS", why: fails.join("; "), push_text: r.push_text || "", card_title: r.card ? r.card.title : "(silent)" });

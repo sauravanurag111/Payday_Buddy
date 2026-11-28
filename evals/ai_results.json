@@ -327,21 +327,24 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "Your salary date and amount vary, so the app cannot forecast your future balance. Your current balance is ₹6,000 and a debit of ₹3,200 for HDFC BANK TWO WHEELER LOAN is scheduled for 29 Nov. You can choose to be reminded 2 days before each debit."
+    "text": "Your balance covers your upcoming payments even if your salary does not arrive before your debits. Your 6,000 balance is enough to pay the 3,200 bike EMI on 29 Nov, leaving 1,604 for your usual spending. You can review your upcoming transactions in the app.",
+    "regenerated": true
    },
    {
     "id": "E06",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Aapka salary date aur amount bahut vary karta hai, isliye hum koi forecast nahi de sakte. Aapka current balance ₹6,000 hai aur 29 Nov ko HDFC BANK TWO WHEELER LOAN ke liye ₹3,200 debit honge. Aap chahein toh har debit se 2 din pehle reminder set kar sakte hain."
+    "text": "Aapke account mein ₹6,000 hain jo 29 Nov ko aane wali ₹3,200 ki bike EMI ke liye kaafi hain. Is payment ke baad aapke paas ₹1,604 bachenge. Aap apne aane wale kharchon ka plan isi hisaab se kar sakte hain.",
+    "regenerated": true
    },
    {
     "id": "E06",
     "lang": "hi",
     "ok": true,
     "reasons": [],
-    "text": "आपकी सैलरी की तारीख और राशि में काफी बदलाव है, इसलिए हम इसका अनुमान नहीं लगा सकते। अभी आपका बैलेंस ₹6,000 है और 29 Nov को HDFC BANK TWO WHEELER LOAN के लिए ₹3,200 का डेबिट तय है। आप चाहें तो हर डेबिट से 2 दिन पहले रिमाइंडर सेट कर सकते हैं।"
+    "text": "अगले वेतन के बिना भी आपके खर्च कवर हो जाएंगे। आपके खाते में मौजूद 6,000 रुपये 29 Nov को आने वाली 3,200 रुपये की बाइक ईएमआई के भुगतान के लिए पर्याप्त हैं और इसके बाद आपके पास 1,604 रुपये बचेंगे। आप अपने खर्चों की योजना इसी अनुसार बना सकते हैं।",
+    "regenerated": true
    },
    {
     "id": "E07",
@@ -439,14 +442,16 @@
     "lang": "en",
     "ok": true,
     "reasons": [],
-    "text": "We need one more salary cycle to forecast for you and will not guess. Your balance is now 5,000. On 29 Nov, a HDFC BANK TWO WHEELER LOAN of 3,200 is scheduled."
+    "text": "Covered, even without your next salary. We checked the worst case where no salary arrives before your ₹3,200 bike EMI on 29 Nov. Your ₹5,000 balance covers this payment with ₹1,051 remaining for your usual spending.",
+    "regenerated": true
    },
    {
     "id": "E13",
     "lang": "hinglish",
     "ok": true,
     "reasons": [],
-    "text": "Humein aapke account ka agla salary cycle dekhne ki zaroorat hai, isliye hum abhi koi forecast nahi de sakte. Aapke account mein abhi 5,000 rupaye hain aur 29 Nov ko HDFC BANK TWO WHEELER LOAN ke liye 3,200 rupaye ka debit hona hai. Aap har debit se 2 din pehle reminder set kar sakte hain."
+    "text": "Covered, even without your next salary. We checked the worst case where no salary arrives before your debits, and your balance of ₹5,000 covers the ₹3,200 bike EMI due on 29 Nov. You will have ₹1,051 remaining after this payment and your usual spending.",
+    "regenerated": true
    },
    {
     "id": "E14",

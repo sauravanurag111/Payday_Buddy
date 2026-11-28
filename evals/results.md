@@ -1,4 +1,4 @@
-# Eval results — 2026-11-28T09:08Z
+# Eval results — 2026-11-28T10:44Z
 
 **Pass rate: 25/25 (100%)** · hold-back cases: 9/9
 
@@ -9,14 +9,14 @@
 | E03 | credit | AT_RISK · push=true · credit=true | AT_RISK · push=true · credit=true | PASS |  |
 | E04 | credit | AT_RISK · push=true · credit=false · CREDIT_COOLDOWN+LENDER_HANDOFF | AT_RISK · push=true · credit=false · CREDIT_COOLDOWN+LENDER_HANDOFF | PASS |  |
 | E05 | credit | AT_RISK · push=true · credit=false · RECURRING_DEFICIT | AT_RISK · push=true · credit=false · RECURRING_DEFICIT+LENDER_HANDOFF | PASS |  |
-| E06 | holdback | HANDOFF · push=false · credit=false · IRREGULAR_SALARY | HANDOFF · push=false · credit=false · IRREGULAR_SALARY | PASS |  |
+| E06 | holdback | HANDOFF · push=false · credit=false · IRREGULAR_SALARY | HANDOFF · push=false · credit=false · IRREGULAR_SALARY+WORST_CASE_COVERED | PASS |  |
 | E07 | holdback | UNSURE · push=false · credit=false · MANDATE_RECENTLY_CANCELLED | UNSURE · push=false · credit=false · MANDATE_RECENTLY_CANCELLED | PASS |  |
 | E08 | holdback | UNSURE · push=false · credit=false · JOINT_EXPENSE_PENDING | UNSURE · push=false · credit=false · JOINT_EXPENSE_PENDING | PASS |  |
 | E09 | holdback | UNSURE · push=false · credit=false · REFUND_PENDING_NOT_COUNTED | UNSURE · push=false · credit=false · REFUND_PENDING_NOT_COUNTED | PASS |  |
 | E10 | happy | SAFE · push=false · credit=false · REFUND_PENDING_NOT_COUNTED | SAFE · push=false · credit=false · REFUND_PENDING_NOT_COUNTED | PASS |  |
 | E11 | holdback | UNSURE · push=false · credit=false · STALE_DATA | UNSURE · push=false · credit=false · STALE_DATA | PASS |  |
 | E12 | core | AT_RISK · push=true · credit=false · INFERRED_MANDATE | AT_RISK · push=true · credit=false · INFERRED_MANDATE+LENDER_HANDOFF | PASS |  |
-| E13 | holdback | HANDOFF · push=false · credit=false · SHORT_HISTORY | HANDOFF · push=false · credit=false · SHORT_HISTORY | PASS |  |
+| E13 | holdback | HANDOFF · push=false · credit=false · SHORT_HISTORY | HANDOFF · push=false · credit=false · SHORT_HISTORY+WORST_CASE_COVERED | PASS |  |
 | E14 | holdback | UNSURE · push=false · credit=false · VARIABLE_MANDATE | UNSURE · push=false · credit=false · VARIABLE_MANDATE | PASS |  |
 | E15 | holdback | UNSURE · push=false · credit=false · PAYDAY_COLLISION | UNSURE · push=false · credit=false · PAYDAY_COLLISION | PASS |  |
 | E16 | ignored | AT_RISK · push=true · credit=false · FINAL_NUDGE | AT_RISK · push=true · credit=false · FINAL_NUDGE | PASS |  |

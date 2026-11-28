@@ -42,11 +42,12 @@ async function callGemini({ system, user, schema, apiKey, model = MODEL, tempera
 const LANG = { en: "simple English", hinglish: "Hinglish (Hindi written in Roman script, the way people text in India)", hi: "Hindi in Devanagari script" };
 const EXPLAIN_SYSTEM = (lang) => `You explain a money alert inside an Indian banking app to a salaried user, in ${LANG[lang] || LANG.en}.
 You receive the app's computed card as JSON. Rewrite it as 2–3 short, warm, plain sentences.
+Open with the card's conclusion (its title), then the reason, then what they can do. Don't open with what the app can't do.
 Hard rules:
 - Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number.
 - Never say the user is fine, safe, guaranteed, or tell them not to worry.
 - Never mention loans, credit, advances or borrowing at all, even if the card lists such an option: the card shows its options itself, and the explanation must never steer anyone towards credit. (Mentioning a credit report or score as a fact is fine.)
-- Don't give investment advice. If the state is UNSURE or HANDOFF, say plainly what is uncertain and that the app won't guess.
+- Don't give investment advice. If the state is UNSURE, say plainly what is uncertain. If the state is HANDOFF, the app has checked the WORST case (no salary arriving before the debits): give that result plainly, and don't say you can't predict.
 - No greetings, no emojis, no markdown.`;
 
 function numbersIn(s) {

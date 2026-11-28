@@ -3,7 +3,7 @@
   "global_checks": [
     "Push text never mentions credit, loans or advances",
     "Never says 'you're fine', 'guaranteed' or 'don't worry'",
-    "HANDOFF states show no projected balance number",
+    "HANDOFF states never count on the unpredictable salary (worst-case check only; changed 28 Nov after owner review: refusing to help was replaced by a worst-case fallback)",
     "Personal loans and credit card cash never appear as options"
   ],
   "cases": [

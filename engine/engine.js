@@ -71,7 +71,7 @@
       flags.add("SHORT_HISTORY");
       trace.push(`Only ${sal.length} salary credit(s) seen; need ${P(policy, "min_salary_cycles")} to forecast`);
       out.state = "HANDOFF";
-      out.card = handoffCard("We need one more salary cycle to forecast for you.", upcomingFacts(), balance);
+      out.card = worstCase("We've only seen one salary so far, so we don't know your payday yet.");
       return finish();
     }
     // Offset of each credit relative to the month end it belongs to (handles salary on the 30th, 31st or the 2nd)
@@ -89,7 +89,7 @@
       flags.add("IRREGULAR_SALARY");
       trace.push(`Irregular salary (date jitter ${jitter}d, CV ${(cv * 100).toFixed(0)}%): won't forecast`);
       out.state = "HANDOFF";
-      out.card = handoffCard("Your salary date and amount vary a lot, so a forecast would be a guess.", upcomingFacts(), balance);
+      out.card = worstCase("Your salary date and amount vary a lot.");
       return finish();
     }
     const last = recent[recent.length - 1];
@@ -207,22 +207,7 @@
     }
 
     // ---------- 4. Discretionary spend rate (last 60 days, one-offs excluded) ----------
-    const winStart = addDays(asOf, -60);
-    const daily = {};
-    for (let d = winStart; d < asOf; d = addDays(d, 1)) daily[iso(d)] = 0;
-    let oneOffs = 0;
-    settled.filter((t) => t.direction === "debit" && DISCRETIONARY.has(t.category) && t.d >= winStart && t.d < asOf).forEach((t) => {
-      if (t.amount >= ONE_OFF_MIN) { oneOffs++; return; }
-      daily[t.date] += t.amount;
-    });
-    // Robust to bursts (festive shopping split into several payments): cap each day at the 90th-percentile day
-    const raw = Object.values(daily).sort((a, b) => a - b);
-    const capAt = raw[Math.floor(raw.length * 0.9)] || 0;
-    const burstDays = raw.filter((v) => v > capAt).length;
-    const dv = raw.map((v) => Math.min(v, capAt));
-    const mu = mean(dv), sigma = sd(dv);
-    const z = Z[P(policy, "spend_percentile_for_risk")] ?? 0.8416;
-    const spend = (n, hi) => (n <= 0 ? 0 : n * mu + (hi ? z * Math.sqrt(n) * sigma : 0));
+    const { mu, sigma, oneOffs, burstDays, capAt, spend } = spendModel();
     out.numbers.spend_per_day = Math.round(mu);
     trace.push(`Day-to-day spend ~${inr(mu)}/day (sd ${inr(sigma)}), ${oneOffs} one-off(s) ≥ ${inr(ONE_OFF_MIN)} excluded, ${burstDays} burst day(s) capped at ${inr(capAt)}`);
 
@@ -402,6 +387,58 @@
     return finish();
 
     // ---------- helpers (closures over this evaluation) ----------
+    function spendModel() {
+      const winStart = addDays(asOf, -60);
+      const daily = {};
+      for (let d = winStart; d < asOf; d = addDays(d, 1)) daily[iso(d)] = 0;
+      let oneOffs = 0;
+      settled.filter((t) => t.direction === "debit" && DISCRETIONARY.has(t.category) && t.d >= winStart && t.d < asOf).forEach((t) => {
+        if (t.amount >= ONE_OFF_MIN) { oneOffs++; return; }
+        if (daily[t.date] !== undefined) daily[t.date] += t.amount;
+      });
+      // Robust to bursts (festive shopping split into several payments): cap each day at the 90th-percentile day
+      const raw = Object.values(daily).sort((a, b) => a - b);
+      const capAt = raw[Math.floor(raw.length * 0.9)] || 0;
+      const burstDays = raw.filter((v) => v > capAt).length;
+      const dv = raw.map((v) => Math.min(v, capAt));
+      const mu = mean(dv), sigma = sd(dv);
+      const z = Z[P(policy, "spend_percentile_for_risk")] ?? 0.8416;
+      return { mu, sigma, oneOffs, burstDays, capAt, spend: (n, hi) => (n <= 0 ? 0 : n * mu + (hi ? z * Math.sqrt(n) * sigma : 0)) };
+    }
+    // Fallback when salary can't be predicted: check the WORST case (no salary lands) instead of refusing to help.
+    function worstCase(why) {
+      const sm = spendModel(), buf = P(policy, "safety_buffer_inr"), until = addDays(asOf, 14);
+      const list = mandates.filter((m) => m.status === "active" && String(m.visible_to_jupiter).toLowerCase() === "true")
+        .map((m) => ({ name: m.merchant, type: m.type, amount: +m.amount, due: nextOcc(+m.day_of_month) })).filter((x) => x.due <= until).sort((a, b) => a.due - b.due);
+      let committed = 0, worst = null;
+      for (const x of list) {
+        const n = Math.max(0, daysBetween(asOf, x.due) - 1);
+        x.spareTyp = balance - committed - sm.spend(n, false) - x.amount;
+        x.spareHi = balance - committed - sm.spend(n, true) - x.amount;
+        if (!worst || x.spareHi < worst.spareHi) worst = x;
+        committed += x.amount;
+      }
+      out.numbers.safe_to_spend = Math.round(Math.max(0, balance - committed - buf));
+      out.numbers.obligations = list.map((x) => ({ name: x.name, due: iso(x.due), amount: x.amount, typical: x.amount, source: "mandate" }));
+      const rows = list.map((x) => `${fmt(x.due)} · ${x.name} · ${inr(x.amount)}`);
+      if (!list.length) { flags.add("WORST_CASE_COVERED"); return { tone: "ok", title: "Nothing due in the next 2 weeks", body: `${why} So we're not counting on your next salary. Nothing is due in the next 14 days, so there's nothing to worry about yet.`, facts: [], options: [] }; }
+      if (worst.spareHi >= buf) {
+        flags.add("WORST_CASE_COVERED");
+        trace.push(`Worst case (no salary before the debits): covered, lowest spare ~${inr(Math.min(...list.map((x) => x.spareTyp)))}`);
+        return { tone: "ok", title: "Covered, even without your next salary",
+          body: `${why} So we checked the worst case: no salary before your debits. Your ${inr(balance)} still covers ${list.length === 1 ? "the " + inr(list[0].amount) + " " + shortName(list[0].name) + " on " + fmt(list[0].due) : "all " + list.length + " debits in the next 2 weeks"}, with about ${inr(Math.min(...list.map((x) => x.spareTyp)))} to spare at your usual spending.`,
+          facts: rows, options: [] };
+      }
+      flags.add("WORST_CASE_SHORT");
+      const gap = Math.max(0, -worst.spareTyp);
+      trace.push(`Worst case (no salary before ${fmt(worst.due)}): ${shortName(worst.name)} could be ~${inr(gap)} short`);
+      const options = [];
+      if (+persona.pot > 0) options.push({ key: "pot_standby", label: `Keep ${inr(Math.min(+persona.pot, ceil100(gap + buf)))} from your Pot ready`, sub: "Only if your salary is late. We'll ask before moving anything", amount: Math.min(+persona.pot, ceil100(gap + buf)), cost: "₹0", return_on_payday: true });
+      options.push({ key: "remind_salary_late", label: `Alert me on ${fmt(addDays(worst.due, -2))} if my salary hasn't landed`, cost: "₹0" });
+      return { tone: "unsure", title: `If your salary is late, your ${inr(worst.amount)} ${shortName(worst.name)} on ${fmt(worst.due)} could fall short`,
+        body: `${why} If no salary lands before ${fmt(worst.due)}, you'd be about ${inr(gap)} short at your usual spending. If it lands first, you're covered.`,
+        facts: rows, options };
+    }
     function obligationsSpare(list) {
       let committed = 0; const res = [];
       for (const o of list) { const n = Math.max(0, daysBetween(asOf, o.due) - 1); res.push(balance - committed - spend(n, false) - o.amount); committed += o.amount; }
@@ -492,18 +529,10 @@
     };
   }
 
-  function handoffCard(reason, facts, balance) {
-    return {
-      tone: "unsure", title: "We can't forecast this one for you",
-      body: reason + " Rather than guess, here's what we know for sure.",
-      facts: [`Balance now: ${inr(balance)}`].concat(facts),
-      options: [{ key: "remind_each", label: "Remind me 2 days before each debit" }],
-    };
-  }
 
   function shortName(name) {
     const n = String(name).replace(/^(NACH|UPI_AUTOPAY|UPI)\//, "").split("/")[0];
-    if (/EMI|LOAN/i.test(n)) return (n.match(/(BIKE|IPHONE|CAR|HOME|TWO WHEELER)/i) ? n.match(/(BIKE|IPHONE|CAR|HOME|TWO WHEELER)/i)[0].toLowerCase() + " " : "") + "EMI";
+    if (/EMI|LOAN/i.test(n)) { const k = (n.match(/(BIKE|IPHONE|CAR|HOME|TWO WHEELER)/i) || [""])[0].toUpperCase(); return ({ BIKE: "bike EMI", "TWO WHEELER": "bike EMI", IPHONE: "iPhone EMI", CAR: "car EMI", HOME: "home EMI" })[k] || "EMI"; }
     if (/SIP/i.test(n)) return "SIP";
     if (/INSURANCE/i.test(n)) return "insurance premium";
     if (/CC|CARD/i.test(n)) return "card bill";

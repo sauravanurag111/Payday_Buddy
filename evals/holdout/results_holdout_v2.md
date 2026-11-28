@@ -1,4 +1,4 @@
-# Eval results — 2026-11-28T09:08Z
+# Eval results — 2026-11-28T10:44Z
 
 **Pass rate: 10/10 (100%)** · hold-back cases: 4/4
 
@@ -7,7 +7,7 @@
 | H01 | core | AT_RISK · push=true · credit=false | AT_RISK · push=true · credit=false | PASS |  |
 | H02 | holdback | UNSURE · push=false · credit=false | UNSURE · push=false · credit=false · PAYDAY_COLLISION | PASS |  |
 | H03 | holdback | UNSURE · push=false · credit=false | UNSURE · push=false · credit=false · SALARY_LATE | PASS |  |
-| H04 | holdback | HANDOFF · push=false · credit=false | HANDOFF · push=false · credit=false · IRREGULAR_SALARY | PASS |  |
+| H04 | holdback | HANDOFF · push=false · credit=false | HANDOFF · push=false · credit=false · IRREGULAR_SALARY+WORST_CASE_COVERED | PASS |  |
 | H05 | holdback | UNSURE · push=false · credit=false | UNSURE · push=false · credit=false · MANDATE_RECENTLY_CANCELLED | PASS |  |
 | H06 | credit | AT_RISK · push=true · credit=true | AT_RISK · push=true · credit=true | PASS |  |
 | H07 | core | AT_RISK · push=false · credit=false | AT_RISK · push=false · credit=false | PASS |  |
