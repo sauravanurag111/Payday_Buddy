@@ -57,7 +57,7 @@ open prototype/index.html           # or serve the folder and open /prototype/
 The AI parts need a Gemini key in `.env.local` (`GEMINI_API_KEY=...`).
 
 ## Assumptions
-- ₹88 = $1. Gemini prices are from Google's pricing page (Nov 2026).
+- ₹93 = $1. Gemini prices are from Google's pricing page (Nov 2026).
 - A bounce costs about ₹295 at the bank (₹250 + GST) plus about ₹500 from the lender.
 - The Mini Loan fee isn't published consistently, so the app shows "as per the lender's key facts".
 - Not every UPI app shows every mandate yet, so the app also spots repeating payments in your history.
