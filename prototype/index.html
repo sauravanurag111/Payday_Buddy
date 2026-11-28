@@ -318,7 +318,7 @@ async function fillAI(r) {
   const cached = pristine() && (ui[caseId] || {})[appLang];
   const show = (text, info) => { const e2 = $("cbody"); if (e2 && text) e2.textContent = text; $("aiInfo").textContent = info; };
   if (aiMem[key]) return show(aiMem[key].text, aiMem[key].info);
-  if (cached && cached.title === r.card.title) { aiMem[key] = cached.ok ? { text: cached.text, info: "Gemini 3.1 Flash-Lite · precomputed when the card changed · passed the code check" } : { text: null, info: "AI text failed the code check (" + cached.reasons.join("; ") + "): reviewed text shown" }; return show(aiMem[key].text, aiMem[key].info); }
+  if (cached && cached.title === r.card.title) { aiMem[key] = cached.ok ? { text: cached.text, info: (cached.model || "gemini-3.1-flash-lite") + " · precomputed when the card changed · passed the code check" } : { text: null, info: "AI text failed the code check (" + cached.reasons.join("; ") + "): reviewed text shown" }; return show(aiMem[key].text, aiMem[key].info); }
   if (!AI_URL) return show(null, "Reviewed text shown (no live AI on this host)");
   const t0 = performance.now();
   try {

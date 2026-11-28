@@ -13,10 +13,20 @@
  * The LLM never produces a state, an amount or a credit decision.
  */
 const MODEL = "gemini-3.1-flash-lite";
+const FALLBACK_MODEL = "gemini-3.5-flash-lite"; // used only when the main model's daily quota is used up
+let mainOverQuotaUntil = 0;
 let RETRIES = 5; // evals: patient. The live API sets 2 so users fall back to the template fast.
 function setRetries(n) { RETRIES = n; }
 
-async function callGemini({ system, user, schema, apiKey, model = MODEL, temperature = 0 }) {
+async function callGemini(args) {
+  if (!args.model && Date.now() < mainOverQuotaUntil) return Object.assign(await callOne(Object.assign({}, args, { model: FALLBACK_MODEL })), { fallback: true });
+  try { return await callOne(args); }
+  catch (e) {
+    if (!args.model && /PerDay|per day|quota/i.test(String(e.message))) { mainOverQuotaUntil = Date.now() + 60 * 60 * 1000; return Object.assign(await callOne(Object.assign({}, args, { model: FALLBACK_MODEL })), { fallback: true }); }
+    throw e;
+  }
+}
+async function callOne({ system, user, schema, apiKey, model = MODEL, temperature = 0 }) {
   const body = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }],
     generationConfig: { temperature } };
   if (schema) Object.assign(body.generationConfig, { responseMimeType: "application/json", responseSchema: schema });
@@ -33,7 +43,8 @@ async function callGemini({ system, user, schema, apiKey, model = MODEL, tempera
       const u = d.usageMetadata || {};
       return { text, usage: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), ms: Date.now() - t0 } };
     }
-    lastErr = `${r.status} ${(await r.text()).slice(0, 200)}`;
+    lastErr = `${r.status} ${(await r.text()).slice(0, 600)}`;
+    if (r.status === 429 && /PerDay/.test(lastErr)) break; // daily quota: don't wait, let the caller fall back
     if (![429, 500, 503].includes(r.status)) break;
     await new Promise((res) => setTimeout(res, (r.status === 429 ? (RETRIES > 2 ? 20000 : 1500) : 1000) * (i + 1)));
   }
@@ -82,9 +93,9 @@ function explainPayload(result) {
 }
 async function explain(result, lang, apiKey) {
   const payload = explainPayload(result);
-  const { text, usage } = await callGemini({ system: EXPLAIN_SYSTEM(lang), user: JSON.stringify(payload), apiKey, temperature: 0.2 });
+  const { text, usage, fallback } = await callGemini({ system: EXPLAIN_SYSTEM(lang), user: JSON.stringify(payload), apiKey, temperature: 0.2 });
   const guard = guardExplanation(text.trim(), payload);
-  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: MODEL };
+  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
 
 // ---------------- L4: ask about this card (scoped Q&A) ----------------
@@ -101,9 +112,9 @@ async function askAboutCard(result, question, whatIf, apiKey) {
   const payload = explainPayload(result);
   if (whatIf) payload.what_if = whatIf;
   const user = JSON.stringify({ question: String(question).slice(0, 300), data: payload });
-  const { text, usage } = await callGemini({ system: ASK_SYSTEM, user, apiKey, temperature: 0.2 });
+  const { text, usage, fallback } = await callGemini({ system: ASK_SYSTEM, user, apiKey, temperature: 0.2 });
   const guard = guardExplanation(text.trim(), Object.assign({ q: question }, payload));
-  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: MODEL };
+  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
 
 // ---------------- L4: reply understanding ----------------
@@ -116,9 +127,9 @@ Replies may be English, Hinglish or Hindi. Classify the intent and, if they impl
 Weekday names mean the next such day after today. "kal" means tomorrow. Do not guess a date that isn't implied.`;
 async function parseReply(reply, question, apiKey) {
   const user = JSON.stringify({ question: question.text, today: question.today, reply: String(reply).slice(0, 300) });
-  const { text, usage } = await callGemini({ system: REPLY_SYSTEM, user, schema: REPLY_SCHEMA, apiKey });
+  const { text, usage, fallback } = await callGemini({ system: REPLY_SYSTEM, user, schema: REPLY_SCHEMA, apiKey });
   const p = JSON.parse(text);
-  return { parsed: p, decision: decideReply(p, question), usage, model: MODEL };
+  return { parsed: p, decision: decideReply(p, question), usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
 function decideReply(p, q) {
   // CODE, not the model, decides what the answer means for the forecast.
@@ -162,12 +173,12 @@ function recurringCandidates(transactions, personaId, asOf, mandateIds) {
 }
 async function findObligations(candidates, apiKey) {
   if (!candidates.length) return { obligations: [], usage: { input: 0, output: 0 } };
-  const { text, usage } = await callGemini({ system: OBL_SYSTEM, user: JSON.stringify(candidates.map(({ key, narration, months, typical_amount, typical_day }) => ({ key, narration, months, typical_amount, typical_day }))), schema: OBL_SCHEMA, apiKey });
+  const { text, usage, fallback } = await callGemini({ system: OBL_SYSTEM, user: JSON.stringify(candidates.map(({ key, narration, months, typical_amount, typical_day }) => ({ key, narration, months, typical_amount, typical_day }))), schema: OBL_SCHEMA, apiKey });
   const judged = JSON.parse(text);
   const obligations = candidates.map((c) => Object.assign({}, c, judged.find((j) => j.key === c.key) || { is_obligation: false, kind: "other", confidence: 0 }))
     .filter((c) => c.is_obligation && c.confidence >= 0.6 && c.kind !== "habit");
-  return { obligations, judged, usage, model: MODEL };
+  return { obligations, judged, usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
 
 const PROMPTS = { explain: EXPLAIN_SYSTEM, ask: ASK_SYSTEM, reply: REPLY_SYSTEM, obligations: OBL_SYSTEM, schemas: { reply: REPLY_SCHEMA, obligations: OBL_SCHEMA } };
-module.exports = { MODEL, PROMPTS, setRetries, askAboutCard, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };
+module.exports = { MODEL, FALLBACK_MODEL, PROMPTS, setRetries, askAboutCard, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };
