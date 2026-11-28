@@ -31,7 +31,7 @@ AI writes the card in your language and answers your questions
 ## Results
 - **25 test cases:** 18/25 passed the first time they ran. The 7 failures were fixed, and all 25 pass now. 12 of them check that the app holds back when it isn't sure. [Details](evals/results.md) · [Spreadsheet](evals/test-results.xlsx)
 - **AI parts:** [evals/ai_results.md](evals/ai_results.md). Transaction labelling is 98% right, and 100% on the ones that change a decision ([labeller/results](labeller/results/)).
-- **Cost:** about ₹1.01 per user per month, ₹1.53 at most, against a limit of ₹2. [docs/costs.md](docs/costs.md)
+- **Cost:** about ₹1.04 per user per month, ₹1.61 at most, against a limit of ₹2. [docs/costs.md](docs/costs.md)
 
 ## What's in here
 | Folder | What |
