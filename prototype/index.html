@@ -54,12 +54,15 @@ header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;color:v
 .list .it{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;font-size:13px}.chipst{font-size:11px;border-radius:999px;padding:2px 8px;font-weight:600}.chipst.ok{background:var(--okbg);color:var(--ok)}.chipst.warn{background:var(--warnbg);color:var(--warn)}.chipst.uns{background:var(--unsbg);color:var(--uns)}
 .payhd{font-size:18px;font-weight:700;margin:6px 0 12px}
 .toast{position:absolute;left:14px;right:14px;bottom:80px;background:#1c1a18;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;z-index:7;display:none}.toast.show{display:block}
-.rvw{display:none}.reviewer .rvw{display:block}.reviewer .demo-only{display:none}
+.rvw{display:none}.reviewer .rvw{display:block}
 .trace{font:11.5px/1.5 ui-monospace,Menlo,monospace;background:#f7f6f3;border-radius:8px;padding:10px;white-space:pre-wrap;max-height:260px;overflow:auto}
 .verdict{font-size:13px;padding:8px 10px;border-radius:8px;margin-top:8px}.pass{background:var(--okbg);color:var(--ok)}.fail{background:var(--warnbg);color:var(--warn)}
 table{width:100%;border-collapse:collapse;font-size:11.5px}td,th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left}
 .ev{font-size:12px;border-left:3px solid var(--ok);padding:4px 8px;margin-top:6px;background:#f7fbf8}
 a{color:var(--accent)}
+.rvsec{max-width:1200px;margin:0 auto 30px;padding:0 20px}.rvhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.rvgrid{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:20px}@media(max-width:880px){.rvgrid{grid-template-columns:1fr}.rvsec{padding:0 16px}}
+.rvhead .cta.back{width:auto;margin:0;padding:8px 16px}
 .cta{display:flex;flex-direction:column;align-items:center;width:100%;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.2}
 .cta small{font-size:11px;font-weight:400;opacity:.75;margin-top:2px}.cta.back{background:#fff;color:var(--ink);margin-bottom:12px;flex-direction:row;justify-content:center}
 </style>
@@ -106,23 +109,6 @@ a{color:var(--accent)}
       <h2>4 · Under the hood</h2>
       <button id="mRev" class="cta"><span>How it works</span><small>(evals)</small></button>
     </div>
-    <div class="panel rvw" id="rvPanel">
-      <button id="mDemo" class="cta back">← Back to the app</button>
-      <h2>Test cases · open any one</h2>
-      <div id="caseList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
-      <div id="verdict"></div>
-      <p class="hint" id="caseInput" style="margin-top:8px"></p>
-      <h2 style="margin-top:12px">Engine decision</h2>
-      <div class="hint" id="nums"></div>
-      <div class="trace" id="trace"></div>
-      <h2 style="margin-top:12px">AI on this card</h2>
-      <div class="hint" id="aiInfo">—</div>
-      <h2 style="margin-top:12px">Adoption events (any interaction counts; "fixes the risk" is the deeper metric)</h2>
-      <div id="events" class="hint">None yet. Take an action on the card.</div>
-      <h2 style="margin-top:12px">Data this person has</h2>
-      <div id="txns"></div>
-      <p class="hint" style="margin-top:10px">Files: <a href="../data/transactions.csv">transactions.csv</a> · <a href="../data/mandates.csv">mandates.csv</a> · <a href="../data/personas.csv">personas.csv</a> · <a href="../evals/results.md">25 cases</a> · <a href="../evals/results_v2.md">interview cases</a> · <a href="../evals/holdout/results_holdout.md">blind holdout</a> · <a href="../evals/ai_results.md">AI evals</a></p>
-    </div>
   </div>
   <div class="stage">
     <div class="tour" id="tour"><div id="tourText"></div><div class="tnav"><button class="x" id="tourX">Exit tour</button><span><button id="tourBack">Back</button> <button id="tourNext">Next</button></span></div></div>
@@ -134,6 +120,29 @@ a{color:var(--accent)}
       <div class="sheet" id="sheet"></div>
       <div class="toast" id="toast"></div>
     </div>
+  </div>
+</div>
+<div class="rvsec rvw" id="rvPanel">
+  <div class="rvhead"><div><h2 style="margin:0">How it works · evals</h2><p class="hint" style="margin:2px 0 0">Click any test case: the phone above shows it, and the right side shows how the engine decided.</p></div><button id="mDemo" class="cta back">Hide</button></div>
+  <div class="rvgrid">
+    <div class="panel">
+      <h2>Test cases · open any one</h2>
+      <div id="caseList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
+      <div id="verdict"></div>
+      <p class="hint" id="caseInput" style="margin-top:8px"></p>
+    </div>
+    <div class="panel">
+      <h2>Engine decision</h2>
+      <div class="hint" id="nums"></div>
+      <div class="trace" id="trace"></div>
+      <h2 style="margin-top:12px">AI on this card</h2>
+      <div class="hint" id="aiInfo">—</div>
+      <h2 style="margin-top:12px">Adoption events (any interaction counts; "fixes the risk" is the deeper metric)</h2>
+      <div id="events" class="hint">None yet. Take an action on the card.</div>
+      <h2 style="margin-top:12px">Data this person has</h2>
+      <div id="txns"></div>
+      <p class="hint" style="margin-top:10px">Files: <a href="../data/transactions.csv">transactions.csv</a> · <a href="../data/mandates.csv">mandates.csv</a> · <a href="../data/personas.csv">personas.csv</a> · <a href="../evals/results.md">25 test results</a> · <a href="../evals/test-results.xlsx">spreadsheet</a> · <a href="../evals/ai_results.md">AI tests</a> · <a href="../ai/PROMPTS.md">AI prompts</a></p>
+        </div>
   </div>
 </div>
 <script src="data.js"></script>
@@ -445,8 +454,8 @@ function tourGo(i) {
 $("tourBtn").onclick = () => tourGo(0); $("tourNext").onclick = () => tourGo(tourI + 1); $("tourBack").onclick = () => tourGo(Math.max(0, tourI - 1)); $("tourX").onclick = () => { tourI = -1; render(); };
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-case]"); if (!b) return; const id = b.dataset.case; const epx = EPS.find((x) => x.sc.some((s) => s[1] === id)) || EPS[0]; go(epx.id, id); });
 ["fNoPush", "fNoCredit", "fNudge", "fTier", "fL2"].forEach((id) => $(id).onchange = render);
-$("mDemo").onclick = () => { mode = "demo"; document.body.classList.remove("reviewer"); window.scrollTo(0, 0); };
-$("mRev").onclick = () => { mode = "rev"; document.body.classList.add("reviewer"); window.scrollTo(0, 0); };
+$("mDemo").onclick = () => { document.body.classList.remove("reviewer"); $("mRev").querySelector("span").textContent = "How it works"; };
+$("mRev").onclick = () => { const open = document.body.classList.toggle("reviewer"); $("mRev").querySelector("span").textContent = open ? "Hide how it works" : "How it works"; if (open) setTimeout(() => $("rvPanel").scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
 if (AI_URL) fetch(AI_URL, { method: "OPTIONS" }).catch(() => {}); // wake the AI function so the first answer is fast
 const q = new URLSearchParams(location.search);
 const qc = q.get("case"); const qe = q.get("ep");
