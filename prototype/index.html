@@ -60,12 +60,14 @@ header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;color:v
 table{width:100%;border-collapse:collapse;font-size:11.5px}td,th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left}
 .ev{font-size:12px;border-left:3px solid var(--ok);padding:4px 8px;margin-top:6px;background:#f7fbf8}
 a{color:var(--accent)}
+.cta{display:flex;flex-direction:column;align-items:center;width:100%;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;line-height:1.2}
+.cta small{font-size:11px;font-weight:400;opacity:.75;margin-top:2px}.cta.back{background:#fff;color:var(--ink);margin-bottom:12px;flex-direction:row;justify-content:center}
 </style>
 </head>
 <body>
 <header>
   <div><h1>Payday Buddy</h1><p>Helps you reach payday without a bounced EMI, a late fee or a last-minute loan. A concept for the Jupiter app, shown with made-up data.</p></div>
-  <div class="mode"><button id="mDemo" class="on">The app</button><button id="mRev">How it works</button></div>
+
 </header>
 <div class="howto demo-only" id="howto">
   <div class="st"><b>1</b>Pick a situation on the left (home card or notification)</div>
@@ -100,7 +102,12 @@ a{color:var(--accent)}
         <label><input type="checkbox" id="fL2" checked> Find payments with no mandate (rent, house help) with AI</label>
       </div>
     </div>
+    <div class="panel demo-only">
+      <h2>4 · Under the hood</h2>
+      <button id="mRev" class="cta"><span>How it works</span><small>(evals)</small></button>
+    </div>
     <div class="panel rvw" id="rvPanel">
+      <button id="mDemo" class="cta back">← Back to the app</button>
       <h2>Test cases · open any one</h2>
       <div id="caseList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
       <div id="verdict"></div>
@@ -438,8 +445,8 @@ function tourGo(i) {
 $("tourBtn").onclick = () => tourGo(0); $("tourNext").onclick = () => tourGo(tourI + 1); $("tourBack").onclick = () => tourGo(Math.max(0, tourI - 1)); $("tourX").onclick = () => { tourI = -1; render(); };
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-case]"); if (!b) return; const id = b.dataset.case; const epx = EPS.find((x) => x.sc.some((s) => s[1] === id)) || EPS[0]; go(epx.id, id); });
 ["fNoPush", "fNoCredit", "fNudge", "fTier", "fL2"].forEach((id) => $(id).onchange = render);
-$("mDemo").onclick = () => { mode = "demo"; document.body.classList.remove("reviewer"); $("mDemo").classList.add("on"); $("mRev").classList.remove("on"); };
-$("mRev").onclick = () => { mode = "rev"; document.body.classList.add("reviewer"); $("mRev").classList.add("on"); $("mDemo").classList.remove("on"); };
+$("mDemo").onclick = () => { mode = "demo"; document.body.classList.remove("reviewer"); window.scrollTo(0, 0); };
+$("mRev").onclick = () => { mode = "rev"; document.body.classList.add("reviewer"); window.scrollTo(0, 0); };
 if (AI_URL) fetch(AI_URL, { method: "OPTIONS" }).catch(() => {}); // wake the AI function so the first answer is fast
 const q = new URLSearchParams(location.search);
 const qc = q.get("case"); const qe = q.get("ep");
