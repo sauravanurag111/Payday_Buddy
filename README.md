@@ -4,6 +4,9 @@
 
 **Try it:** https://payday-buddy.vercel.app/prototype/ (no login, made-up data). Press **▶ Start the 2-minute tour**. A copy is also on [GitHub Pages](https://sauravanurag111.github.io/Payday_Buddy/prototype/).
 
+## Where it lives
+The **home-screen card** (the product) and a **push notification** when a payment is at risk. The Pay screen and the Money tab only carry a shortcut to the card.
+
 ## What it does
 - **Safe to spend till payday:** your balance, minus the payments already coming, minus a little extra just in case.
 - **Speaks up at the right moment:** right after a big spend, before a big UPI payment, or 5 days before an EMI if nothing else came up.

@@ -34,7 +34,7 @@
 | **3. Credit test** (1 cycle) | Half of the beta group | The 0% Mini Loan behind "More options", under the strict rules | See whether showing credit helps or hurts | Credit-under-stress guardrail green |
 | **4. Scale** | 25%, then everyone | Everything | Reach | Guardrails stay green at each step |
 
-**How people find it:** a home-screen card under the balance (always there); one notification only when a payment is at risk (at most 2 a month); the check on the UPI pay screen; the salary-day card; and the Money tab's "Upcoming" list. No marketing pushes for loans, ever. Support gets a one-page guide before Phase 2.
+**How people find it:** the home-screen card under the balance (always there), and one notification only when a payment is at risk (at most 2 a month). The Pay screen and the Money tab only carry a shortcut to the card. No marketing pushes for loans, ever. Support gets a one-page guide before Phase 2.
 
 ## Kill criteria (agreed before launch)
 We pause the feature, or the part responsible, if any of these happens in a month:

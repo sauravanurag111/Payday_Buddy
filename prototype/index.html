@@ -68,7 +68,7 @@ a{color:var(--accent)}
   <div class="mode"><button id="mDemo" class="on">The app</button><button id="mRev">How it works</button></div>
 </header>
 <div class="howto demo-only" id="howto">
-  <div class="st"><b>1</b>Pick <b style="color:inherit;margin:0">where</b> the feature appears (left)</div>
+  <div class="st"><b>1</b>Pick a situation on the left (home card or notification)</div>
   <div class="st"><b>2</b>Use the phone like the real app: tap, type, pay</div>
   <div class="st"><b>3</b>Optional: change the situation and see it adapt</div>
   <button class="tourbtn" id="tourBtn">▶ Start the 2-minute tour</button>
@@ -76,8 +76,8 @@ a{color:var(--accent)}
 <div class="wrap" id="wrap">
   <div>
     <div class="panel demo-only">
-      <h2>1 · Where it appears</h2>
-      <p class="hint">Six entry points inside the Jupiter app. Each one opens the same Payday Buddy card, at a different moment.</p>
+      <h2>1 · Where it lives</h2>
+      <p class="hint">Payday Buddy lives in two places. Elsewhere in the app there are only shortcuts that open the home card: a one-line warning on the Pay screen, and a link in the Money tab.</p>
       <div id="eps"></div>
     </div>
     <div class="panel demo-only">
@@ -148,15 +148,11 @@ const CASES = D.cases.concat([
 
 // ---------- Entry points (MECE: where/when the user meets the feature) ----------
 const EPS = [
-  { id: "home", ic: "🏠", name: "Home screen card", when: "Always there, under the balance: covered, heads up, not sure, or a worst-case check", screen: "home",
-    sc: [["Covered", "T01"], ["Heads up", "T02"], ["Not sure: flatmate owes", "T16"], ["Not sure: owe anyone?", "T22"], ["Irregular salary: worst-case check", "T14"], ["Unconfirmed UPI payment found by AI", "A01"]] },
-  { id: "push", ic: "🔔", name: "Push notification", when: "Only when a debit is likely to bounce · max 2 per salary cycle", screen: "lock",
-    sc: [["Right after a big buy", "T04"], ["5 days before the EMI", "T02"], ["Final reminder (ignored once)", "T08"]] },
-  { id: "pay", ic: "↗", name: "UPI pay screen", when: "Before you send a big payment", screen: "pay",
-    sc: [["Send ₹8,000 to the mason", "P01"]] },
-  { id: "salary", ic: "💰", name: "Salary day", when: "The morning salary lands", screen: "home", sc: [["Plan this month", "T07"]] },
-  { id: "money", ic: "📅", name: "Money tab › Upcoming", when: "Any time the user checks what's coming", screen: "money", sc: [["Upcoming debits", "T02"], ["Credit tucked away", "T11"]] },
-  { id: "bounce", ic: "⚠", name: "After a bounce", when: "If a debit bounced anyway: damage control, never a loan", screen: "home", sc: [["EMI bounced", "T09"]] },
+  { id: "home", ic: "🏠", name: "Home screen card", when: "The product itself, under the balance. Every state, option and question lives here.", screen: "home",
+    sc: [["Covered", "T01"], ["Heads up", "T02"], ["Depends on a flatmate", "T16"], ["Owe anyone?", "T22"], ["Irregular salary", "T14"],
+         ["Payment found by AI", "A01"], ["Salary day", "T07"], ["Loan tucked away", "T11"], ["After a bounce", "T09"], ["Before a big payment (use the Pay tab)", "P01"]] },
+  { id: "push", ic: "🔔", name: "Push notification", when: "Only when a payment is likely to bounce, max 2 a month. Opens the home card.", screen: "lock",
+    sc: [["Right after a big buy", "T04"], ["5 days before the EMI", "T02"], ["Final reminder", "T08"]] },
 ];
 const WHY = {
   T01: "Arjun's EMI is covered with room to spare. The card stays quiet: no notification, just a calm number.",
@@ -176,7 +172,7 @@ const TOUR = [
   { ep: "push", c: "T02", t: "Meet Vikram (Bengaluru, ₹32k salary). His bike EMI is in 5 days and he'll likely be ₹107 short. Payday Buddy sends <b>one</b> notification. <b>Tap it.</b>" },
   { ep: "home", c: "T02", t: "One card, written by AI in his app's language, every number checked by code. Options are ranked by what they cost him. <b>Tap 'Bridge ₹800 from your Pot'</b> and confirm." },
   { ep: "home", c: "T02", t: "Every tap, question or reply counts as <b>adoption</b>. This one also <b>fixed the risk</b> before the debit. Below the card he can ask anything about it. Try a suggested question." },
-  { ep: "pay", c: "P01", t: "Another user, another moment. Sourav is about to pay his mason ₹8,000. <b>Tap Pay</b> and watch the check." },
+  { ep: "home", c: "P01", t: "Another user. Sourav is about to pay his mason ₹8,000. Open the <b>Pay</b> tab at the bottom and tap Pay: a one-line check appears, with a shortcut to the home card." },
   { ep: "home", c: "T16", t: "When it can't see something, it says so. Ankit's flatmate owes him. <b>Type a reply</b> like <i>he'll pay on Sunday</i> (Sunday is the EMI day, so too late)." },
   { ep: "home", c: "T14", t: "When the salary is unpredictable, it doesn't guess and it doesn't give up: it checks the worst case (no salary before the EMI). Tour done. Explore any entry point on the left." },
 ];
@@ -259,9 +255,9 @@ function render() {
     s.innerHTML = hd + balanceHTML(r) + cardHTML(r) + `<div class="tiles"><div>Pots<b>${+p.pot ? inr(p.pot) : "Start one"}</b></div><div>Rewards<b>Jewels</b></div><div>AutoGrow<b>${+p.autogrow ? inr(p.autogrow) : "Off"}</b></div></div>`;
   } else if (screen === "money") {
     const ob = r.numbers.obligations || [];
-    const st = r.state === "AT_RISK" ? "warn" : r.state === "SAFE" ? "ok" : "uns";
-    s.innerHTML = hd + `<div class="payhd">Upcoming before payday</div><div class="rows" style="border:0;font-size:13px"><div>Balance<b>${inr(r.numbers.balance_before ?? r.numbers.balance)}</b></div><div>Committed debits<b>${inr(ob.reduce((a, o) => a + o.amount, 0))}</b></div><div>Safe to spend till payday<b>${r.numbers.safe_to_spend != null ? inr(r.numbers.safe_to_spend) : "—"}</b></div></div>
-      <div class="list">${ob.map((o) => `<div class="it"><span>${fmtD(o.due)} · ${esc(shortN(o.name))}<br><small style="color:var(--muted)">${esc(o.source)}</small></span><span><b>${inr(o.amount)}</b> <span class="chipst ${st}">${st === "warn" ? "at risk" : st === "ok" ? "covered" : "not sure"}</span></span></div>`).join("") || `<div class="it">Nothing due before payday</div>`}</div><div style="margin-top:12px">${cardHTML(r)}</div>`;
+    const tone = r.state === "AT_RISK" ? "1 payment at risk" : r.state === "SAFE" ? "all covered" : r.state === "SILENT" ? "nothing due" : "needs a check";
+    s.innerHTML = hd + `<div class="payhd">Money</div><button class="opt" id="mShort"><div class="top"><div class="l">Payday Buddy · ${tone}</div><span class="c">Open</span></div><div class="s">Safe to spend till payday: ${r.numbers.safe_to_spend != null ? inr(r.numbers.safe_to_spend) : "—"}</div></button>
+      <div class="list" style="margin-top:12px"><div style="font-size:12px;color:var(--muted)">Upcoming</div>${ob.map((o) => `<div class="it"><span>${fmtD(o.due)} · ${esc(shortN(o.name))}</span><b>${inr(o.amount)}</b></div>`).join("") || `<div class="it">Nothing due before payday</div>`}</div>`;
   } else if (screen === "pay") {
     s.innerHTML = hd + `<div class="payhd">Pay with UPI</div><label style="font-size:12px;color:var(--muted)">To</label><input class="field" id="payTo" value="mason.rakesh@ybl"><label style="font-size:12px;color:var(--muted)">Amount</label><input class="field" id="payAmt" type="number" value="8000"><button class="btn pri" id="payGo">Pay</button><p style="font-size:12px;color:var(--muted);margin-top:10px">Before a big payment, Payday Buddy checks your upcoming debits. Safe to spend right now: <b>${r.numbers.safe_to_spend != null ? inr(r.numbers.safe_to_spend) : "—"}</b></p>`;
   } else s.innerHTML = hd + `<div class="payhd">Rewards</div><p style="font-size:13px;color:var(--muted)">Not part of this prototype.</p>`;
@@ -411,11 +407,17 @@ function bind(r) {
   const ag = $("askGo"); if (ag) ag.onclick = () => ask($("askIn").value, r);
   const ai = $("askIn"); if (ai) ai.onkeydown = (e) => { if (e.key === "Enter") ask(ai.value, r); };
   const av = $("avatar"); if (av) av.onclick = () => { sheet(`<h4>Settings</h4><p>App language (Payday Buddy follows it automatically; if you type in another language, it replies in that one)</p><select class="field" id="langSel"><option value="en" ${appLang === "en" ? "selected" : ""}>English</option><option value="hi" ${appLang === "hi" ? "selected" : ""}>हिंदी</option></select><button class="btn pri" id="ok">Save</button>`); $("ok").onclick = () => { appLang = $("langSel").value; closeSheet(); render(); }; };
+  const ms = $("mShort"); if (ms) ms.onclick = () => { screen = "home"; events.push("Opened Payday Buddy from the Money tab · adoption ✓"); render(); };
   const pg = $("payGo"); if (pg) pg.onclick = () => {
     const amt = +$("payAmt").value; if (!(amt > 0)) return;
     planned = { amount: amt, narration: "UPI/" + ($("payTo").value || "payee") + "/payment" };
     const rr = run();
-    if (rr.state === "AT_RISK") { screen = "home"; render(); toast("Checked before paying: see the card"); }
+    if (rr.state === "AT_RISK") {
+      const ob = rr.card.title;
+      sheet(`<h4>Before you pay</h4><p>${esc(ob)}.</p><button class="btn pri" id="seeOpts">See options in Payday Buddy</button><button class="btn sec" id="payAnyway">Pay ${inr(amt)} anyway</button>`);
+      $("seeOpts").onclick = () => { closeSheet(); screen = "home"; events.push("Opened Payday Buddy from the Pay screen · adoption ✓"); render(); };
+      $("payAnyway").onclick = () => { planned = null; closeSheet(); toast("Paid (prototype)."); };
+    }
     else { planned = null; sheet(`<h4>Okay to pay</h4><p>After this, about ${inr(Math.max(0, (r.numbers.safe_to_spend || 0) - amt))} stays safe to spend till payday.</p><button class="btn pri" id="ok">Pay ${inr(amt)}</button><button class="btn sec" id="no">Cancel</button>`); $("no").onclick = closeSheet; $("ok").onclick = () => { closeSheet(); toast("Paid (prototype)."); }; }
   };
 }

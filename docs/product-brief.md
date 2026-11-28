@@ -15,6 +15,13 @@ People paid a monthly salary into their Jupiter account who have **at least one 
 
 **Deadline:** NACH payments are usually taken between 3 and 6 AM. So the real deadline is **the evening before**, and our messages say so.
 
+## Where it lives
+Two places only:
+- **The home-screen card,** under the balance. This is the whole product: every state, option and question.
+- **A push notification,** only when a payment is likely to bounce (at most 2 a month). It opens the home card.
+
+Everywhere else there's only a shortcut that opens the home card: a one-line warning on the Pay screen before a big payment, and a "Payday Buddy" link in the Money tab.
+
 ## What it does
 1. **Shows "Safe to spend till payday".** That's your balance, minus the payments already coming, minus ₹500 extra just in case. It sits on the home screen, under the balance.
 2. **Checks at the right time:**
