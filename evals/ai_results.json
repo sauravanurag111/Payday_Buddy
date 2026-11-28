@@ -567,13 +567,15 @@
   }
  ],
  "cards": {
-  "total": 0,
-  "passed": 0,
-  "blocked": []
+  "total": 54,
+  "passed": 53,
+  "blocked": [
+   "mentions credit (explanations never do)"
+  ]
  },
  "answers": {
-  "total": 0,
-  "passed": 0,
+  "total": 55,
+  "passed": 55,
   "blocked": []
  }
 }
