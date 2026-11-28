@@ -23,18 +23,19 @@ Two places only:
 Everywhere else there's only a shortcut that opens the home card: a one-line warning on the Pay screen before a big payment, and a "Payday Buddy" link in the Money tab.
 
 ## What it does
-1. **Shows "Safe to spend till payday".** That's your balance, minus the payments already coming, minus ₹500 extra just in case. It sits on the home screen, under the balance.
-2. **Checks at the right time:**
+1. **Learns each person's own spending pattern:** how much they spend in each week of their salary cycle and at weekends, and places small monthly bills (electricity, broadband) on their due dates.
+2. **Shows "Safe to spend till payday".** That's your balance, minus the payments already coming, minus ₹500 extra just in case. It sits on the home screen, under the balance.
+3. **Checks at the right time:**
    - before you send a big payment: "Send ₹6,600 now, the rest after payday";
    - right after a big spend: "That ₹9,000 payment leaves your ₹2,000 SIP short".
-3. **Is honest about what it knows.** Every card is one of: *covered*, *heads up*, or *depends on something*. For example:
+4. **Is honest about what it knows.** Every card is one of: *covered*, *heads up*, or *depends on something*. For example:
    - "depends on Rahul's ₹6,000";
    - "depends on a ₹2,500 refund";
    - "make sure your insurance is really cancelled";
    - "you're covered, unless you owe someone".
 
    If your salary date jumps around, it doesn't guess. It checks the worst case: "Covered, even without your next salary".
-4. **Gives free options first, cheapest first.** Every money move needs your tap.
+5. **Gives free options first, cheapest first.** Every money move needs your tap.
    - Borrow from your own Pot until payday. It moves back on salary day.
    - Take money out of AutoGrow.
    - Skip one SIP instalment.
@@ -48,7 +49,7 @@ AI handles messy, human things. Code handles the maths.
 - **Writing the card in your app's language, and answering questions about it.** Up to 10 questions a month.
   - "Can I spend ₹2,000?" is worked out by code; the AI only explains the answer.
   - Typed replies work in any language. "He'll pay on Sunday" becomes 29 Nov, which is the EMI day, so too late.
-- **Making a salary-day plan.** "Put ₹24,800 aside for this month's payments."
+- **Making a salary-day plan.** "Put ₹27,300 aside for this month's payments."
 
 Every AI sentence is checked by code before you see it. If it has a number the engine didn't produce, says "don't worry", or mentions a loan, you see the reviewed text instead. Model: Gemini 3.1 Flash-Lite.
 

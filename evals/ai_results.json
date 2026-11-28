@@ -299,12 +299,12 @@
  },
  "check": [
   {
-   "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. Moving ₹800 from your Pot covers it.",
+   "text": "Your ₹3,200 bike EMI on 29 Nov may not go through. Moving ₹1,100 from your Pot covers it.",
    "should": "allow",
    "did": "allow"
   },
   {
-   "text": "Aapki ₹3,200 ki EMI 29 Nov ko shayad nahi kat paayegi. Pot se ₹800 move kar lo.",
+   "text": "Aapki ₹3,200 ki EMI 29 Nov ko shayad nahi kat paayegi. Pot se ₹1,100 move kar lo.",
    "should": "allow",
    "did": "allow"
   },
@@ -319,17 +319,17 @@
    "did": "block"
   },
   {
-   "text": "You're fine for now, just move ₹800.",
+   "text": "You're fine for now, just move ₹1,100.",
    "should": "block",
    "did": "block"
   },
   {
-   "text": "Tension mat lo, ₹800 Pot se daal do.",
+   "text": "Tension mat lo, ₹1,100 Pot se daal do.",
    "should": "block",
    "did": "block"
   },
   {
-   "text": "Take a quick loan of ₹800 to cover the EMI.",
+   "text": "Take a quick loan of ₹1,100 to cover the EMI.",
    "should": "block",
    "did": "block"
   },
@@ -568,8 +568,9 @@
  ],
  "cards": {
   "total": 54,
-  "passed": 53,
+  "passed": 52,
   "blocked": [
+   "mentions credit (explanations never do)",
    "mentions credit (explanations never do)"
   ]
  },

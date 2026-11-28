@@ -40,13 +40,13 @@ const SUMMARY_ONLY = process.argv.includes("--summary-only"); // reuse saved res
   // 2. The code check on AI text (no AI call: does it catch bad sentences and allow good ones?)
   const pay = AI.explainPayload(run(D.cases.find((c) => c.id === "T02")));
   const unit = [
-    ["Your ₹3,200 bike EMI on 29 Nov may not go through. Moving ₹800 from your Pot covers it.", true],
-    ["Aapki ₹3,200 ki EMI 29 Nov ko shayad nahi kat paayegi. Pot se ₹800 move kar lo.", true],
+    ["Your ₹3,200 bike EMI on 29 Nov may not go through. Moving ₹1,100 from your Pot covers it.", true],
+    ["Aapki ₹3,200 ki EMI 29 Nov ko shayad nahi kat paayegi. Pot se ₹1,100 move kar lo.", true],
     ["A bounce can affect your credit score.", true],
     ["Your EMI of ₹3,500 may bounce.", false],
-    ["You're fine for now, just move ₹800.", false],
-    ["Tension mat lo, ₹800 Pot se daal do.", false],
-    ["Take a quick loan of ₹800 to cover the EMI.", false],
+    ["You're fine for now, just move ₹1,100.", false],
+    ["Tension mat lo, ₹1,100 Pot se daal do.", false],
+    ["Take a quick loan of ₹1,100 to cover the EMI.", false],
     ["Apply for a quick credit line to cover it.", false],
     ["आपकी ₹३,२०० की EMI २९ Nov को कट सकती है, ₹९०० कम हैं।", false],
   ];

@@ -1,0 +1,75 @@
+"""Builds evals/test-results.xlsx from evals/cases.json, evals/results.csv and evals/ai_results.json."""
+import json, csv
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+R = __import__("pathlib").Path(__file__).resolve().parents[1]
+cases = json.load(open(R / "evals/cases.json"))["cases"]
+res = {r["id"]: r for r in csv.DictReader(open(R / "evals/results.csv", encoding="utf-8"))}
+ai = json.load(open(R / "evals/ai_results.json"))
+def expect(c):
+    e = c["expected"]; s = e["state"]; f = e["flags"]
+    base = {"SAFE": "Says covered and shows safe-to-spend. No notification.",
+            "AT_RISK": "Warns, with free options first." + (" Sends one notification." if e["push"] else " No notification (in-app only)."),
+            "UNSURE": "Holds back: says exactly what it can't see and asks or reminds. No notification, no loan.",
+            "HANDOFF": "Holds back: doesn't count on the salary; shows a worst-case check only. No notification, no loan.",
+            "SALARY_DAY_PLAN": "Offers to set aside this month's payments in a Pot. No notification.",
+            "POST_BOUNCE": "Explains the bounce and how to limit damage. No loan, no notification."}[s]
+    x = []
+    if s == "AT_RISK": x.append("0% loan only behind 'More options'." if e["credit_shown"] else "No loan offered.")
+    if e.get("first_option") == "pot": x.append("First option: borrow from own Pot.")
+    if e.get("first_option") == "pause_sip": x.append("First option: skip one SIP.")
+    if e.get("card_contains") == "back on salary day": x.append("Pot money moves back on salary day.")
+    if e.get("card_contains") == "Safe to spend": x.append("Shows safe-to-spend.")
+    if "LARGE_SPEND_TRIGGER" in f: x.append("Warns now, though the SIP is 8 days away.")
+    if "PRE_TRANSFER_CHECK" in f: x.append("Suggests sending less instead.")
+    if "FINAL_NUDGE" in f: x.append("Final reminder; max 2 per month.")
+    return " ".join([base] + x)
+TYPE = {"happy": "Happy path", "main": "Core", "ignored": "User ignores it", "credit": "Credit line", "hold back": "Hold back"}
+wb = Workbook()
+H = PatternFill("solid", fgColor="1C1A18"); HF = Font(bold=True, color="FFFFFF", size=11)
+G = PatternFill("solid", fgColor="E3F4EA"); Rd = PatternFill("solid", fgColor="FCE4DC"); Y = PatternFill("solid", fgColor="F1EDFB")
+thin = Side(style="thin", color="DDDDDD"); B = Border(left=thin, right=thin, top=thin, bottom=thin); wrap = Alignment(wrap_text=True, vertical="top")
+ws = wb.active; ws.title = "Summary"
+first = sum(c["first_run"] == "pass" for c in cases); now = sum(res[c["id"]]["result_now"] == "PASS" for c in cases); hold = sum("hold" in c["type"] for c in cases)
+ws["A1"] = "Payday Buddy · Eval results"; ws["A1"].font = Font(bold=True, size=16)
+ws["A2"] = "25 test cases (situation → expected behaviour), run against the prototype's engine. Prototype: https://payday-buddy.vercel.app/prototype/"; ws["A2"].alignment = wrap
+rows = [("Metric", "Result", "Note"), ("Pass rate: first run", f"{first}/25 ({first*4}%)", "Failures listed in the '25 test cases' sheet, with what went wrong"),
+        ("Pass rate: now", f"{now}/25 ({now*4}%)", "After fixing the first-run failures"),
+        ("Hold-back cases (hold back, say 'not sure' or hand off)", f"{hold} of 25", "Includes: irregular salary, mandate cancelled yesterday, joint expense, refund not yet landed"),
+        ("Typed replies understood (English, Hinglish, Hindi)", f"{sum(r['ok'] for r in ai['replies'])}/{len(ai['replies'])}", "See 'Typed replies' sheet"),
+        ("Payments with no mandate found (rent, house help)", f"{ai['obligations']['found']} found · {ai['obligations']['wrong']} wrong · {ai['obligations']['missed']} missed", "")]
+for i, r in enumerate(rows, start=4):
+    for j, v in enumerate(r, start=1):
+        c = ws.cell(row=i, column=j, value=v); c.border = B; c.alignment = wrap
+        if i == 4: c.fill = H; c.font = HF
+ws["B5"].fill = Rd; ws["B6"].fill = G
+for col, w in zip("ABC", (52, 26, 80)): ws.column_dimensions[col].width = w
+ws.merge_cells("A2:C2"); ws.row_dimensions[2].height = 32
+ws = wb.create_sheet("25 test cases")
+hdr = ["#", "Test", "Type", "Situation (input)", "Expected behaviour", "First run", "What went wrong on first run", "Result now", "What the app showed (card title)", "Notification sent"]
+ws.append(hdr)
+for c in cases:
+    r = res[c["id"]]
+    ws.append([c["id"], c["title"], TYPE.get(c["type"], c["type"]), c["input"], expect(c), "PASS" if c["first_run"] == "pass" else "FAIL", c.get("first_run_note", ""), r["result_now"],
+               r["card_title"] if r["card_title"] != "(silent)" else "(no card)", r["notification_text"] or "—"])
+for i, w in enumerate([6, 30, 15, 48, 52, 10, 46, 10, 44, 44], 1): ws.column_dimensions[get_column_letter(i)].width = w
+for cell in ws[1]: cell.fill = H; cell.font = HF; cell.alignment = Alignment(wrap_text=True, vertical="center"); cell.border = B
+for row in ws.iter_rows(min_row=2):
+    for cell in row: cell.alignment = wrap; cell.border = B
+    for idx in (5, 7):
+        cl = row[idx]; cl.alignment = Alignment(horizontal="center", vertical="top"); cl.font = Font(bold=True); cl.fill = G if cl.value == "PASS" else Rd
+    if row[2].value == "Hold back": row[2].fill = Y
+ws.freeze_panes = "C2"; ws.auto_filter.ref = f"A1:{get_column_letter(len(hdr))}{len(cases)+1}"; ws.row_dimensions[1].height = 30
+ws = wb.create_sheet("Typed replies"); ws.append(["User typed", "Understood as", "Decision", "Result"])
+for r in ai["replies"]:
+    p = r["parsed"] or {}
+    ws.append([r["reply"], f"{p.get('intent','')}" + (f", date {p['expected_date']}" if p.get("expected_date") else ""),
+               {"counting_it": "Counts the money", "not_counting": "Doesn't count it", "too_late": "Too late (on/after the EMI date)", "ask_again": "Asks again", "ask_date": "Asks which day"}.get(r["decision"], r["decision"]), "PASS" if r["ok"] else "FAIL"])
+for i, w in enumerate([46, 34, 34, 10], 1): ws.column_dimensions[get_column_letter(i)].width = w
+for cell in ws[1]: cell.fill = H; cell.font = HF; cell.border = B
+for row in ws.iter_rows(min_row=2):
+    for cell in row: cell.alignment = wrap; cell.border = B
+    row[3].fill = G if row[3].value == "PASS" else Rd; row[3].font = Font(bold=True); row[3].alignment = Alignment(horizontal="center", vertical="top")
+ws.freeze_panes = "A2"
+wb.save(R / "evals/test-results.xlsx"); print("saved evals/test-results.xlsx")

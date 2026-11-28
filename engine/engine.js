@@ -61,6 +61,7 @@
       flags.add("PRE_TRANSFER_CHECK");
     }
     const settled = txns.filter((t) => t.status !== "pending");
+    const settledSalaryDates = settled.filter((t) => t.direction === "credit" && t.category === "salary").map((t) => t.d);
     const balance = settled.length ? settled[settled.length - 1].balance_after : 0;
     trace.push(`Balance as of ${fmt(asOf)}: ${inr(balance)} (data ${persona.data_freshness_hours}h old)`);
 
@@ -160,6 +161,13 @@
       flags.add("AI_DETECTED_OBLIGATION");
       trace.push(`AI-detected obligation: ${o.display_name} ~${inr(+o.typical_amount)} around day ${o.typical_day} (${o.user_confirmed ? "confirmed" : "unconfirmed"})`);
     }
+    for (const b of findBills()) { // small monthly bills on their due date
+      const due = nextOcc(b.day);
+      if (due > horizon) continue;
+      obligations.push({ name: b.name, type: "bill", due, amount: b.amount, typical: b.amount, variable: false, source: "repeats monthly", inferred: true, bill: true });
+      flags.add("MONTHLY_BILL");
+      trace.push(`Monthly bill found in history: ${b.name} ~${inr(b.amount)} around day ${b.day}, due ${fmt(due)}`);
+    }
     for (const o of (ctx.manual_obligations || [])) { // P5: money owed to people that no bank statement shows
       const due = toD(o.due);
       if (due <= asOf || due > horizon) continue;
@@ -210,9 +218,10 @@
     }
 
     // ---------- 4. Discretionary spend rate (last 60 days, one-offs excluded) ----------
-    const { mu, sigma, oneOffs, burstDays, capAt, spend } = spendModel();
+    const { mu, sigma, oneOffs, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc } = spendModel(paydayEarliest);
     out.numbers.spend_per_day = Math.round(mu);
-    trace.push(`Day-to-day spend ~${inr(mu)}/day (sd ${inr(sigma)}), ${oneOffs} one-off(s) ≥ ${inr(ONE_OFF_MIN)} excluded, ${burstDays} burst day(s) capped at ${inr(capAt)}`);
+    out.numbers.spend_next_days = [1, 2, 3, 4, 5].map((i) => Math.round(dayFc(addDays(asOf, i))));
+    trace.push(`Everyday spend ~${inr(mu)}/day on average (sd ${inr(sigma)}). This person's pattern: last week before payday ×${cyc[1].toFixed(2)}, first weeks ×${cyc[4].toFixed(2)}, weekends ×${wkd.toFixed(2)} vs weekdays ×${wkdy.toFixed(2)}. Next 5 days forecast: ${out.numbers.spend_next_days.map(inr).join(", ")}. ${oneOffs} one-off(s) ≥ ${inr(ONE_OFF_MIN)} and ${burstDays} burst day(s) left out.`);
 
     // ---------- 5. Projection ----------
     const buffer = P(policy, "safety_buffer_inr");
@@ -408,23 +417,56 @@
       if (t === "subscription" || t === "utility") return `If it fails, the service may pause until you pay.`;
       return `If it bounces, you'll pay about ${inr(bank + lender)} in fees, and it can hurt your credit score.`;
     }
-    function spendModel() {
-      const winStart = addDays(asOf, -60);
+    // Small monthly bills paid without a mandate (electricity, broadband, recharge): same biller, about once a month,
+    // similar date. They're placed on their due date as payments and kept out of the daily average.
+    function findBills() {
+      const g = {};
+      settled.filter((t) => t.direction === "debit" && !t.mandate_id && t.amount < ONE_OFF_MIN && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration))
+        .forEach((t) => { const k = t.narration.split("/").slice(0, 2).join("/"); (g[k] = g[k] || []).push(t); });
+      const bills = [];
+      for (const [key, list] of Object.entries(g)) {
+        const byMonth = {}; list.forEach((t) => { (byMonth[t.date.slice(0, 7)] = byMonth[t.date.slice(0, 7)] || []).push(t); });
+        const months = Object.keys(byMonth);
+        if (months.length < 2 || Object.values(byMonth).some((x) => x.length > 1)) continue; // more than once a month = a shop, not a bill
+        const days = list.map((t) => t.d.getUTCDate()), amts = list.map((t) => t.amount), m = mean(amts);
+        if (Math.max(...days) - Math.min(...days) > 5 || Math.max(...amts.map((x) => Math.abs(x - m) / m)) > 0.4) continue;
+        bills.push({ key, name: key.replace(/^(UPI|BBPS)\//, ""), amount: Math.max(...amts.slice(-2)), day: Math.round(mean(days)) });
+      }
+      return bills;
+    }
+    // Everyday spending, learned per person: their own average, adjusted for where the day falls in their salary cycle
+    // (people usually spend more just after salary and less near payday) and for weekends. With little history,
+    // the adjustments shrink back towards the plain average.
+    function spendModel(nextPay) {
+      const winStart = addDays(asOf, -84);
+      const skip = new Set(findBills().map((b) => b.key).concat((input.detected_obligations || []).filter((o) => !o.persona_id || o.persona_id === persona.persona_id).map((o) => o.key || "")));
       const daily = {};
       for (let d = winStart; d < asOf; d = addDays(d, 1)) daily[iso(d)] = 0;
       let oneOffs = 0;
       settled.filter((t) => t.direction === "debit" && !t.mandate_id && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration) && t.d >= winStart && t.d < asOf).forEach((t) => {
         if (t.amount >= ONE_OFF_MIN) { oneOffs++; return; }
+        if (skip.has(t.narration.split("/").slice(0, 2).join("/"))) return;
         if (daily[t.date] !== undefined) daily[t.date] += t.amount;
       });
-      // Robust to bursts (festive shopping split into several payments): cap each day at the 90th-percentile day
-      const raw = Object.values(daily).sort((a, b) => a - b);
-      const capAt = raw[Math.floor(raw.length * 0.9)] || 0;
-      const burstDays = raw.filter((v) => v > capAt).length;
-      const dv = raw.map((v) => Math.min(v, capAt));
-      const mu = mean(dv), sigma = sd(dv);
+      const days = Object.keys(daily).sort();
+      const vals = days.map((k) => daily[k]);
+      const sorted = vals.slice().sort((x, y) => x - y);
+      const capAt = sorted[Math.floor(sorted.length * 0.9)] || 0; // bursts (festive shopping in pieces) capped at the 90th-percentile day
+      const burstDays = vals.filter((v) => v > capAt).length;
+      const capped = vals.map((v) => Math.min(v, capAt));
+      const mu = mean(capped) || 0, sigma = sd(capped);
+      // week of the salary cycle: 1 = last 7 days before payday ... 4 = 22+ days before
+      const pays = settledSalaryDates.concat(nextPay ? [nextPay] : []).sort((x, y) => x - y);
+      const weekOf = (d) => { const nx = pays.find((p) => p > d); if (!nx) return null; const left = daysBetween(d, nx); return left <= 7 ? 1 : left <= 14 ? 2 : left <= 21 ? 3 : 4; };
+      const isWkd = (d) => [0, 6].includes(d.getUTCDay());
+      const K = 7, clamp = (x) => Math.min(2, Math.max(0.5, x));
+      const factor = (pick) => { let sum = 0, n = 0; days.forEach((k, i) => { if (pick(toD(k))) { sum += capped[i]; n++; } }); return mu > 0 ? clamp(((sum + K * mu) / (n + K)) / mu) : 1; };
+      const cyc = { 1: factor((d) => weekOf(d) === 1), 2: factor((d) => weekOf(d) === 2), 3: factor((d) => weekOf(d) === 3), 4: factor((d) => weekOf(d) === 4) };
+      const wkd = factor(isWkd), wkdy = factor((d) => !isWkd(d));
+      const dayFc = (d) => mu * (weekOf(d) && nextPay ? cyc[weekOf(d)] : 1) * (isWkd(d) ? wkd : wkdy);
       const z = Z[P(policy, "spend_percentile_for_risk")] ?? 0.8416;
-      return { mu, sigma, oneOffs, burstDays, capAt, spend: (n, hi) => (n <= 0 ? 0 : n * mu + (hi ? z * Math.sqrt(n) * sigma : 0)) };
+      const spend = (n, hi) => { if (n <= 0) return 0; let t = 0; for (let i = 1; i <= n; i++) t += dayFc(addDays(asOf, i)); return t + (hi ? z * Math.sqrt(n) * sigma : 0); };
+      return { mu, sigma, oneOffs, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc };
     }
     // Fallback when salary can't be predicted: check the WORST case (no salary lands) instead of refusing to help.
     function worstCase(why) {

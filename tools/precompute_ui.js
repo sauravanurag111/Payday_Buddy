@@ -12,23 +12,24 @@ const cache = JSON.parse(fs.readFileSync(cachePath, "utf8").replace(/^window.AI_
 const CASES = D.cases.concat([{ id: "A01", scenario: "S26", as_of: "2026-11-24" }, { id: "P01", scenario: "S29", as_of: "2026-11-23" }]);
 async function safe(fn) { for (let i = 0; i < 4; i++) { try { return await fn(); } catch (e) { await sleep(10000); } } return null; }
 (async () => {
-  const ui = cache.ui && cache.ui.version === 2 ? cache.ui : { version: 2, explain: {}, ask: {} }; let calls = 0, rejected = 0;
+  const ui = cache.ui || { version: 2, explain: {}, ask: {} }; let calls = 0, rejected = 0;
   for (const c of CASES) {
-    if (ui.explain[c.id] && Object.keys(ui.explain[c.id]).length === 2 && (ui.ask[c.id] || ui.explain[c.id].en.title)) continue; // done earlier
     const persona = D.personas.find((p) => p.persona_id === c.scenario);
     const run = (extra = {}) => evaluate({ persona, transactions: D.transactions, mandates: D.mandates, policy: D.policy, as_of: c.as_of,
       context: Object.assign({}, c.context || {}, extra), detected_obligations: cache.obligations[c.scenario] || [] });
     const r = run(); if (!r.card) continue;
-    ui.explain[c.id] = {};
+    ui.explain[c.id] = ui.explain[c.id] || {};
     for (const lang of ["en", "hi"]) {
+      if (ui.explain[c.id][lang]) continue; // only fill what's missing
       const x = await safe(() => AI.explain(r, lang, apiKey)); calls++; if (!x) continue; if (!x.guard.ok) rejected++;
       ui.explain[c.id][lang] = { text: x.shown, ok: x.guard.ok, reasons: x.guard.reasons, title: r.card.title, body: r.card.body, model: x.model };
       await sleep(4200);
     }
     const reply = (r.card.options || []).some((o) => o.key === "answer_yes");
     if (reply) continue; // typed replies are parsed live (or by the example cache)
-    ui.ask[c.id] = {};
+    ui.ask[c.id] = ui.ask[c.id] || {};
     for (const q of suggestions(r, persona)) {
+      if (ui.ask[c.id][q]) continue;
       const amt = amountIn(q); let whatIf = null;
       if (amt) { const w = run({ hypothetical_debit: { amount: amt, narration: "what-if" }, in_app: true }); whatIf = { amount: amt, state_after: w.state, safe_to_spend_after: w.numbers.safe_to_spend, short_after: w.numbers.gap_typical ?? null }; }
       const x = await safe(() => AI.askAboutCard(r, q, whatIf, apiKey)); calls++; if (!x) continue; if (!x.guard.ok) rejected++;

@@ -57,7 +57,7 @@ def clamp_day(y, m, day):
 BASE = dict(salary_amount=42000, salary_day=1, account_type="salary", spend_per_day=300,
             rent=None, pots={"pot": 0, "autogrow": 0, "super_pot": 0}, has_linked_account=False,
             jupiter_credit_days_ago=None, data_freshness_hours=2, mandates=[], events=[],
-            fixed_days={}, calib_date="2026-11-08", hist_start=None, salary_credits=None,
+            fixed_days={}, bills=[], calib_date="2026-11-08", hist_start=None, salary_credits=None,
             employer="ACMETECH PVT LTD", surplus=1500)
 
 
@@ -72,7 +72,7 @@ EMI_PHONE = dict(id="IPHONE", merchant="BAJAJ FINANCE IPHONE EMI", type="EMI", a
 SIP = dict(id="SIP", merchant="GROWW MF SIP", type="SIP", amount_type="fixed", amount=1000, day=28)
 
 PERSONAS = {
- "S01": P(name="Arjun", city="Pune", label="Stable, comfortable", mandates=[EMI_BIKE], target=("2026-11-24", 14800), rent=("UPI/landlord.sharma@okicici/rent", 12000, 3)),
+ "S01": P(name="Arjun", city="Pune", bills=[("BBPS/MSEDCL ELECTRICITY", 27, [1180, 1420, 1310, 1265]), ("UPI/ACT FIBERNET", 12, [943])], label="Stable, comfortable", mandates=[EMI_BIKE], target=("2026-11-24", 14800), rent=("UPI/landlord.sharma@okicici/rent", 12000, 3)),
  "S02": P(name="Vikram", city="Bengaluru", salary_amount=32000, label="Core shortfall (P4-like: rent drains account)", mandates=[EMI_BIKE], pots={"pot": 3000, "autogrow": 0, "super_pot": 0},
           spend_per_day=250, rent=("UPI/landlord.reddy@oksbi/rent", 14000, 3), target=("2026-11-24", 4100),
           fixed_days={"2026-11-25": 260, "2026-11-26": 240, "2026-11-27": 270, "2026-11-28": 250, "2026-11-29": 230, "2026-11-30": 210}),
@@ -81,7 +81,7 @@ PERSONAS = {
  "S04": P(name="Rohan", city="Hyderabad", salary_amount=38000, label="Same as S03 but took Mini Loan 20 days ago", mandates=[EMI_PHONE, SIP], spend_per_day=200, jupiter_credit_days_ago=20,
           rent=("UPI/pg.owner@ybl/rent", 9000, 3), target=("2026-11-24", 3500),
           events=[("2026-11-04", "credit", 5000, "JUPITER MINI LOAN DISB/AMICA FINANCE", "loan_disbursal", "")]),
- "S05": P(name="Imran", city="Lucknow", label="Recurring deficit (bounced 2 cycles)", salary_amount=30000, mandates=[EMI_BIKE], spend_per_day=470,
+ "S05": P(name="Imran", city="Lucknow", label="Recurring deficit (bounced 2 cycles)", salary_amount=30000, mandates=[EMI_BIKE], spend_per_day=400,
           rent=("UPI/landlord.khan@okaxis/rent", 12000, 3), target=("2026-11-24", 3000), calib_mode="opening", surplus=-150),
  "S06": P(name="Meera", city="Kochi", label="Irregular salary (contract)", salary_credits=[("2026-09-03", 38000), ("2026-10-09", 51000), ("2026-11-16", 29000)],
           employer="BRIGHTWORK CONSULTING", mandates=[EMI_BIKE], target=("2026-11-24", 6000)),
@@ -107,7 +107,7 @@ PERSONAS = {
  "S15": P(name="Suresh", city="Ahmedabad", label="Salary near month end, EMI on the 1st", salary_credits=[("2026-08-31", 80000), ("2026-09-30", 80000), ("2026-11-02", 80000)],
           mandates=[dict(id="CAR", merchant="TATA CAPITAL CAR LOAN", type="EMI", amount_type="fixed", amount=3500, day=1)],
           target=("2026-11-26", 2000), calib_date="2026-11-12"),
- "S19": P(name="Ritika", city="Gurugram", salary_amount=90000, label="Salary day (lever B)", mandates=[dict(SIP, amount=2000, day=10), dict(EMI_BIKE, amount=4000, day=28)],
+ "S19": P(name="Ritika", city="Gurugram", bills=[("BBPS/DHBVN ELECTRICITY", 20, [1650, 1890, 1720, 1560]), ("UPI/AIRTEL POSTPAID", 8, [599])], salary_amount=90000, label="Salary day (lever B)", mandates=[dict(SIP, amount=2000, day=10), dict(EMI_BIKE, amount=4000, day=28)],
           target=("2026-10-31", 3000), calib_date="2026-10-20", pots={"pot": 0, "autogrow": 0, "super_pot": 0}),
  "S20": P(name="Siddharth", city="Bengaluru", salary_amount=240000, label="Acted on warning (moved Pot money)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4000),
           pots={"pot": 0, "autogrow": 0, "super_pot": 0},
@@ -173,7 +173,7 @@ def simulate(pid, p, opening, calib_amount):
     sal = (sum(a for _, a in p["salary_credits"]) / len(p["salary_credits"])) if p["salary_credits"] else p["salary_amount"]
     if True:
         fixed = (p["rent"][1] if p["rent"] else 0) + sum(mn["amount"] if mn["amount_type"] == "fixed" else 6500 for mn in p["mandates"])
-        fam = sal - fixed - p["spend_per_day"] * 30.4 - p["surplus"]
+        fam = sal - fixed - p["spend_per_day"] * 30.4 * 1.16 - p["surplus"]  # 1.16: busier weekends + post-salary spike
         if fam > 500:
             # How the rest of the salary leaves, by income band (all early in the cycle, all non-discretionary)
             if sal >= 80000:
@@ -194,6 +194,10 @@ def simulate(pid, p, opening, calib_amount):
             amt = hist.pop(0) if hist else mn["amount"]
             chan = "NACH" if mn["type"] in ("EMI", "insurance") else "UPI_AUTOPAY"
             add(dt, "debit", amt, f"{chan}/{mn['merchant']}", mn["type"].lower(), mandate_id=f"M_{pid}_{mn['id']}", order=1)
+    # small monthly bills paid by BBPS/UPI, no mandate
+    for narr, day_, amts in p.get("bills", []):
+        for i, (y, m) in enumerate(month_days(start, end)):
+            add(clamp_day(y, m, day_), "debit", amts[i % len(amts)], narr, "bills_misc", order=4)
     # one-off events
     for ds, direction, amt, narr, cat, note in p["events"]:
         status = "pending" if note == "pending" else "success"
@@ -212,7 +216,10 @@ def simulate(pid, p, opening, calib_amount):
         if fixed is not None:
             add(day, "debit", fixed, "UPI/SWIGGY/order", "food", order=6)
         else:
-            budget = max(0, rng.gauss(p["spend_per_day"], p["spend_per_day"] * 0.45))
+            base = p["spend_per_day"] * (1.3 if day.weekday() >= 5 else 1.0)
+            if any(0 <= (day - d(ds)).days <= 3 for ds, _ in credits):
+                base *= 1.6  # people spend more right after salary
+            budget = max(0, rng.gauss(base, base * 0.45))
             while budget > 40:
                 narr, cat, typ = rng.choice(MERCHANTS)
                 amt = min(budget, max(40, rng.gauss(typ, typ * 0.3)))
