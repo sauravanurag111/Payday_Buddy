@@ -44,7 +44,7 @@
    "type": "main",
    "scenario": "S02",
    "as_of": "2026-11-24",
-   "input": "Same as E02: the Pot option is framed as a bridge that returns on salary day",
+   "input": "Bike EMI ₹3,200 on the 29th, balance ₹4,100, ₹3,000 in a Pot: the Pot option must say the money moves back on salary day",
    "expected": {
     "state": "AT_RISK",
     "push": true,
@@ -140,7 +140,7 @@
    "context": {
     "pushes_sent_this_cycle": 1
    },
-   "input": "E02 user ignored the T−5 push; now T−1, still short",
+   "input": "Bike EMI ₹3,200 on the 29th: the user ignored the first notification; now it is the day before and still short",
    "expected": {
     "state": "AT_RISK",
     "push": true,
@@ -192,7 +192,7 @@
    "type": "credit",
    "scenario": "S03",
    "as_of": "2026-11-24",
-   "input": "Same as E03: credit still allowed by the rules but collapsed behind 'More options', never on the card face",
+   "input": "iPhone EMI ₹4,999 on the 29th + ₹1,000 SIP on the 28th, balance ₹3,500, no Pot, no recent loans: the 0% loan may be offered, but only behind \"More options\"",
    "expected": {
     "state": "AT_RISK",
     "push": true,
