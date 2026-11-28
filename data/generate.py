@@ -121,14 +121,23 @@ PERSONAS = {
           events=[("2026-10-30", "credit", 10000, "IMPS/KREDITBEE/LOAN DISB", "loan_disbursal", "")]),
  "S26": P(label="House-help salary by plain UPI before the EMI (L2)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
           events=[(f"2026-{m:02d}-28", "debit", 5000, "UPI/sunita.bai@ybl/salary", "household_staff", "") for m in (8, 9, 10)], calib_date="2026-11-10"),
+ "S27": P(label="Owes flatmate off-ledger (P5)", mandates=[dict(EMI_BIKE, day=27)], spend_per_day=250, target=("2026-11-25", 6000),
+          events=[(f"2026-{m:02d}-02", "debit", 4500, "UPI/aditya.flat@okaxis/splitwise settle", "p2p_out", "") for m in (9, 10, 11)]
+                 + [(f"2026-{m:02d}-{d:02d}", "debit", 600, "UPI/kunal.s@ybl/dinner split", "p2p_out", "") for m in (9, 10, 11) for d in (8, 15, 22)],
+          calib_date="2026-11-12"),
+ "S28": P(label="Big one-off purchase before SIPs (P1)", salary_amount=60000, mandates=[dict(SIP, day=28), dict(SIP, id="SIP2", merchant="ZERODHA COIN SIP", amount=2000, day=30)],
+          spend_per_day=300, target=("2026-11-21", 13000),
+          events=[("2026-11-22", "debit", 9000, "UPI/IKEA INDIA/ergonomic chair", "shopping", "")]),
+ "S29": P(label="Lump transfers for home build + iPhone EMI (P2)", mandates=[dict(EMI_PHONE, day=28)], spend_per_day=200, target=("2026-11-23", 13000)),
  "S25": P(label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
           spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "autogrow": 0, "super_pot": 0}, opening=16000),
 }
 
 # The furthest "today" any eval case uses for each persona (history stops there).
 CASES = json.loads((OUT.parent / "evals" / "cases.json").read_text())["cases"]
+CASES_V2 = json.loads((OUT.parent / "evals" / "cases_v2.json").read_text())["cases"]
 END_FOR = {}
-for c in CASES:
+for c in CASES + CASES_V2:
     END_FOR[c["scenario"]] = max(END_FOR.get(c["scenario"], c["as_of"]), c["as_of"])
 
 
@@ -289,7 +298,7 @@ def main():
 
     # Bundle for the browser prototype (no server needed)
     bundle = dict(personas=all_pers, mandates=all_mand, transactions=all_txn,
-                  policy=json.loads((OUT.parent / "config" / "policy.json").read_text()), cases=CASES)
+                  policy=json.loads((OUT.parent / "config" / "policy.json").read_text()), cases=CASES, cases_v2=CASES_V2)
     (OUT.parent / "prototype").mkdir(exist_ok=True)
     (OUT.parent / "prototype" / "data.js").write_text("window.PAYDAY_DATA = " + json.dumps(bundle) + ";\n")
 

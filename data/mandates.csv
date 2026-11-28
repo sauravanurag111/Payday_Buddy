@@ -26,4 +26,8 @@ M_S22_SIP,S22,GROWW MF SIP,SIP,fixed,1000,monthly,10,active,,True
 M_S23_BIKE,S23,HDFC BANK TWO WHEELER LOAN,EMI,fixed,3200,monthly,29,active,,True
 M_S24_BIKE,S24,HDFC BANK TWO WHEELER LOAN,EMI,fixed,3200,monthly,29,active,,True
 M_S26_BIKE,S26,HDFC BANK TWO WHEELER LOAN,EMI,fixed,3200,monthly,29,active,,True
+M_S27_BIKE,S27,HDFC BANK TWO WHEELER LOAN,EMI,fixed,3200,monthly,27,active,,True
+M_S28_SIP,S28,GROWW MF SIP,SIP,fixed,1000,monthly,28,active,,True
+M_S28_SIP2,S28,ZERODHA COIN SIP,SIP,fixed,2000,monthly,30,active,,True
+M_S29_IPHONE,S29,BAJAJ FINANCE IPHONE EMI,EMI,fixed,4999,monthly,28,active,,True
 M_S25_BIKE,S25,SBI HOME LOAN EMI,EMI,fixed,9000,monthly,29,active,,True
