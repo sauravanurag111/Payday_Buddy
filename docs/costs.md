@@ -30,8 +30,8 @@
 - Learning the best time to send each person a nudge.
 - Drafting messages to a lender or a flatmate.
 
-**If the limit dropped to ₹0.50:** switch off lines 1–6, which brings it to about ₹0.44.
+**If the limit dropped to ₹0.50:** switch off lines 1–7, which brings it to about ₹0.44.
 - People keep everything that decides the answer.
-- They lose the AI-written card (they see the reviewed text), questions and typed replies (they get buttons instead), and the real-time re-check.
+- They lose the AI-written card (they see the reviewed text), questions and typed replies (they get buttons instead), the real-time re-check, and the second look at unclear transactions.
 
-**If AI prices tripled:** about ₹2.0. Drop line 1 and halve the question limit, which brings it back to about ₹1.8.
+**If AI prices tripled:** about ₹2.1. Drop line 1 and halve the question limit, which brings it back to about ₹1.9.
