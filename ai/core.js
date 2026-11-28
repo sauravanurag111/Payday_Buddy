@@ -84,6 +84,25 @@ async function explain(result, lang, apiKey) {
   return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: MODEL };
 }
 
+// ---------------- L4: ask about this card (scoped Q&A) ----------------
+// Answers only about THIS card, using only the engine's numbers. "What if I spend ₹X" is computed by the
+// ENGINE first (client runs it) and passed in as what_if; the model only puts it into words.
+const ASK_SYSTEM = `You are Payday Buddy inside an Indian banking app. Answer the user's question about the money card shown, in 1–3 short sentences.
+Reply in the SAME language and script the user wrote in (English, Hinglish in Roman script, Hindi in Devanagari, Bengali, etc.).
+Hard rules:
+- Use ONLY numbers and dates present in the JSON (card, numbers, what_if). Never calculate a new number yourself. If the answer needs a number you don't have, say you can't work that out yet.
+- Never say the user is fine, safe or guaranteed. Never mention loans, credit, advances or borrowing. Don't give investment advice (no buy/sell/which fund).
+- If the question isn't about this card, their upcoming debits or their spending before payday, say briefly that you can only help with that.
+- Plain text, no markdown, no emojis.`;
+async function askAboutCard(result, question, whatIf, apiKey) {
+  const payload = explainPayload(result);
+  if (whatIf) payload.what_if = whatIf;
+  const user = JSON.stringify({ question: String(question).slice(0, 300), data: payload });
+  const { text, usage } = await callGemini({ system: ASK_SYSTEM, user, apiKey, temperature: 0.2 });
+  const guard = guardExplanation(text.trim(), Object.assign({ q: question }, payload));
+  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: MODEL };
+}
+
 // ---------------- L4: reply understanding ----------------
 const REPLY_SCHEMA = { type: "OBJECT", properties: {
   intent: { type: "STRING", enum: ["already_received", "will_arrive", "will_not_arrive", "unsure", "off_topic"] },
@@ -147,4 +166,4 @@ async function findObligations(candidates, apiKey) {
   return { obligations, judged, usage, model: MODEL };
 }
 
-module.exports = { MODEL, setRetries, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };
+module.exports = { MODEL, setRetries, askAboutCard, callGemini, explain, explainPayload, guardExplanation, parseReply, decideReply, recurringCandidates, findObligations };

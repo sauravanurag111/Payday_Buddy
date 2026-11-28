@@ -72,64 +72,64 @@ EMI_PHONE = dict(id="IPHONE", merchant="BAJAJ FINANCE IPHONE EMI", type="EMI", a
 SIP = dict(id="SIP", merchant="GROWW MF SIP", type="SIP", amount_type="fixed", amount=1000, day=28)
 
 PERSONAS = {
- "S01": P(label="Stable, comfortable", mandates=[EMI_BIKE], target=("2026-11-24", 14800), rent=("UPI/landlord.sharma@okicici/rent", 12000, 3)),
- "S02": P(label="Core shortfall (P4-like: rent drains account)", mandates=[EMI_BIKE], pots={"pot": 3000, "autogrow": 0, "super_pot": 0},
+ "S01": P(name="Arjun", city="Pune", label="Stable, comfortable", mandates=[EMI_BIKE], target=("2026-11-24", 14800), rent=("UPI/landlord.sharma@okicici/rent", 12000, 3)),
+ "S02": P(name="Vikram", city="Bengaluru", salary_amount=32000, label="Core shortfall (P4-like: rent drains account)", mandates=[EMI_BIKE], pots={"pot": 3000, "autogrow": 0, "super_pot": 0},
           spend_per_day=250, rent=("UPI/landlord.reddy@oksbi/rent", 14000, 3), target=("2026-11-24", 4100),
           fixed_days={"2026-11-25": 260, "2026-11-26": 240, "2026-11-27": 270, "2026-11-28": 250, "2026-11-29": 230, "2026-11-30": 210}),
- "S03": P(label="Shortfall, SIP + iPhone EMI, no Pot, credit-eligible", mandates=[EMI_PHONE, SIP], spend_per_day=200,
+ "S03": P(name="Sneha", city="Hyderabad", salary_amount=38000, label="Shortfall, SIP + iPhone EMI, no Pot, credit-eligible", mandates=[EMI_PHONE, SIP], spend_per_day=200,
           rent=("UPI/pg.owner@ybl/rent", 9000, 3), target=("2026-11-24", 3500)),
- "S04": P(label="Same as S03 but took Mini Loan 20 days ago", mandates=[EMI_PHONE, SIP], spend_per_day=200, jupiter_credit_days_ago=20,
+ "S04": P(name="Rohan", city="Hyderabad", salary_amount=38000, label="Same as S03 but took Mini Loan 20 days ago", mandates=[EMI_PHONE, SIP], spend_per_day=200, jupiter_credit_days_ago=20,
           rent=("UPI/pg.owner@ybl/rent", 9000, 3), target=("2026-11-24", 3500),
           events=[("2026-11-04", "credit", 5000, "JUPITER MINI LOAN DISB/AMICA FINANCE", "loan_disbursal", "")]),
- "S05": P(label="Recurring deficit (bounced 2 cycles)", salary_amount=30000, mandates=[EMI_BIKE], spend_per_day=470,
+ "S05": P(name="Imran", city="Lucknow", label="Recurring deficit (bounced 2 cycles)", salary_amount=30000, mandates=[EMI_BIKE], spend_per_day=470,
           rent=("UPI/landlord.khan@okaxis/rent", 12000, 3), target=("2026-11-24", 3000), calib_mode="opening", surplus=-150),
- "S06": P(label="Irregular salary (contract)", salary_credits=[("2026-09-03", 38000), ("2026-10-09", 51000), ("2026-11-16", 29000)],
+ "S06": P(name="Meera", city="Kochi", label="Irregular salary (contract)", salary_credits=[("2026-09-03", 38000), ("2026-10-09", 51000), ("2026-11-16", 29000)],
           employer="BRIGHTWORK CONSULTING", mandates=[EMI_BIKE], target=("2026-11-24", 6000)),
- "S07": P(label="Mandate cancelled yesterday", mandates=[EMI_BIKE, dict(id="INS", merchant="ACKO HEALTH INSURANCE", type="insurance",
+ "S07": P(name="Karan", city="Noida", salary_amount=65000, label="Mandate cancelled yesterday", mandates=[EMI_BIKE, dict(id="INS", merchant="ACKO HEALTH INSURANCE", type="insurance",
           amount_type="fixed", amount=2499, day=27, status="cancelled", status_changed_on="2026-11-23")],
           spend_per_day=250, target=("2026-11-24", 6600)),
- "S08": P(label="Joint expense, reimbursement pending", mandates=[EMI_BIKE], spend_per_day=200, target=("2026-11-24", 3100),
+ "S08": P(name="Ankit", city="Bengaluru", salary_amount=35000, label="Joint expense, reimbursement pending", mandates=[EMI_BIKE], spend_per_day=200, target=("2026-11-24", 3100),
           events=[(f"2026-{m:02d}-21", "debit", 12000, "UPI/BESCOM+SOCIETY MAINT/split w rahul", "shared_expense", "shared with roommate") for m in (9, 10, 11)]
                  + [(f"2026-{m:02d}-23", "credit", 6000, "UPI/rahul.verma@okhdfc/bills share", "reimbursement", "") for m in (9, 10)],
           calib_date="2026-11-10"),
- "S09": P(label="Refund pending, needed", mandates=[EMI_BIKE], spend_per_day=100, target=("2026-11-24", 3800),
+ "S09": P(name="Pooja", city="Indore", salary_amount=28000, label="Refund pending, needed", mandates=[EMI_BIKE], spend_per_day=100, target=("2026-11-24", 3800),
           events=[("2026-11-20", "credit", 2500, "REFUND/AMAZON/ORDER 408-77", "refund", "pending")]),
- "S10": P(label="Refund pending, not needed", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
+ "S10": P(name="Neha", city="Mumbai", salary_amount=72000, label="Refund pending, not needed", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
           events=[("2026-11-21", "credit", 1800, "REFUND/MYNTRA/RETURN 55821", "refund", "pending")]),
- "S11": P(label="Stale data (AA sync 50h old)", mandates=[EMI_BIKE], spend_per_day=250, data_freshness_hours=50, target=("2026-11-24", 3600)),
- "S12": P(label="Mandate not in list, seen in history", spend_per_day=250, target=("2026-11-24", 3200),
+ "S11": P(name="Rahul", city="Jaipur", salary_amount=34000, label="Stale data (AA sync 50h old)", mandates=[EMI_BIKE], spend_per_day=250, data_freshness_hours=50, target=("2026-11-24", 3600)),
+ "S12": P(name="Aditi", city="Mumbai", salary_amount=210000, label="Mandate not in list, seen in history", spend_per_day=250, target=("2026-11-24", 3200),
           mandates=[dict(id="BAJAJ", merchant="NACH/BAJAJ FIN LTD/EMI", type="EMI", amount_type="fixed", amount=2750, day=28, visible=False)]),
- "S13": P(label="New user, one salary credit", hist_start="2026-10-15", salary_credits=[("2026-11-01", 42000)],
+ "S13": P(name="Dev", city="Chennai", label="New user, one salary credit", hist_start="2026-10-15", salary_credits=[("2026-11-01", 42000)],
           mandates=[EMI_BIKE], target=("2026-11-24", 5000), opening=8000),
- "S14": P(label="Variable card AutoPay", spend_per_day=250, target=("2026-11-24", 9000),
+ "S14": P(name="Farhan", city="Bengaluru", salary_amount=140000, label="Variable card AutoPay", spend_per_day=250, target=("2026-11-24", 9000),
           mandates=[dict(id="CARD", merchant="AXIS CC AUTOPAY", type="card_bill", amount_type="variable_max", amount=15000, day=27,
                          history_amounts=[6000, 7500, 5800])]),
- "S15": P(label="Salary near month end, EMI on the 1st", salary_credits=[("2026-08-31", 40000), ("2026-09-30", 40000), ("2026-11-02", 40000)],
+ "S15": P(name="Suresh", city="Ahmedabad", label="Salary near month end, EMI on the 1st", salary_credits=[("2026-08-31", 80000), ("2026-09-30", 80000), ("2026-11-02", 80000)],
           mandates=[dict(id="CAR", merchant="TATA CAPITAL CAR LOAN", type="EMI", amount_type="fixed", amount=3500, day=1)],
           target=("2026-11-26", 2000), calib_date="2026-11-12"),
- "S19": P(label="Salary day (lever B)", mandates=[dict(SIP, amount=2000, day=10), dict(EMI_BIKE, amount=4000, day=28)],
+ "S19": P(name="Ritika", city="Gurugram", salary_amount=90000, label="Salary day (lever B)", mandates=[dict(SIP, amount=2000, day=10), dict(EMI_BIKE, amount=4000, day=28)],
           target=("2026-10-31", 3000), calib_date="2026-10-20", pots={"pot": 0, "autogrow": 0, "super_pot": 0}),
- "S20": P(label="Acted on warning (moved Pot money)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4000),
+ "S20": P(name="Siddharth", city="Bengaluru", salary_amount=240000, label="Acted on warning (moved Pot money)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4000),
           pots={"pot": 0, "autogrow": 0, "super_pot": 0},
           events=[("2026-11-25", "credit", 3000, "POT WITHDRAWAL/Emergency Pot", "transfer_self", "")]),
- "S21": P(label="Tight margin", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4850)),
- "S22": P(label="No debits before payday", mandates=[dict(EMI_BIKE, day=5), dict(SIP, day=10)], spend_per_day=250,
+ "S21": P(name="Tanvi", city="Pune", salary_amount=55000, label="Tight margin", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4850)),
+ "S22": P(name="Nikhil", city="Delhi", salary_amount=125000, label="No debits before payday", mandates=[dict(EMI_BIKE, day=5), dict(SIP, day=10)], spend_per_day=250,
           target=("2026-11-28", 1500), calib_date="2026-11-15"),
- "S23": P(label="Short, money in AutoGrow", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 2700),
+ "S23": P(name="Ayesha", city="Kolkata", salary_amount=36000, label="Short, money in AutoGrow", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 2700),
           pots={"pot": 0, "autogrow": 8000, "super_pot": 0}),
- "S24": P(label="Short, recent loan from another app", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 3000),
+ "S24": P(name="Manoj", city="Patna", salary_amount=31000, label="Short, recent loan from another app", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 3000),
           events=[("2026-10-30", "credit", 10000, "IMPS/KREDITBEE/LOAN DISB", "loan_disbursal", "")]),
- "S26": P(label="House-help salary by plain UPI before the EMI (L2)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
+ "S26": P(name="Kavya", city="Bengaluru", salary_amount=40000, label="House-help salary by plain UPI before the EMI (L2)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
           events=[(f"2026-{m:02d}-28", "debit", 5000, "UPI/sunita.bai@ybl/salary", "household_staff", "") for m in (8, 9, 10)], calib_date="2026-11-10"),
- "S27": P(label="Owes flatmate off-ledger (P5)", mandates=[dict(EMI_BIKE, day=27)], spend_per_day=250, target=("2026-11-25", 6000),
+ "S27": P(name="Kunal", city="Bengaluru", salary_amount=45000, label="Owes flatmate off-ledger (P5)", mandates=[dict(EMI_BIKE, day=27)], spend_per_day=250, target=("2026-11-25", 6000),
           events=[(f"2026-{m:02d}-02", "debit", 4500, "UPI/aditya.flat@okaxis/splitwise settle", "p2p_out", "") for m in (9, 10, 11)]
                  + [(f"2026-{m:02d}-{d:02d}", "debit", 600, "UPI/kunal.s@ybl/dinner split", "p2p_out", "") for m in (9, 10, 11) for d in (8, 15, 22)],
           calib_date="2026-11-12"),
- "S28": P(label="Big one-off purchase before SIPs (P1)", salary_amount=60000, mandates=[dict(SIP, day=28), dict(SIP, id="SIP2", merchant="ZERODHA COIN SIP", amount=2000, day=30)],
+ "S28": P(name="Shruti", city="Gurugram", salary_amount=85000, label="Big one-off purchase before SIPs (P1)", mandates=[dict(SIP, day=28), dict(SIP, id="SIP2", merchant="ZERODHA COIN SIP", amount=2000, day=30)],
           spend_per_day=300, target=("2026-11-21", 13000),
           events=[("2026-11-22", "debit", 9000, "UPI/IKEA INDIA/ergonomic chair", "shopping", "")]),
- "S29": P(label="Lump transfers for home build + iPhone EMI (P2)", mandates=[dict(EMI_PHONE, day=28)], spend_per_day=200, target=("2026-11-23", 13000)),
- "S25": P(label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
+ "S29": P(name="Sourav", city="Bardhaman", salary_amount=40000, label="Lump transfers for home build + iPhone EMI (P2)", mandates=[dict(EMI_PHONE, day=28)], spend_per_day=200, target=("2026-11-23", 13000)),
+ "S25": P(name="Prakash", city="Chennai", salary_amount=160000, label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
           spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "autogrow": 0, "super_pot": 0}, opening=16000),
 }
 
@@ -168,8 +168,15 @@ def simulate(pid, p, opening, calib_amount):
         fixed = (p["rent"][1] if p["rent"] else 0) + sum(mn["amount"] if mn["amount_type"] == "fixed" else 6500 for mn in p["mandates"])
         fam = sal - fixed - p["spend_per_day"] * 30.4 - p["surplus"]
         if fam > 500:
-            for ds, _ in credits:  # sent 4 days after each salary credit
-                add(d(ds) + timedelta(days=4), "debit", round(fam, -2), "UPI/maa.home@okaxis/ghar ke liye", "family_transfer", order=3)
+            # How the rest of the salary leaves, by income band (all early in the cycle, all non-discretionary)
+            if sal >= 80000:
+                split = [(0.45, "UPI/CRED.club@axisb/CREDIT CARD BILL", "card_bill"), (0.30, "UPI/ZERODHA BROKING/fund transfer", "invest_out"),
+                         (0.25, "UPI/maa.home@okaxis/ghar ke liye", "family_transfer")]
+            else:
+                split = [(1.0, "UPI/maa.home@okaxis/ghar ke liye", "family_transfer")]
+            for ds, _ in credits:
+                for k, (share_, narr, cat) in enumerate(split):
+                    add(d(ds) + timedelta(days=3 + k), "debit", round(fam * share_, -2), narr, cat, order=3)
     # mandates (bounces resolved during the balance pass)
     for mn in p["mandates"]:
         hist = list(mn.get("history_amounts", []))
@@ -244,6 +251,10 @@ def simulate(pid, p, opening, calib_amount):
     return out
 
 
+def sal_of(p):
+    return (sum(a for _, a in p["salary_credits"]) / len(p["salary_credits"])) if p["salary_credits"] else p["salary_amount"]
+
+
 def balance_on(txns, day, opening):
     b = opening
     for t in txns:
@@ -284,7 +295,8 @@ def main():
                                  status=mn.get("status", "active"), status_changed_on=mn.get("status_changed_on", ""),
                                  visible_to_jupiter=mn.get("visible", True)))
         bounces = [t["date"].isoformat() for t in txns if t["status"] == "bounced"]
-        all_pers.append(dict(persona_id=pid, label=p["label"], account_type=p["account_type"], data_freshness_hours=p["data_freshness_hours"],
+        band = "< ₹50k" if sal_of(p) < 50000 else "₹50k–1L" if sal_of(p) < 100000 else "₹1L–2L" if sal_of(p) < 200000 else "₹2L+"
+        all_pers.append(dict(persona_id=pid, label=p["label"], name=p.get("name", ""), city=p.get("city", ""), monthly_salary=round(sal_of(p)), income_band=band, account_type=p["account_type"], data_freshness_hours=p["data_freshness_hours"],
                              pot=p["pots"]["pot"], autogrow=p["pots"]["autogrow"], super_pot=p["pots"]["super_pot"],
                              has_linked_account=p["has_linked_account"], jupiter_credit_days_ago=p["jupiter_credit_days_ago"] or "",
                              opening_balance=round(opening, 2), calibration_spend=round(calib, 2), bounces=" ".join(bounces)))

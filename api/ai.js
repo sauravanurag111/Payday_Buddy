@@ -48,6 +48,12 @@ module.exports = async (req, res) => {
       const x = await AI.parseReply(String(body.reply || "").slice(0, 300), { text: String(q.text || "").slice(0, 300), today: String(q.today || "").slice(0, 40), debit_date: q.debit_date }, key);
       return res.json({ parsed: x.parsed, decision: x.decision, model: x.model, usage: x.usage });
     }
+    if (body.task === "ask") {
+      const r = body.result || {};
+      if (!r.state || !r.card) return res.status(400).json({ error: "Bad result" });
+      const x = await AI.askAboutCard({ state: String(r.state), card: r.card, numbers: r.numbers || {} }, String(body.question || "").slice(0, 300), body.what_if || null, key);
+      return res.json({ text: x.shown, rejected: x.guard.ok ? null : { reasons: x.guard.reasons }, model: x.model, usage: x.usage });
+    }
     return res.status(400).json({ error: "Unknown task" });
   } catch (e) {
     return res.status(502).json({ error: "AI unavailable right now; the app falls back to its reviewed templates." });
