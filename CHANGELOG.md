@@ -5,12 +5,6 @@
 - **Money owed to friends can't bounce, so it's no longer treated as the payment at risk.** The card now names the EMI, says how much more you'd need if you pay your friend first, and offers "Pay them part now, the rest after payday" before anything else. Still no loan for money owed to friends.
 - **AI text keeps the ₹ sign** on every amount, and describes the ₹500 extra only as "just in case".
 
-## 30 Nov 2026: two repeated test cases replaced
-- **T03 and T11 repeated the situation of T02 and T10** (same person, same day, same card). Each only checked one extra line. Those checks moved into T02 ("money moves back on salary day") and T10 ("loan tucked behind More options").
-- **New T03: a brand-new user** with only one salary seen. The app doesn't guess the payday; it checks the worst case. Now 13 hold-back cases.
-- **New T11: took a Jupiter Mini Loan 20 days ago.** No loan is offered, only free options and asking the lender.
-- First run stays 18/25: the two replaced cases had passed their first run. All 25 pass now.
-
 ## 29 Nov 2026: per-person spending forecast
 - **Everyday spending is now forecast per person:** their own average, adjusted for the week of their salary cycle and for weekends vs weekdays. It used to be one flat daily average.
 - **Small monthly bills** (electricity, broadband, recharges) are placed on their due dates and kept out of the daily average.
