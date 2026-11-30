@@ -1,5 +1,9 @@
 # Changelog
 
+## 30 Nov 2026: hidden-payment amounts refreshed
+- The saved list of payments found without a mandate (rent, family support, house help) had amounts from an older version of the made-up data. Amounts and dates are worked out by code, so they were refreshed from the current data with no AI calls; the AI's must-pay judgement is unchanged. Only one card changes: Ritika's salary-day plan is now ₹27,000 (family support ₹18,000, matching her past payments), not ₹27,300.
+- The salary-day card now says "including about ₹500 extra just in case", so the AI can mention the ₹500 without being blocked.
+
 ## 30 Nov 2026: every card lists this month's payments
 - Every card, in every state, now ends with "This month's payments": each EMI, SIP, bill and detected payment of the salary cycle, one per line with its date and amount, tagged **Paid**, **Bounced**, **Due**, **Due · detected** or **Due · you added**. It used to show at most 3 upcoming payments, and none on some cards.
 

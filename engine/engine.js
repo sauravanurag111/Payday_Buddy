@@ -199,7 +199,7 @@
       out.numbers.protect_amount = protect;
       out.card = {
         tone: "neutral", title: "Your salary is here. Reserve money for this month's payments?",
-        body: `${commits.length} payment${commits.length === 1 ? " is" : "s are"} due before your next salary: ${inr(protect)} including a little extra. Reserve it now and it won't count in your "safe to spend". We'll tell you if your spending starts to eat into it.`,
+        body: `${commits.length} payment${commits.length === 1 ? " is" : "s are"} due before your next salary: ${inr(protect)}, including about ${inr(P(policy, "safety_buffer_inr"))} extra just in case. Reserve it now and it won't count in your "safe to spend". We'll tell you if your spending starts to eat into it.`,
         // Shown word for word under the card, never rewritten by AI: the mechanism must not get lost in a rewrite
         note: "The money stays in your savings account. Nothing moves, so every EMI, SIP and bill still goes through.",
         facts: commits.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`),

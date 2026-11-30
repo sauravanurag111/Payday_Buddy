@@ -576,9 +576,7 @@
  },
  "answers": {
   "total": 54,
-  "passed": 53,
-  "blocked": [
-   "mentions credit (explanations never do)"
-  ]
+  "passed": 54,
+  "blocked": []
  }
 }
