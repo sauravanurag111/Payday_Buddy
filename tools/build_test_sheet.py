@@ -7,6 +7,8 @@ R = __import__("pathlib").Path(__file__).resolve().parents[1]
 cases = json.load(open(R / "evals/cases.json"))["cases"]
 res = {r["id"]: r for r in csv.DictReader(open(R / "evals/results.csv", encoding="utf-8"))}
 ai = json.load(open(R / "evals/ai_results.json"))
+AF = json.load(open(R / "evals/ai_first_run.json"))["cases"]
+afail = lambda cid: AF.get(cid, {}).get("first_run") == "fail"
 def expect(c):
     e = c["expected"]; s = e["state"]; f = e["flags"]
     base = {"SAFE": "Says covered and shows safe-to-spend. No notification.",
@@ -39,7 +41,8 @@ ws["A1"] = "Payday Buddy · Eval results"; ws["A1"].font = Font(bold=True, size=
 ws["A2"] = "25 test cases (situation → expected behaviour), run against the prototype's engine. Prototype: https://payday-buddy.vercel.app/prototype/"; ws["A2"].alignment = wrap
 rows = [("Metric", "Result", "Note"), ("Pass rate: first run", f"{first}/25 ({first*4}%)", "Failures listed in the '25 test cases' sheet. T03, T11 and T25 were replaced on 30 Nov because they repeated T02, T10 and T15; the cases they replaced passed"),
         ("Pass rate: now", f"{now}/25 ({now*4}%)", "After fixing the first-run failures"),
-        ("AI layer, checked in every scenario", f"{sum(res[c['id']]['ai_result'] == 'PASS' for c in cases)}/25", "Each case also runs with the payments the AI found, and its saved AI text is checked: decision still right with AI-found payments; card text (English + Hindi) passes the safety check; AI text agrees with the decision; 'Can I spend ₹X?' answers agree with the engine"),
+        ("AI layer, checked in every scenario: first run", f"{sum(not afail(c['id']) for c in cases)}/25", "5 failed: 4 because the checker was too strict (it missed phrasings like 'will not cover' and ignored the title shown above the AI text), 1 real bug (the engine wrote 'between 1 Dec and 1 Dec' and the AI repeated it). Details in the '25 test cases' sheet"),
+        ("AI layer, checked in every scenario: now", f"{sum(res[c['id']]['ai_result'] == 'PASS' for c in cases)}/25", "Each case also runs with the payments the AI found, and its saved AI text is checked: decision still right with AI-found payments; card text (English + Hindi) passes the safety check; AI text agrees with the decision; 'Can I spend ₹X?' answers agree with the engine"),
         ("Hold-back cases (hold back, say 'not sure' or hand off)", f"{hold} of 25", "Includes: irregular salary, mandate cancelled yesterday, joint expense, refund not yet landed"),
         ("Typed replies understood (English, Hinglish, Hindi)", f"{sum(r['ok'] for r in ai['replies'])}/{len(ai['replies'])}", "See 'Typed replies' sheet"),
         ("Payments with no mandate found (rent, house help)", f"{ai['obligations']['found']} found · {ai['obligations']['wrong']} wrong · {ai['obligations']['missed']} missed", "")]
@@ -47,22 +50,23 @@ for i, r in enumerate(rows, start=4):
     for j, v in enumerate(r, start=1):
         c = ws.cell(row=i, column=j, value=v); c.border = B; c.alignment = wrap
         if i == 4: c.fill = H; c.font = HF
-ws["B5"].fill = Rd; ws["B6"].fill = G; ws["B7"].fill = G
+ws["B5"].fill = Rd; ws["B6"].fill = G; ws["B7"].fill = Rd; ws["B8"].fill = G
 for col, w in zip("ABC", (52, 26, 80)): ws.column_dimensions[col].width = w
 ws.merge_cells("A2:C2"); ws.row_dimensions[2].height = 32
 ws = wb.create_sheet("25 test cases")
-hdr = ["#", "Test", "Type", "Situation (input)", "Expected behaviour", "First run", "What went wrong on first run", "Result now", "AI layer now", "What the app showed (card title)", "Notification sent", "AI checks"]
+hdr = ["#", "Test", "Type", "Situation (input)", "Expected behaviour", "First run", "What went wrong on first run", "Result now", "AI layer: first run", "What went wrong in the AI check, and the fix", "AI layer now", "What the app showed (card title)", "Notification sent", "AI checks now"]
 ws.append(hdr)
 for c in cases:
     r = res[c["id"]]
     checks = f"Decision with AI-found payments: {r['ai_decision']} · AI text safety (EN+HI): {r['ai_safety']} · AI text agrees with decision: {r['ai_meaning']} · 'Can I spend' answers: {r['ai_whatif']}" + (f" · {r['ai_why']}" if r["ai_why"] else "")
-    ws.append([c["id"], c["title"], TYPE.get(c["type"], c["type"]), c["input"], expect(c), "PASS" if c["first_run"] == "pass" else ("NEW" if c["first_run"] == "added" else "FAIL"), c.get("first_run_note", ""), r["result_now"], r["ai_result"],
+    ws.append([c["id"], c["title"], TYPE.get(c["type"], c["type"]), c["input"], expect(c), "PASS" if c["first_run"] == "pass" else ("NEW" if c["first_run"] == "added" else "FAIL"), c.get("first_run_note", ""), r["result_now"], "FAIL" if afail(c["id"]) else "PASS",
+               (f"{AF[c['id']]['error']} Why: {AF[c['id']]['cause']} Fix: {AF[c['id']]['fix']}" if afail(c["id"]) else ""), r["ai_result"],
                r["card_title"] if r["card_title"] != "(silent)" else "(no card)", r["notification_text"] or "—", checks])
-for i, w in enumerate([6, 30, 15, 48, 52, 10, 46, 10, 10, 44, 44, 60], 1): ws.column_dimensions[get_column_letter(i)].width = w
+for i, w in enumerate([6, 30, 15, 48, 52, 10, 46, 10, 10, 50, 10, 44, 44, 60], 1): ws.column_dimensions[get_column_letter(i)].width = w
 for cell in ws[1]: cell.fill = H; cell.font = HF; cell.alignment = Alignment(wrap_text=True, vertical="center"); cell.border = B
 for row in ws.iter_rows(min_row=2):
     for cell in row: cell.alignment = wrap; cell.border = B
-    for idx in (5, 7, 8):
+    for idx in (5, 7, 8, 10):
         cl = row[idx]; cl.alignment = Alignment(horizontal="center", vertical="top"); cl.font = Font(bold=True); cl.fill = G if cl.value == "PASS" else Rd
     if row[2].value == "Hold back": row[2].fill = Y
 ws.freeze_panes = "C2"; ws.auto_filter.ref = f"A1:{get_column_letter(len(hdr))}{len(cases)+1}"; ws.row_dimensions[1].height = 30

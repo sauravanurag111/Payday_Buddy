@@ -1,0 +1,35 @@
+{
+ "about": "First run of the AI checks in every scenario (30 Nov 2026): 20/25. The other 20 cases passed on the first run. Each entry is what the checker reported, why, and what was fixed.",
+ "cases": {
+  "T03": {
+   "first_run": "fail",
+   "error": "Meaning: the AI text doesn't say it checked the worst case.",
+   "cause": "Checker too strict: the bold title above the text already says 'Covered, even without your next salary', but the checker looked at the AI text alone.",
+   "fix": "The checker now judges what the user sees: the engine's title plus the AI text under it."
+  },
+  "T04": {
+   "first_run": "fail",
+   "error": "Meaning: the AI text doesn't say a payment may fall short.",
+   "cause": "Checker too strict: the text said the balance 'will not cover the ₹2,000 SIP', a phrasing the checker's word list missed.",
+   "fix": "Added phrasings like 'will not cover' and 'less than' to the checker."
+  },
+  "T06": {
+   "first_run": "fail",
+   "error": "Meaning: the AI text doesn't say a payment may fall short.",
+   "cause": "Checker too strict: the text said '₹216 less than the required amount', a phrasing the checker missed.",
+   "fix": "Same as T04."
+  },
+  "T17": {
+   "first_run": "fail",
+   "error": "Meaning: the AI text doesn't say what it's unsure about.",
+   "cause": "Checker too strict: the title says 'depends on a ₹2,500 refund'; the AI text builds on it.",
+   "fix": "Same as T03."
+  },
+  "T23": {
+   "first_run": "fail",
+   "error": "Meaning: the AI text doesn't say what it's unsure about.",
+   "cause": "Real bug: when the salary always lands on the same day, the engine wrote 'your salary has arrived anywhere between 1 Dec and 1 Dec', and the AI repeated it, so the text never said the EMI might go out before the salary.",
+   "fix": "The engine now says 'Your salary usually lands on 1 Dec too. If the EMI is taken before the salary lands, you may fall short.' The AI text for T20 and T23 was regenerated (4 AI calls)."
+  }
+ }
+}
