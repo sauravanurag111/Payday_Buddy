@@ -315,7 +315,20 @@ function renderLeft(r) {
   $("nums").innerHTML = `State <b>${r.state}</b> · push <b>${r.push}</b> · flags <b>${r.flags.join(", ") || "none"}</b><br>Balance ${inr(n.balance)}${n.safe_to_spend != null ? " · safe to spend " + inr(n.safe_to_spend) : ""}${n.gap_typical != null ? " · short ~" + inr(n.gap_typical) : ""}`;
   $("trace").textContent = r.trace.map((t, i) => `${i + 1}. ${t}`).join("\n");
   const tx = D.transactions.concat(extra).filter((t) => t.persona_id === cur().scenario && t.date <= cur().as_of).slice(-12).reverse();
-  $("txns").innerHTML = `<table><tr><th>Date</th><th>Narration</th><th>Label</th><th>₹</th></tr>${tx.map((t) => `<tr><td>${t.date.slice(5)}</td><td>${esc(t.narration)}${t.status !== "success" ? " [" + t.status + "]" : ""}</td><td>${t.category}</td><td>${t.direction === "credit" ? "+" : "−"}${Math.round(t.amount)}</td></tr>`).join("")}</table>`;
+  // What the user did in this session that isn't a bank transaction (or is one they just made), so the data matches the card
+  const mine = [], d0 = cur().as_of.slice(5), mName = (id) => (D.mandates.find((m) => m.mandate_id === id) || {}).merchant || id;
+  if (planned) mine.push([d0, `Planned payment, not sent yet: ${planned.narration}`, "pay screen check", "−" + Math.round(planned.amount)]);
+  ious.forEach((i) => mine.push([String(i.due).slice(5), `You owe ${i.name}${i.amount ? "" : " (paying after payday)"}`, "added by you", i.amount ? "−" + Math.round(i.amount) : "0"]));
+  skipped.forEach((id) => mine.push([d0, `Skipping this month: ${mName(id)}`, "skipped by you", "0"]));
+  if (reserved) mine.push([d0, "Reserved for this month's payments (nothing moved)", "reserved by you", String(Math.round(reserved))]);
+  if (assume.count_reimbursement === true) mine.push([d0, "You said the money you're owed arrives before the EMI", "your answer", "counted"]);
+  if (assume.count_reimbursement === false) mine.push([d0, "You said the money you're owed won't arrive in time", "your answer", "not counted"]);
+  if (assume.count_refund === true) mine.push([d0, "You said the refund arrives in time", "your answer", "counted"]);
+  if (assume.no_off_ledger) mine.push([d0, "You said you owe nobody before payday", "your answer", "—"]);
+  const mineHTML = mine.length ? `<tr><td colspan="4" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding-top:6px">Your changes in this session</td></tr>` +
+    mine.map((m) => `<tr style="background:#fff4ef"><td>${esc(m[0])}</td><td>${esc(m[1])}</td><td>${esc(m[2])}</td><td>${esc(m[3])}</td></tr>`).join("") +
+    `<tr><td colspan="4" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding-top:6px">Bank transactions</td></tr>` : "";
+  $("txns").innerHTML = `<table><tr><th>Date</th><th>Narration</th><th>Label</th><th>₹</th></tr>${mineHTML}${tx.map((t) => { const you = String(t.txn_id).startsWith("X"); return `<tr${you ? ' style="background:#fff4ef"' : ""}><td>${t.date.slice(5)}</td><td>${esc(t.narration)}${t.status !== "success" ? " [" + t.status + "]" : ""}${you ? " <b>(you, just now)</b>" : ""}</td><td>${t.category}</td><td>${t.direction === "credit" ? "+" : "−"}${Math.round(t.amount)}</td></tr>`; }).join("")}</table>`;
   $("events").innerHTML = events.length ? events.map((x) => `<div class="ev">${x}</div>`).join("") : "None yet. Take an action on the card.";
 }
 
