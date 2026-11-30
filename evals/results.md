@@ -1,12 +1,12 @@
 # Test results
 
-Every scenario is checked twice: **the decision** (state, alert, loan, first option; plain code) and **the AI layer** (the same case with the AI-found payments, and the AI's words for that card).
+Every scenario is checked twice: **rules** (the decision: state, alert, loan, first option; plain code) and **AI** (the same case with the AI-found payments, and the AI's words for that card).
 
-**Decisions: first run 18/25 (72%), now 25/25.** 3 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 12/12.
+**Rules: first run 18/25 (72%), now 25/25.** 3 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 12/12.
 
-**AI layer: first run 20/25 (80%), now 25/25.** Decision still right with the AI-found payments: 25/25 · AI card text passes the safety check (English + Hindi): 25/25 · AI text agrees with the decision: 25/25 · "Can I spend ₹X?" answers agree with the engine: 12/12
+**AI: first run 20/25 (80%), now 25/25.** Decision still right with the AI-found payments: 25/25 · AI card text passes the safety check (English + Hindi): 25/25 · AI text agrees with the decision: 25/25 · "Can I spend ₹X?" answers agree with the engine: 12/12
 
-| # | Test | Type | Decision: first run | Decision now | AI layer: first run | AI layer now | What happened |
+| # | Test | Type | Rules: first run | Rules: now | AI: first run | AI: now | What happened |
 |---|---|---|---|---|---|---|---|
 | T01 | Covered | happy | ✅ | ✅ | ✅ | ✅ |  |
 | T02 | Short, Pot can cover it, and the money moves back on salary day | main | ✅ | ✅ | ✅ | ✅ |  |
