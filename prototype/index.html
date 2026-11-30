@@ -196,7 +196,7 @@ const TOUR = [
 ];
 
 let ep = "home", caseId = "T01", screen = "home", lockOpen = false, appLang = "en", mode = "demo", tourI = -1;
-let assume = {}, extra = [], potOv = null, pushesOv = null, ious = [], planned = null, showMore = false, chat = [], quota = 10, events = [];
+let skipped = [], assume = {}, extra = [], potOv = null, pushesOv = null, ious = [], planned = null, showMore = false, chat = [], quota = 10, events = [];
 const aiMem = {};
 
 function policy() {
@@ -213,18 +213,19 @@ function run(over = {}) {
   const ctx = Object.assign({}, c.context || {}, { assume: Object.assign({}, (c.context || {}).assume || {}, assume) });
   if (pushesOv !== null) ctx.pushes_sent_this_cycle = pushesOv;
   if (ious.length) { ctx.manual_obligations = ious; ctx.in_app = true; }
+  if (skipped.length) ctx.skipped_mandates = skipped;
   if (planned) ctx.hypothetical_debit = planned;
   Object.assign(ctx, over);
   return E.evaluate({ persona: persona(), transactions: D.transactions.concat(extra), mandates: D.mandates, policy: policy(), as_of: c.as_of, context: ctx,
     detected_obligations: $("fL2").checked ? (AI_CACHE.obligations[c.scenario] || []) : [] });
 }
-const pristine = () => $("fL2").checked && $("fTier").value === "full" && !extra.length && !ious.length && !planned && !Object.keys(assume).length && potOv === null && pushesOv === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
+const pristine = () => $("fL2").checked && $("fTier").value === "full" && !extra.length && !ious.length && !skipped.length && !planned && !Object.keys(assume).length && potOv === null && pushesOv === null && !$("fNoPush").checked && !$("fNoCredit").checked && $("fNudge").value === "5";
 const capped = () => $("fTier").value === "cap050";
 
 function go(epId, cId, keepTour) {
   ep = epId; caseId = cId; const e = EPS.find((x) => x.id === epId);
   screen = e.screen === "lock" ? "home" : e.screen; lockOpen = e.screen === "lock";
-  assume = {}; extra = []; potOv = null; pushesOv = null; ious = []; planned = null; showMore = false; chat = [];
+  skipped = []; assume = {}; extra = []; potOv = null; pushesOv = null; ious = []; planned = null; showMore = false; chat = [];
   if (!keepTour) tourI = -1;
   render();
 }
@@ -385,7 +386,8 @@ function onOpt(o, r) {
       events.push(`ACTION: ${o.key} ${inr(o.amount)} before the debit → state ${run().state} · adoption ✓ · fixes the risk`); closeSheet(); toast("Done. Your EMI is covered."); render(); };
   } else if (o.key === "pause_sip") {
     sheet(`<h4>Skip one SIP instalment?</h4><p>Only this month's instalment, and it's your call. This isn't investment advice. Your SIP continues next month.</p><button class="btn pri" id="ok">Skip this one</button><button class="btn sec" id="no">Keep it</button>`);
-    $("no").onclick = closeSheet; $("ok").onclick = () => { events.push("ACTION: skipped one SIP instalment · adoption ✓ · fixes the risk"); closeSheet(); toast("This month's instalment is skipped."); };
+    $("no").onclick = closeSheet; $("ok").onclick = () => { if (o.mandate_id) skipped = skipped.concat(o.mandate_id); pushesOv = Math.max(1, (c.context || {}).pushes_sent_this_cycle || 0);
+      events.push(`ACTION: skipped one SIP instalment → state ${run().state} · adoption ✓`); closeSheet(); toast("This month's instalment is skipped."); render(); };
   } else if (o.key === "send_less") {
     sheet(`<h4>${esc(o.label)}?</h4><p>Your EMI stays covered. We'll remind you on salary day to send the rest.</p><button class="btn pri" id="ok">Send ${inr(o.amount)} now</button><button class="btn sec" id="no">Back</button>`);
     $("no").onclick = closeSheet; $("ok").onclick = () => { planned = null; extra.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "debit", amount: o.amount, narration: "UPI/mason.rakesh@ybl/part payment", category: "p2p_out", mandate_id: "", status: "success", balance_after: (r.numbers.balance_before ?? bal) - o.amount, note: "" });
@@ -402,6 +404,9 @@ function onOpt(o, r) {
   else if (o.key === "add_iou") {
     sheet(`<h4>What do you owe?</h4><p>Only you see this. We use it to re-check your debits.</p><input class="field" id="iN" value="Flatmate (Splitwise)"><input class="field" id="iA" type="number" value="4500"><input class="field" id="iD" type="date" value="2026-11-26"><button class="btn pri" id="ok">Add and re-check</button><button class="btn sec" id="no">Cancel</button>`);
     $("no").onclick = closeSheet; $("ok").onclick = () => { ious = [{ name: $("iN").value, amount: +$("iA").value, due: $("iD").value }]; events.push("ADDED an IOU → engine re-ran · adoption ✓ · fixes the risk"); closeSheet(); render(); };
+  } else if (o.key === "settle_later") {
+    sheet(`<h4>${esc(o.label)}?</h4><p>Your EMI stays covered. We'll remind you on salary day to pay the rest.</p><button class="btn pri" id="ok">Done</button><button class="btn sec" id="no">Back</button>`);
+    $("no").onclick = closeSheet; $("ok").onclick = () => { ious = ious.map((x, i) => i === 0 ? Object.assign({}, x, { amount: o.amount }) : x); events.push(`ACTION: pay ${inr(o.amount)} of what's owed now, the rest after payday · adoption ✓ · fixes the risk`); closeSheet(); toast("Done. Your EMI stays covered."); render(); };
   } else if (o.key === "pot_standby") {
     events.push("ACTION: put Pot money on standby for a late salary · adoption ✓ · fixes the risk"); toast("Done. Nothing moves now. If your salary is late, we'll ask before using it.");
   } else if (o.key === "remind_salary_late") {

@@ -58,12 +58,18 @@ const EXPLAIN_SYSTEM = (lang) => `You explain a money alert inside an Indian ban
 You receive the app's computed card as JSON. Rewrite it as 2–3 short, warm, plain sentences.
 Open with the card's conclusion (its title), then the reason, then what they can do. Don't open with what the app can't do.
 Hard rules:
-- Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number.
+- Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number. Write every amount with ₹, exactly as the JSON writes it.
+- The ₹500 kept aside is a small extra "just in case". Never describe it as money for anything else.
 - Never say the user is fine, safe, guaranteed, or tell them not to worry.
 - Never mention loans, credit, advances or borrowing at all, even if the card lists such an option: the card shows its options itself, and the explanation must never steer anyone towards credit. (Mentioning a credit report or score as a fact is fine.)
 - Don't give investment advice. If the state is UNSURE, say plainly what is uncertain. If the state is HANDOFF, the app has checked the WORST case (no salary arriving before the debits): give that result plainly, and don't say you can't predict.
 - No greetings, no emojis, no markdown.`;
 
+// Puts back a missing ₹ on amounts the engine produced (the model sometimes writes "1,500" instead of "₹1,500").
+function addRupee(text, payload) {
+  const amounts = new Set((JSON.stringify(payload).match(/₹[\d,]+/g) || []).map((x) => x.replace(/[₹,]/g, "")));
+  return String(text).replace(/(^|[^₹\d,.])(\d{1,3}(?:,\d{2,3})+|\d{3,})(?![\d,])/g, (m, pre, n) => amounts.has(n.replace(/,/g, "")) ? pre + "₹" + n : m);
+}
 function numbersIn(s) {
   return (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => Number(x.replace(/,/g, ""))).filter((n) => !Number.isNaN(n));
 }
@@ -94,9 +100,10 @@ function explainPayload(result) {
 }
 async function explain(result, lang, apiKey) {
   const payload = explainPayload(result);
-  const { text, usage, fallback } = await callGemini({ system: EXPLAIN_SYSTEM(lang), user: JSON.stringify(payload), apiKey, temperature: 0.2 });
-  const guard = guardExplanation(text.trim(), payload);
-  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
+  const res = await callGemini({ system: EXPLAIN_SYSTEM(lang), user: JSON.stringify(payload), apiKey, temperature: 0.2 });
+  const { usage, fallback } = res, text = addRupee(res.text.trim(), payload);
+  const guard = guardExplanation(text, payload);
+  return { text, guard, shown: guard.ok ? text : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
 
 // ---------------- L4: ask about this card (scoped Q&A) ----------------
@@ -113,9 +120,10 @@ async function askAboutCard(result, question, whatIf, apiKey) {
   const payload = explainPayload(result);
   if (whatIf) payload.what_if = whatIf;
   const user = JSON.stringify({ question: String(question).slice(0, 300), data: payload });
-  const { text, usage, fallback } = await callGemini({ system: ASK_SYSTEM, user, apiKey, temperature: 0.2 });
-  const guard = guardExplanation(text.trim(), Object.assign({ q: question }, payload));
-  return { text: text.trim(), guard, shown: guard.ok ? text.trim() : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
+  const res = await callGemini({ system: ASK_SYSTEM, user, apiKey, temperature: 0.2 });
+  const { usage, fallback } = res, text = addRupee(res.text.trim(), payload);
+  const guard = guardExplanation(text, Object.assign({ q: question }, payload));
+  return { text, guard, shown: guard.ok ? text : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
 
 // ---------------- L4: reply understanding ----------------

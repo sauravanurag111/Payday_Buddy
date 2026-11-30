@@ -126,6 +126,7 @@
         }
         continue;
       }
+      if ((ctx.skipped_mandates || []).includes(m.mandate_id)) { flags.add("SKIPPED_BY_USER"); trace.push(`${m.merchant}: you chose to skip this month's instalment, so it isn't counted`); continue; }
       const past = settled.filter((t) => t.mandate_id === m.mandate_id && t.status === "success").slice(-3).map((t) => t.amount);
       const variable = m.amount_type === "variable_max";
       obligations.push({ name: m.merchant, type: m.type, due, amount: +m.amount, typical: variable && past.length ? mean(past) : +m.amount,
@@ -231,6 +232,7 @@
         const n = Math.max(0, daysBetween(asOf, o.due) - 1);
         const a50 = balance + extraCash - committed - spend(n, false);
         const a80 = balance + extraCash - committed - spend(n, true);
+        if (o.iou) { committed += o.typical; continue; } // you pay this yourself: it uses up money, but it can't bounce
         const short50 = o.typical - a50;
         const need80 = o.amount + buffer - a80;
         if (short50 > fail50) { fail50 = short50; }
@@ -354,6 +356,14 @@
     trace.push(`At risk: ${f.name} ${inr(f.amount)} on ${fmt(f.due)} (${daysTo}d away). Short ~${inr(base.fail50)}; ${inr(ceil100(base.gap80))} covers it with buffer at high spending`);
 
     const opts = buildOptions(ceil100(base.gap80), f, obligations, recurringDeficit(settled), daysTo);
+    // P5: if money owed to a friend comes first, the free fix is to pay them part now and the rest after payday
+    const owed = obligations.filter((o) => o.iou && o.due <= f.due);
+    if (owed.length) {
+      const o1 = owed[0], payNow = Math.max(0, Math.floor((o1.amount - ceil100(base.gap80)) / 100) * 100);
+      opts.list.unshift({ key: "settle_later", label: payNow > 0 ? `Pay ${o1.name} ${inr(payNow)} now, the rest after payday` : `Pay ${o1.name} after payday (${fmt(paydayEarliest)})`,
+        sub: `Keeps your ${shortName(f.name)} on ${fmt(f.due)} covered`, amount: payNow, cost: "₹0" });
+      opts.footnote = null;
+    }
     // P1/P2: was the risk created just now, by one big payment? Then the moment is now, not T-5.
     const minAmt = P(policy, "event_trigger_min_amount"), share = P(policy, "event_trigger_balance_share");
     const cause = settled.filter((t) => iso(t.d) === iso(asOf) && t.direction === "debit" && !t.mandate_id && t.amount >= Math.max(minAmt, share * (balance + t.amount)))
@@ -396,7 +406,9 @@
     out.card = {
       tone: "warn",
       title: causedNow ? `${cause.hypothetical ? "Sending" : "That"} ${inr(cause.amount)} ${cause.hypothetical ? "now leaves" : "payment leaves"} your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} short` : `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through`,
-      body: `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}. That's ${inr(base.fail50)} short. Adding ${inr(ceil100(base.gap80))} covers it with a little extra. ${failNote(f)} Sort it by the evening of ${fmt(addDays(f.due, -1))}: these payments are usually taken early in the morning.`,
+      body: owed.length
+        ? `If you pay ${owed.map((o) => o.name + " " + inr(o.amount)).join(" and ")} first, you'd need about ${inr(base.fail50)} more for your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)}. That's your ${inr(balance)} balance, minus what you owe, the ${shortName(f.name)} and about ${inr(spend(Math.max(0, daysBetween(asOf, f.due) - 1), false))} of everyday spending. ${failNote(f)} Sort it by the evening of ${fmt(addDays(f.due, -1))}: these payments are usually taken early in the morning.`
+        : `At your usual spending, you'll have about ${inr(f.a50)} on ${fmt(f.due)}. That's ${inr(base.fail50)} short. Adding ${inr(ceil100(base.gap80))} covers it with a little extra. ${failNote(f)} Sort it by the evening of ${fmt(addDays(f.due, -1))}: these payments are usually taken early in the morning.`,
       facts: obligations.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}${o.ai ? " (" + o.source + ")" : o.inferred ? " (detected from history)" : ""}`).concat([`Balance: ${inr(balance)} · Safe to spend till payday: ${inr(safeToSpend)} · Next salary: ${fmt(paydayEarliest)}`]),
       options: opts.list,
       footnote: opts.footnote,
@@ -521,7 +533,7 @@
         if (key === "autogrow" && +persona.autogrow > 0) { const a = Math.min(remaining, +persona.autogrow); list.push({ key, label: `Withdraw ${inr(a)} from AutoGrow`, sub: `${inr(+persona.autogrow)} invested · instant`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
         if (key === "own_account_topup" && String(persona.has_linked_account).toLowerCase() === "true") { list.push({ key, label: `Bridge ${inr(remaining)} from your other account until payday`, sub: `We'll remind you to move it back on salary day (${fmt(paydayEarliest)})`, amount: remaining, cost: "₹0", return_on_payday: true }); remaining = 0; nonCredit++; }
         if (key === "pause_sip") {
-          obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice, not investment advice. Your investing just shifts by a month.", amount: o.amount, cost: "₹0 fee" }); remaining -= o.amount; nonCredit++; });
+          obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice, not investment advice. Your investing just shifts by a month.", amount: o.amount, cost: "₹0 fee", mandate_id: o.mandate_id }); remaining -= o.amount; nonCredit++; });
         }
         if (key === "super_pot" && +persona.super_pot > 0) { const a = Math.min(remaining, +persona.super_pot); list.push({ key, label: `Break ${inr(a)} from your Super Pot`, sub: "Early-withdrawal charge applies", amount: a, cost: "Small interest loss" }); remaining -= a; nonCredit++; }
         if (key === "mini_loan" && remaining > 0) {

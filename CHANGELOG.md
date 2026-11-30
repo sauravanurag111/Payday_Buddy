@@ -1,5 +1,10 @@
 # Changelog
 
+## 30 Nov 2026: cards stay in line after you act
+- **Skipping a SIP now updates the card.** Before, the card still showed the old gap and still offered "Skip SIP".
+- **Money owed to friends can't bounce, so it's no longer treated as the payment at risk.** The card now names the EMI, says how much more you'd need if you pay your friend first, and offers "Pay them part now, the rest after payday" before anything else. Still no loan for money owed to friends.
+- **AI text keeps the ₹ sign** on every amount, and describes the ₹500 extra only as "just in case".
+
 ## 30 Nov 2026: two repeated test cases replaced
 - **T03 and T11 repeated the situation of T02 and T10** (same person, same day, same card). Each only checked one extra line. Those checks moved into T02 ("money moves back on salary day") and T10 ("loan tucked behind More options").
 - **New T03: a brand-new user** with only one salary seen. The app doesn't guess the payday; it checks the worst case. Now 13 hold-back cases.
