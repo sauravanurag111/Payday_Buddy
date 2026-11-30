@@ -29,6 +29,8 @@ Rules engine (plain code, same answer every time)
 AI writes the card in your language and answers your questions
    → every sentence is checked by code: a number the engine didn't produce, "don't worry", or any loan talk = the reviewed text is shown instead
 ```
+Full design, with the architecture diagrams and every input and output field: [system design](https://payday-buddy.vercel.app/docs/system-design.html).
+
 **Rule:** AI handles messy human things (words, languages, guessing what a payment is). Code handles money and decisions.
 
 ## Results
@@ -39,7 +41,7 @@ AI writes the card in your language and answers your questions
 ## What's in here
 | Folder | What |
 |---|---|
-| `docs/` | [Product brief](docs/product-brief.md) · [User research](docs/user-research.md) · [Costs](docs/costs.md) · [Launch plan](docs/launch-plan.md) · [How it was built with AI](docs/building-with-ai.md) |
+| `docs/` | [System design: HLD, LLD, engine and AI fields](https://payday-buddy.vercel.app/docs/system-design.html) ([file](docs/system-design.html)) · [Product brief](docs/product-brief.md) · [User research](docs/user-research.md) · [Costs](docs/costs.md) · [Launch plan](docs/launch-plan.md) · [How it was built with AI](docs/building-with-ai.md) |
 | `research/` | Jupiter's current features and RBI/NPCI rules, the interview guide |
 | `decisions/` | Each big decision: the options, the trade-offs, what was chosen |
 | `data/` | Made-up 3-month bank histories for 30 people across income levels, plus the script that makes them |

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Payday Buddy: system design</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: five stages left to right (stacking on phones), the same five columns repeated for one worked example, then code-vs-AI. */
+:root{
+  --bg:#f5f4f1; --panel:#ffffff; --ink:#1c1b19; --muted:#69645c; --line:#e2ded7;
+  --code:#1f6f8b; --codebg:#e4f1f5; --ai:#6b4fbb; --aibg:#eee9fb; --out:#1f7a4d; --outbg:#e4f3eb;
+  --display:"Space Grotesk", ui-sans-serif, system-ui, sans-serif; --body:"Inter", ui-sans-serif, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#151513; --panel:#1f1e1c; --ink:#ecebe7; --muted:#a39e95; --line:#36332f;
+  --code:#72c6e2; --codebg:#16303a; --ai:#bba6ff; --aibg:#2a2340; --out:#72d6a4; --outbg:#173326; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151513; --panel:#1f1e1c; --ink:#ecebe7; --muted:#a39e95; --line:#36332f;
+  --code:#72c6e2; --codebg:#16303a; --ai:#bba6ff; --aibg:#2a2340; --out:#72d6a4; --outbg:#173326; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:32px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(26px,4vw,36px)} h2{font-size:20px;margin:36px 0 12px}
+.lead{color:var(--muted);font-size:16px;margin:8px 0 0;max-width:64ch}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;margin-top:24px;position:relative}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;min-width:0}
+.box:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:22px;font-size:18px;color:var(--muted)}
+.box .n{font-family:var(--display);font-weight:700;font-size:13px;color:var(--muted);letter-spacing:.06em}
+.box h3{font-family:var(--display);font-size:19px;margin:2px 0 8px}
+.box p{margin:0;font-size:14px}
+.who{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;margin-top:10px}
+.who.code{background:var(--codebg);color:var(--code)} .who.ai{background:var(--aibg);color:var(--ai)} .who.out{background:var(--outbg);color:var(--out)}
+.ex{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px}
+.ex div{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:13.5px;min-width:0}
+.ex b{font-variant-numeric:tabular-nums}
+.big{font-family:var(--display);font-size:20px;font-weight:700;display:block;margin-top:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.col h3{font-family:var(--display);font-size:17px;margin:0 0 8px}
+.col ul{margin:0;padding-left:18px;font-size:14px} .col li{margin:4px 0}
+.col.code{border-top:4px solid var(--code)} .col.ai{border-top:4px solid var(--ai)}
+.how{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:150px 1fr;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.rh{font-family:var(--display);font-weight:700;font-size:17px;display:flex;gap:8px;align-items:baseline}
+.rh .n{font-size:13px;color:var(--muted)}
+.row ul{margin:0;padding-left:18px;font-size:14px;min-width:0} .row li{margin:3px 0;max-width:80ch}
+@media (max-width:640px){.row{grid-template-columns:1fr;gap:6px}}
+.arch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin-top:14px}
+.lane{display:flex;flex-direction:column;gap:8px;position:relative;min-width:0}
+.lane:not(:last-child)::after{content:"→";position:absolute;right:-15px;top:2px;color:var(--muted);font-size:16px}
+.lh{font-family:var(--display);font-weight:700;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.node{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--code);border-radius:10px;padding:9px 10px;font-size:13px}
+.node b{display:block;font-size:13.5px}.node small{display:block;color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+.node.ai{border-left-color:var(--ai)} .node.out{border-left-color:var(--out)} .node.core{border:2px solid var(--code);border-left-width:4px}
+.ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.ops div{background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:13px} .ops b{display:block;font-family:var(--display);margin-bottom:2px}
+.proto{margin-top:12px;font-size:13.5px;color:var(--muted)} .proto code{font-size:12.5px}
+@media (max-width:860px){.arch{grid-template-columns:1fr}.lane:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-16px}.ops{grid-template-columns:1fr}}
+.sysfig{margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;overflow-x:auto}
+.sys{display:block;width:100%;min-width:860px;height:auto;color:var(--ink);font-family:var(--body)}
+.sysfig figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.bx{fill:var(--panel);stroke:currentColor;stroke-width:1.3}.bx.ai{stroke:var(--ai)}.bx.out{stroke:var(--out)}.bx.core{stroke:var(--code);stroke-width:2.6}.bx.ext{stroke-dasharray:5 4}.bx.st{stroke:var(--code)}
+.stl{stroke:var(--code);stroke-width:1.3}
+.t{font-size:13px;font-weight:600;fill:currentColor}.s{font-size:11px;fill:var(--muted)}.lbl{font-size:11px;fill:var(--muted)}
+.ln{fill:none;stroke:currentColor;stroke-width:1.2;opacity:.75}
+.seq .life{stroke:currentColor;stroke-width:1;stroke-dasharray:3 4;opacity:.35}
+.seq .ret{stroke-dasharray:5 4}
+.note{fill:var(--bg);stroke:var(--line)}
+.sub3{font-family:var(--display);font-size:16px;margin:22px 0 4px}
+.tblw{overflow-x:auto;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.lldt{border-collapse:collapse;width:100%;font-size:13px}
+.lldt th,.lldt td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.lldt th{font-size:12px;color:var(--muted);font-weight:600}
+.lldt tr:last-child td{border-bottom:0}
+.lldt code{font-size:12px;white-space:nowrap}
+.rule{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+@media (max-width:860px){
+  .flow,.ex{grid-template-columns:1fr;gap:14px}
+  .box:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-18px;transform:translateX(-50%)}
+  .split{grid-template-columns:1fr}
+}
+.tabs{display:flex;gap:6px;margin-top:20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{font:600 14px var(--body);color:var(--muted);background:transparent;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;padding:10px 16px;min-height:44px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);background:var(--panel);border-color:var(--line)}
+.tabs button:hover{color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--code);outline-offset:2px}
+.fx{font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.lldt td .fx{white-space:normal}
+.tag2{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;margin-right:6px;vertical-align:middle}
+.tag2.code{background:var(--codebg);color:var(--code)}.tag2.ai{background:var(--aibg);color:var(--ai)}
+.split>.col{min-width:0}
+.expre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;overflow-x:auto;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:8px 0 0;white-space:pre}
+body{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How Payday Buddy decides</h1>
+  <p class="lead">Five steps, from a user's bank account to one card on their home screen. Code handles the money. AI handles the words.</p>
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="b-how" aria-controls="tab-how" aria-selected="true">How it decides</button>
+    <button role="tab" id="b-fields" aria-controls="tab-fields" aria-selected="false">Engine and AI fields</button>
+  </div>
+  <div id="tab-how" role="tabpanel" aria-labelledby="b-how">
+
+  <div class="flow">
+    <div class="box"><div class="n">1</div><h3>Read</h3>
+      <p>Last 3 months of the user's Jupiter account: transactions, mandates, balance.</p>
+      <span class="who code">Code</span></div>
+    <div class="box"><div class="n">2</div><h3>Understand</h3>
+      <p>Label each payment. Spot the ones that must be paid again: EMIs, SIPs, rent, house help, monthly bills.</p>
+      <span class="who code">Code</span> <span class="who ai">AI for unclear notes</span></div>
+    <div class="box"><div class="n">3</div><h3>Forecast</h3>
+      <p>When is payday? What's due before it? How does <i>this</i> person spend (more after salary, more at weekends)? So: what's left on each due date?</p>
+      <span class="who code">Code</span></div>
+    <div class="box"><div class="n">4</div><h3>Decide</h3>
+      <p>Covered, heads up, or "depends on…" if something unseen could change it. Pick free options first. Apply the loan rules.</p>
+      <span class="who code">Code</span></div>
+    <div class="box"><div class="n">5</div><h3>Tell</h3>
+      <p>Write the card in the app's language. Notify only if a payment is at risk (max 2 a month). Answer questions.</p>
+      <span class="who ai">AI writes</span> <span class="who code">Code checks</span></div>
+  </div>
+
+  <h2>How each step works</h2>
+  <div class="how">
+    <div class="row"><div class="rh"><span class="n">1</span> Read</div><ul>
+      <li>Takes the last 3 months of the Jupiter account: every transaction, the list of mandates, and today's balance.</li>
+      <li>Only the Jupiter account. Other banks' data arrives late, and a "covered" built on late data is the worst possible mistake.</li>
+      <li>If the data is more than a day old, the card says "refresh to check" instead of guessing.</li>
+    </ul></div>
+    <div class="row"><div class="rh"><span class="n">2</span> Understand</div><ul>
+      <li><b>Labelling:</b> rules handle the obvious ones (an EMI from a known mandate, a bank charge). A shared list handles known shops (Swiggy, Blinkit). Only unclear notes go to the AI, like "rahul.v/bills": is it a flatmate paying back, a gift, or a loan? The AI may answer "unknown".</li>
+      <li><b>What's coming:</b> mandates (EMI, SIP, AutoPay), plus repeating payments code finds in the history: same payee, about once a month, similar amount and date.</li>
+      <li><b>Must-pay or habit:</b> for a repeating UPI payment to a person (a maid's salary, rent), the AI decides if it's a commitment, and the user confirms it.</li>
+      <li><b>Small monthly bills</b> (electricity, broadband) are placed on their due date.</li>
+    </ul></div>
+    <div class="row"><div class="rh"><span class="n">3</span> Forecast</div><ul>
+      <li><b>Payday:</b> looks at the last 3 salaries. If the date moves by 2 days or less and the amount by 15% or less, payday is predictable. If not, it doesn't guess: it checks the worst case, as if no salary arrives before the payments.</li>
+      <li><b>Spending, per person:</b> the average of everyday payments over the last 12 weeks (under ₹3,000, excluding commitments), adjusted for that person's pattern: more just after salary, less near payday, more at weekends. Big one-offs like ₹10,000 of Diwali shopping are left out so they don't inflate "normal".</li>
+      <li><b>Two versions:</b> a usual week and a heavy week.</li>
+      <li><b>The result:</b> money left on each due date = today's balance − earlier payments − expected spending until that day.</li>
+    </ul></div>
+    <div class="row"><div class="rh"><span class="n">4</span> Decide</div><ul>
+      <li><b>Two checks for each payment:</b> at usual spending, will it fail? At heavy spending plus ₹500 extra, is it still safe? Safe means <b>covered</b>. Fails means <b>heads up</b>. In between means <b>tight</b> ("keep spending under ₹280 a day").</li>
+      <li><b>Blind-spot check:</b> could something it can't see flip the answer? A refund not arrived, a flatmate's share not paid back, a mandate cancelled yesterday, a bill that varies, a salary that sometimes comes after the EMI, a late salary, money owed to friends. If yes, the card says <b>"depends on…"</b> and asks or reminds. No notification, no loan.</li>
+      <li><b>Options, cheapest first:</b> borrow from your own Pot until payday, take money from AutoGrow, skip one SIP, send less, ask the lender for a new date.</li>
+      <li><b>Loan rules:</b> a 0% Mini Loan only behind "More options", only if free options don't cover it, with no recent loans, no monthly gap, a confirmed payment, and never more than the gap.</li>
+    </ul></div>
+    <div class="row"><div class="rh"><span class="n">5</span> Tell</div><ul>
+      <li><b>The card:</b> the AI turns the result into 2–3 plain sentences in the app's language. It's written when the user's situation changes, so the card opens instantly.</li>
+      <li><b>The check:</b> code reads every AI sentence. A number the engine didn't produce, "don't worry", or any loan talk means the reviewed text is shown instead.</li>
+      <li><b>Notifications:</b> only for "heads up", right after a big spend or within 5 days of the payment, plus one final reminder the day before. At most 2 a month, and never about loans.</li>
+      <li><b>Questions and replies:</b> for "Can I spend ₹500 today?", code works out the answer and the AI says it in a sentence. For "he'll pay on Sunday", the AI reads it as 29 Nov and code decides that's too late.</li>
+    </ul></div>
+  </div>
+
+  <h2>One example: Vikram, Bengaluru, 24 Nov</h2>
+  <div class="ex">
+    <div>Balance <b>₹4,100</b><br>Salary ₹32k on the 1st<br>₹3,000 in a Pot</div>
+    <div>Bike EMI <b>₹3,200</b> due <b>29 Nov</b>. Rent and money home fall after payday.</div>
+    <div>Spends about <b>₹300/day</b>, more on Saturday<span class="big">₹2,875 left on 29 Nov</span></div>
+    <div><b>Heads up:</b> ₹325 short.<br>Best option: borrow ₹1,100 from his own Pot. No loan.</div>
+    <div>One notification, then the card: "Your ₹3,200 bike EMI on 29 Nov may not go through…"</div>
+  </div>
+
+  <h2>Who does what</h2>
+  <div class="split">
+    <div class="col code"><h3>Code: anything with a number or a decision</h3>
+      <ul>
+        <li>Balance, payday, what's due, each person's spending pattern</li>
+        <li>Covered / heads up / depends on…</li>
+        <li>Which options to show, and whether a loan is allowed</li>
+        <li>When to notify</li>
+        <li>Checking every AI sentence before it's shown</li>
+      </ul></div>
+    <div class="col ai"><h3>AI: anything with messy human words</h3>
+      <ul>
+        <li>Reading unclear notes ("rent share" or "udhaar"?)</li>
+        <li>Deciding if a repeating UPI payment is must-pay (user confirms)</li>
+        <li>Writing the card in the user's language</li>
+        <li>Answering questions and reading replies ("he'll pay Sunday" → 29 Nov)</li>
+      </ul></div>
+  </div>
+
+  <h2>HLD · system architecture (production)</h2>
+  <p class="lead" style="margin-top:-4px">Read left to right: where data comes from, what runs overnight and what runs the moment something happens, where results are kept, and how they reach the user.</p>
+<figure class="sysfig"><svg viewBox="0 0 1120 420" role="img" aria-label="System design: data sources feed an event stream and overnight jobs; the payday engine decides in code; the AI writer uses Gemini and a code check; results go to a card store and decision log; the app shows the home card, push notification and pay-screen check." class="sys"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="bx " x="20" y="170" width="170" height="46" rx="9"/><text class="t" x="105.0" y="190" text-anchor="middle">Transactions</text><text class="s" x="105.0" y="206" text-anchor="middle">account ledger</text><rect class="bx " x="20" y="226" width="170" height="46" rx="9"/><text class="t" x="105.0" y="246" text-anchor="middle">Mandates</text><text class="s" x="105.0" y="262" text-anchor="middle">AutoPay · NACH · pre-debit</text><rect class="bx " x="20" y="282" width="170" height="46" rx="9"/><text class="t" x="105.0" y="302" text-anchor="middle">Pots · AutoGrow</text><text class="s" x="105.0" y="318" text-anchor="middle">balance</text><rect class="bx " x="240" y="170" width="150" height="158" rx="9"/><text class="t" x="315.0" y="190" text-anchor="middle">Event stream</text><text class="s" x="315.0" y="206" text-anchor="middle">salary lands</text><text class="s" x="315.0" y="220" text-anchor="middle">new transaction</text><text class="s" x="315.0" y="234" text-anchor="middle">mandate change</text><text class="s" x="315.0" y="248" text-anchor="middle">pre-debit notice</text><rect class="bx ai" x="240" y="30" width="150" height="100" rx="9"/><text class="t" x="315.0" y="50" text-anchor="middle">Overnight jobs</text><text class="s" x="315.0" y="66" text-anchor="middle">label transactions</text><text class="s" x="315.0" y="80" text-anchor="middle">find must-pay</text><text class="s" x="315.0" y="94" text-anchor="middle">spending profile</text><rect class="bx st" x="450" y="40" width="200" height="60" rx="9"/><text class="t" x="550.0" y="60" text-anchor="middle">Profile store</text><text class="s" x="550.0" y="76" text-anchor="middle">labels · must-pay · patterns</text><line class="stl" x1="450" y1="47" x2="650" y2="47"/><rect class="bx ai ext" x="740" y="30" width="170" height="56" rx="9"/><text class="t" x="825.0" y="50" text-anchor="middle">Gemini Flash-Lite</text><text class="s" x="825.0" y="66" text-anchor="middle">+ backup model</text><rect class="bx core" x="450" y="180" width="200" height="80" rx="9"/><text class="t" x="550.0" y="200" text-anchor="middle">Payday engine</text><text class="s" x="550.0" y="216" text-anchor="middle">forecast + decide (code)</text><text class="s" x="550.0" y="230" text-anchor="middle">settings & switches</text><rect class="bx ai" x="740" y="180" width="170" height="80" rx="9"/><text class="t" x="825.0" y="200" text-anchor="middle">AI writer</text><text class="s" x="825.0" y="216" text-anchor="middle">writes the card</text><text class="s" x="825.0" y="230" text-anchor="middle">code check → or reviewed text</text><rect class="bx st" x="450" y="330" width="170" height="50" rx="9"/><text class="t" x="535.0" y="350" text-anchor="middle">Decision log</text><text class="s" x="535.0" y="366" text-anchor="middle">every decision + reasons</text><line class="stl" x1="450" y1="337" x2="620" y2="337"/><rect class="bx st" x="740" y="330" width="170" height="50" rx="9"/><text class="t" x="825.0" y="350" text-anchor="middle">Card store</text><text class="s" x="825.0" y="366" text-anchor="middle">latest checked card per user</text><line class="stl" x1="740" y1="337" x2="910" y2="337"/><rect class="bx out" x="960" y="110" width="140" height="46" rx="9"/><text class="t" x="1030.0" y="130" text-anchor="middle">Push notification</text><text class="s" x="1030.0" y="146" text-anchor="middle">at risk only · max 2/mo</text><rect class="bx out" x="960" y="190" width="140" height="46" rx="9"/><text class="t" x="1030.0" y="210" text-anchor="middle">Home card</text><text class="s" x="1030.0" y="226" text-anchor="middle">opens instantly</text><rect class="bx out" x="960" y="330" width="140" height="46" rx="9"/><text class="t" x="1030.0" y="350" text-anchor="middle">Pay screen</text><text class="s" x="1030.0" y="366" text-anchor="middle">check before paying</text><path class="ln" d="M190,193 H238" marker-end="url(#ah)"/><path class="ln" d="M190,249 H238" marker-end="url(#ah)"/><path class="ln" d="M190,305 H238" marker-end="url(#ah)"/><text class="lbl" x="214" y="186" text-anchor="middle">events</text><path class="ln" d="M105,170 V80 H238" marker-end="url(#ah)"/><text class="lbl" x="112" y="73" text-anchor="start">3-month history</text><path class="ln" d="M390,70 H448" marker-end="url(#ah)"/><text class="lbl" x="420" y="62" text-anchor="middle">writes</text><path class="ln" d="M315,30 V12 H825 V28" marker-end="url(#ah)" marker-start="url(#ah)"/><text class="lbl" x="570" y="26" text-anchor="middle">batch labels</text><path class="ln" d="M550,100 V178" marker-end="url(#ah)"/><text class="lbl" x="558" y="145" text-anchor="start">reads</text><path class="ln" d="M390,215 H448" marker-end="url(#ah)"/><text class="lbl" x="419" y="207" text-anchor="middle">re-check</text><path class="ln" d="M650,215 H738" marker-end="url(#ah)"/><text class="lbl" x="695" y="207" text-anchor="middle">result</text><path class="ln" d="M825,88 V178" marker-end="url(#ah)" marker-start="url(#ah)"/><text class="lbl" x="833" y="130" text-anchor="start">prompt / text</text><path class="ln" d="M640,180 V145 H818 a7,7 0 0 1 14,0 H958" marker-end="url(#ah)"/><text class="lbl" x="705" y="138" text-anchor="middle">if at risk</text><path class="ln" d="M825,260 V328" marker-end="url(#ah)"/><text class="lbl" x="833" y="300" text-anchor="start">checked card</text><path class="ln" d="M535,260 V328" marker-end="url(#ah)"/><text class="lbl" x="543" y="300" text-anchor="start">decision + reasons</text><path class="ln" d="M910,345 H945 V225 H958" marker-end="url(#ah)"/><text class="lbl" x="951" y="300" text-anchor="start">read on open</text><path class="ln" d="M912,205 H958" marker-end="url(#ah)" marker-start="url(#ah)"/><text class="lbl" x="935" y="173" text-anchor="middle">questions (live)</text><path class="ln" d="M958,353 H930 V400 H640 V262" marker-end="url(#ah)" marker-start="url(#ah)"/><text class="lbl" x="785" y="394" text-anchor="middle">check before paying · no AI</text></svg><figcaption>Thick blue box = the engine (plain code). Dark boxes = data and services. Purple = AI. Green = what the user sees. Boxes with a top band are stores. Only the AI writer and the overnight labelling talk to Gemini; the engine, the home card and the pay-screen check never wait for it.</figcaption></figure>
+  <div class="ops">
+    <div><b>Watching it</b> North Star (bounces prevented), adoption, accuracy, and the guardrails: wrong "covered", loans to stressed users, opt-outs, cost per user.</div>
+    <div><b>Quality check</b> A stronger model re-reads 5% of cards and labels for mistakes the code check can't catch.</div>
+    <div><b>Switches</b> Turn off notifications, loans or AI wording in the config without a release, for a compliance change or a cost cut.</div>
+  </div>
+  <div class="proto"><b>In the prototype:</b> the engine runs in the browser (<code>engine/engine.js</code>), the AI writer is a small server function on Vercel that keeps the Gemini key private, and the card store is a file of AI text prepared in advance for each demo person. The overnight jobs ran once on the synthetic data.</div>
+
+
+  <h2>LLD · how it's built</h2>
+  <h3 class="sub3">1. Main flow: a new transaction to an updated card</h3>
+  <figure class="sysfig"><svg viewBox="0 0 1060 416" role="img" aria-label="Sequence: a new transaction re-runs the engine, the AI writer drafts and checks the card, it is saved, a notification goes out if needed, and the app reads the saved card on open." class="sys seq"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="bx " x="12" y="8" width="116" height="30" rx="7"/><text class="t" x="70" y="28" text-anchor="middle">Events</text><line class="life" x1="70" y1="38" x2="70" y2="410"/><rect class="bx core" x="142" y="8" width="116" height="30" rx="7"/><text class="t" x="200" y="28" text-anchor="middle">Engine</text><line class="life" x1="200" y1="38" x2="200" y2="410"/><rect class="bx " x="272" y="8" width="116" height="30" rx="7"/><text class="t" x="330" y="28" text-anchor="middle">Profile store</text><line class="life" x1="330" y1="38" x2="330" y2="410"/><rect class="bx ai" x="402" y="8" width="116" height="30" rx="7"/><text class="t" x="460" y="28" text-anchor="middle">AI writer</text><line class="life" x1="460" y1="38" x2="460" y2="410"/><rect class="bx ai" x="532" y="8" width="116" height="30" rx="7"/><text class="t" x="590" y="28" text-anchor="middle">Gemini</text><line class="life" x1="590" y1="38" x2="590" y2="410"/><rect class="bx " x="662" y="8" width="116" height="30" rx="7"/><text class="t" x="720" y="28" text-anchor="middle">Card store</text><line class="life" x1="720" y1="38" x2="720" y2="410"/><rect class="bx out" x="792" y="8" width="116" height="30" rx="7"/><text class="t" x="850" y="28" text-anchor="middle">Push</text><line class="life" x1="850" y1="38" x2="850" y2="410"/><rect class="bx out" x="922" y="8" width="116" height="30" rx="7"/><text class="t" x="980" y="28" text-anchor="middle">App</text><line class="life" x1="980" y1="38" x2="980" y2="410"/><line class="ln" x1="70" y1="70" x2="197" y2="70" marker-end="url(#ah2)"/><text class="lbl" x="135.0" y="65" text-anchor="middle">txn.created (user, txn id)</text><line class="ln" x1="200" y1="100" x2="327" y2="100" marker-end="url(#ah2)"/><text class="lbl" x="265.0" y="95" text-anchor="middle">read labels, must-pay, pattern</text><line class="ln ret" x1="330" y1="126" x2="203" y2="126" marker-end="url(#ah2)"/><text class="lbl" x="265.0" y="121" text-anchor="middle">profile</text><rect class="note" x="130.7" y="139" width="138.6" height="20" rx="5"/><text class="s" x="200" y="153" text-anchor="middle">forecast + decide (ms)</text><line class="ln" x1="200" y1="182" x2="457" y2="182" marker-end="url(#ah2)"/><text class="lbl" x="330.0" y="177" text-anchor="middle">state + numbers (only if card changed)</text><line class="ln" x1="460" y1="208" x2="587" y2="208" marker-end="url(#ah2)"/><text class="lbl" x="525.0" y="203" text-anchor="middle">prompt: card JSON + language</text><line class="ln ret" x1="590" y1="234" x2="463" y2="234" marker-end="url(#ah2)"/><text class="lbl" x="525.0" y="229" text-anchor="middle">2–3 sentences</text><rect class="note" x="362.35" y="247" width="195.29999999999998" height="20" rx="5"/><text class="s" x="460" y="261" text-anchor="middle">code check · else reviewed text</text><line class="ln" x1="460" y1="288" x2="717" y2="288" marker-end="url(#ah2)"/><text class="lbl" x="590.0" y="283" text-anchor="middle">save card v7</text><line class="ln" x1="200" y1="318" x2="847" y2="318" marker-end="url(#ah2)"/><text class="lbl" x="525.0" y="313" text-anchor="middle">heads up · ≤5 days · <2 sent</text><line class="ln" x1="850" y1="344" x2="977" y2="344" marker-end="url(#ah2)"/><text class="lbl" x="915.0" y="339" text-anchor="middle">notification</text><line class="ln" x1="980" y1="374" x2="723" y2="374" marker-end="url(#ah2)"/><text class="lbl" x="850.0" y="369" text-anchor="middle">GET card on open</text><line class="ln ret" x1="720" y1="400" x2="977" y2="400" marker-end="url(#ah2)"/><text class="lbl" x="850.0" y="395" text-anchor="middle">card v7 (instant)</text></svg><figcaption>Event-driven. The AI writes only when the card's state or numbers change, so a user opening the app ten times costs nothing extra. Dashed arrows are replies.</figcaption></figure>
+
+  <h3 class="sub3">2. Pay-screen check (synchronous, no AI)</h3>
+  <figure class="sysfig"><svg viewBox="0 0 1060 226" role="img" aria-label="Sequence: the pay screen asks the engine before a payment; the engine re-runs the forecast with the payment included and answers in milliseconds, with no AI call." class="sys seq"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><rect class="bx out" x="52" y="8" width="116" height="30" rx="7"/><text class="t" x="110" y="28" text-anchor="middle">App</text><line class="life" x1="110" y1="38" x2="110" y2="220"/><rect class="bx core" x="322" y="8" width="116" height="30" rx="7"/><text class="t" x="380" y="28" text-anchor="middle">Engine</text><line class="life" x1="380" y1="38" x2="380" y2="220"/><rect class="bx " x="592" y="8" width="116" height="30" rx="7"/><text class="t" x="650" y="28" text-anchor="middle">Profile store</text><line class="life" x1="650" y1="38" x2="650" y2="220"/><rect class="bx " x="862" y="8" width="116" height="30" rx="7"/><text class="t" x="920" y="28" text-anchor="middle">Decision log</text><line class="life" x1="920" y1="38" x2="920" y2="220"/><line class="ln" x1="110" y1="70" x2="377" y2="70" marker-end="url(#ah2)"/><text class="lbl" x="245.0" y="65" text-anchor="middle">POST check-payment (₹8,000 to mason)</text><line class="ln" x1="380" y1="100" x2="647" y2="100" marker-end="url(#ah2)"/><text class="lbl" x="515.0" y="95" text-anchor="middle">read profile</text><line class="ln ret" x1="650" y1="126" x2="383" y2="126" marker-end="url(#ah2)"/><text class="lbl" x="515.0" y="121" text-anchor="middle">profile</text><rect class="note" x="260.3" y="139" width="239.4" height="20" rx="5"/><text class="s" x="380" y="153" text-anchor="middle">re-run forecast with the payment added</text><line class="ln" x1="380" y1="180" x2="917" y2="180" marker-end="url(#ah2)"/><text class="lbl" x="650.0" y="175" text-anchor="middle">log decision + reasons</text><line class="ln ret" x1="380" y1="208" x2="113" y2="208" marker-end="url(#ah2)"/><text class="lbl" x="245.0" y="203" text-anchor="middle">leaves EMI ₹810 short → offer 'send ₹6,500 now'</text></svg><figcaption>Runs before the payment goes through, so it must answer in under 300 ms. It never calls Gemini.</figcaption></figure>
+
+  <h3 class="sub3">3. APIs and events</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Call</th><th>Input</th><th>Output</th><th>Notes</th></tr>
+    <tr><td><code>GET /v1/payday/card</code></td><td>user (from session)</td><td>card: state, title, text, payments, options, safe-to-spend, version</td><td>Reads the card store only. Instant.</td></tr>
+    <tr><td><code>POST /v1/payday/check-payment</code></td><td>amount, payee</td><td>ok, or warning + "send ₹X now" option</td><td>Engine only, under 300 ms, no AI</td></tr>
+    <tr><td><code>POST /v1/payday/ask</code></td><td>question text</td><td>answer text</td><td>Engine works out any "what if", AI words it, code checks it. Max 10 a month</td></tr>
+    <tr><td><code>POST /v1/payday/reply</code></td><td>free text ("he'll pay Sunday")</td><td>understood date + new card</td><td>AI reads it, code decides, engine re-runs. Max 5 a month</td></tr>
+    <tr><td><code>POST /v1/payday/action</code></td><td>action id (borrow from Pot, skip SIP, add IOU…)</td><td>confirmation + new card</td><td>Every money move needs this explicit tap. Logged as adoption</td></tr>
+    <tr><td>Events consumed</td><td colspan="2"><code>salary.credited</code> · <code>txn.created</code> · <code>mandate.updated</code> · <code>predebit.notice</code> · <code>pot.changed</code></td><td>Deduplicated by event id</td></tr>
+  </table></div>
+
+  <h3 class="sub3">4. Data model (main records)</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Record</th><th>Key fields</th><th>Written by</th></tr>
+    <tr><td>Transaction label</td><td>txn id, label (salary, refund, rent, unknown…), confidence, source (rule / shop list / AI)</td><td>Overnight labelling</td></tr>
+    <tr><td>Commitment</td><td>user, payee, amount, day of month, type (EMI, SIP, bill, house help, IOU), source (mandate / detected / AI / user), confirmed?</td><td>Overnight jobs, the user</td></tr>
+    <tr><td>Spending profile</td><td>user, daily average, spread, salary-cycle week factors (×4), weekend and weekday factors, updated at</td><td>Overnight job</td></tr>
+    <tr><td>Card</td><td>user, version, state, title, text, language, payments, options, safe-to-spend, AI model or "reviewed text", created at</td><td>AI writer</td></tr>
+    <tr><td>Decision</td><td>user, time, inputs hash, state, reasons (the trace), pushes sent this cycle, loan shown?</td><td>Engine</td></tr>
+    <tr><td>Interaction</td><td>user, card version, action (tap, ask, reply, open), fixed the risk?</td><td>API (adoption metric)</td></tr>
+  </table></div>
+
+  <h3 class="sub3">5. Engine internals (in order)</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Stage</th><th>Takes</th><th>Gives</th><th>Key rule (from the config file)</th></tr>
+    <tr><td>Payday</td><td>last 3 salaries</td><td>payday window, or "unpredictable"</td><td>date within ±2 days and amount within 15%; else worst-case mode</td></tr>
+    <tr><td>Commitments due</td><td>mandates, detected repeats, bills, AI-found must-pays, IOUs</td><td>list of payments before payday</td><td>repeat = 2+ months, ±2–5 days, amount within 5–40%</td></tr>
+    <tr><td>Spending</td><td>12 weeks of everyday payments</td><td>forecast per day, usual and heavy</td><td>under ₹3,000, not a commitment; per-person cycle and weekend factors</td></tr>
+    <tr><td>Projection</td><td>balance, payments, spending</td><td>money left on each due date</td><td>usual spending and heavy spending + ₹500</td></tr>
+    <tr><td>Blind spots</td><td>refunds, flatmate shares, cancelled mandates, variable bills, salary timing, data age, payments to friends</td><td>"depends on…" reasons</td><td>if anything could flip the answer, don't call it</td></tr>
+    <tr><td>Decision</td><td>all of the above</td><td>covered / heads up / tight / depends on / worst case / salary day / after a bounce / quiet</td><td>never "covered" on a guess</td></tr>
+    <tr><td>Options + loan check</td><td>Pot, AutoGrow, SIPs, the gap</td><td>ranked options</td><td>cheapest first; loan only behind "More", 5 conditions, never more than the gap</td></tr>
+    <tr><td>Notification</td><td>state, days to payment, pushes sent</td><td>send or not</td><td>heads up only; after a big spend or ≤5 days; max 2 a month; no loan words</td></tr>
+  </table></div>
+
+  <h3 class="sub3">6. Limits and failure handling</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>What can go wrong</th><th>What happens</th></tr>
+    <tr><td>Gemini slow or down</td><td>8-second timeout, 1 retry, then the backup model, then the reviewed text. The card is never blank.</td></tr>
+    <tr><td>Daily AI quota reached</td><td>Switch to the backup model at once. Card text stays as last saved.</td></tr>
+    <tr><td>AI writes a wrong number or loan talk</td><td>Code check blocks it and the reviewed text is shown. Logged for the 5% spot-check.</td></tr>
+    <tr><td>Same event arrives twice</td><td>Ignored: events are deduplicated by id, and card versions only go up.</td></tr>
+    <tr><td>Costs spike</td><td>Per-user caps (cards 15, questions 10, replies 5 a month). Config switches turn off AI wording or Q&amp;A without a release.</td></tr>
+    <tr><td>Compliance change</td><td>Config switches: no notifications, no loans, a different warning window. Live within minutes.</td></tr>
+    <tr><td>Speed targets</td><td>Card open: read from the store, under 100 ms. Pay check: under 300 ms. Card rewrite after an event: a few seconds, in the background.</td></tr>
+  </table></div>
+
+  <div class="rule"><b>The safety rule:</b> AI never decides an amount, a date or whether a loan is shown. If an AI sentence has a number the engine didn't produce, says "don't worry", or mentions a loan, the user sees the reviewed text instead.</div>
+  </div>
+  <div id="tab-fields" role="tabpanel" aria-labelledby="b-fields" hidden>
+  <p class="lead" style="margin-top:18px">What goes in and what comes out of each part. The engine is plain code that makes every decision. Each AI task takes a fixed input and returns a fixed output, and code checks or decides on everything it returns.</p>
+  <p class="proto">Files: <code>engine/engine.js</code> · <code>ai/core.js</code> · <code>api/ai.js</code> · <code>labeller/label.py</code> · <code>config/policy.json</code></p>
+
+  <h2><span class="tag2 code">Code</span>Engine: <code>evaluate(input)</code></h2>
+  <h3 class="sub3">Input</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Field</th><th>What it is</th></tr>
+    <tr><td><code>persona</code></td><td>The user: <span class="fx">persona_id, account_type</span> (salary or regular), <span class="fx">pot, autogrow, super_pot, has_linked_account, jupiter_credit_days_ago, data_freshness_hours</span></td></tr>
+    <tr><td><code>transactions[]</code></td><td><span class="fx">txn_id, date, direction, amount, narration, category, mandate_id, status, balance_after, note</span>. The category comes from the AI labeller.</td></tr>
+    <tr><td><code>mandates[]</code></td><td><span class="fx">mandate_id, merchant, type</span> (EMI, SIP, insurance…), <span class="fx">amount_type</span> (fixed or variable_max), <span class="fx">amount, day_of_month, status</span> (active, paused, cancelled), <span class="fx">status_changed_on, visible_to_jupiter</span></td></tr>
+    <tr><td><code>policy</code></td><td>Every setting from <span class="fx">config/policy.json</span>: warn 5 days before, final reminder the day before, 2 pushes a cycle, ₹500 buffer, heavy spending at the 80th percentile, data stale after 48 hours, loan cooldowns, option order, bounce costs (₹295 + ₹500), big-spend trigger, payments-to-friends threshold</td></tr>
+    <tr><td><code>as_of</code></td><td>Today's date</td></tr>
+    <tr><td><code>detected_obligations[]</code></td><td>From the AI's hidden-payment finder: <span class="fx">display_name, kind, typical_amount, typical_day, user_confirmed, user_rejected</span></td></tr>
+    <tr><td><code>context</code></td><td>What the user did in the app (next table)</td></tr>
+  </table></div>
+  <h3 class="sub3"><code>context</code> fields</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Field</th><th>Set when</th></tr>
+    <tr><td><code>pushes_sent_this_cycle</code></td><td>Applies the push cap and the final reminder</td></tr>
+    <tr><td><code>in_app</code></td><td>The user is on screen, so no push</td></tr>
+    <tr><td><code>hypothetical_debit</code></td><td>Pay screen ("what if I send ₹8,000?") or a what-if question</td></tr>
+    <tr><td><code>assume</code></td><td>The user's answers: <span class="fx">count_reimbursement, count_refund, no_off_ledger</span></td></tr>
+    <tr><td><code>manual_obligations[]</code></td><td>"Yes, add what I owe": <span class="fx">name, amount, due</span></td></tr>
+    <tr><td><code>skipped_mandates[]</code></td><td>The user skipped this month's SIP</td></tr>
+  </table></div>
+  <h3 class="sub3">Output</h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Field</th><th>What it is</th></tr>
+    <tr><td><code>state</code></td><td><span class="fx">SAFE</span> covered · <span class="fx">AT_RISK</span> heads up · <span class="fx">UNSURE</span> depends on something · <span class="fx">HANDOFF</span> worst-case check · <span class="fx">SALARY_DAY_PLAN</span> · <span class="fx">POST_BOUNCE</span> · <span class="fx">SILENT</span></td></tr>
+    <tr><td><code>card.tone</code></td><td>ok, warn, unsure, neutral</td></tr>
+    <tr><td><code>card.title</code></td><td>"Your ₹3,200 bike EMI on 29 Nov may not go through"</td></tr>
+    <tr><td><code>card.body</code></td><td>The reviewed text: the gap, what covers it, what a bounce costs, the act-by time</td></tr>
+    <tr><td><code>card.facts[]</code></td><td>Payments before payday, balance, safe to spend, next salary</td></tr>
+    <tr><td><code>card.uncertain[]</code></td><td>What it can't see (when UNSURE)</td></tr>
+    <tr><td><code>card.options[]</code></td><td>Ranked by cost. <span class="fx">key</span> (pot, autogrow, pause_sip, send_less, settle_later, lender_handoff, mini_loan, answer_yes/no, add_iou…), <span class="fx">label, sub, amount, cost, credit, collapsed</span> (behind "More options"), <span class="fx">return_on_payday</span></td></tr>
+    <tr><td><code>card.footnote</code></td><td>"Even after these, about ₹3,100 is uncovered"</td></tr>
+    <tr><td><code>push</code> · <code>push_text</code></td><td>Whether to send a notification, and its text (never mentions credit)</td></tr>
+    <tr><td><code>credit_shown</code></td><td>Whether the credit gate let the Mini Loan appear</td></tr>
+    <tr><td><code>flags[]</code></td><td>Why it decided what it did: <span class="fx">IRREGULAR_SALARY, SHORT_HISTORY, SALARY_LATE, MANDATE_RECENTLY_CANCELLED, OFF_LEDGER_DUES, CREDIT_COOLDOWN, EXTERNAL_LOANS, AI_DETECTED_OBLIGATION, LARGE_SPEND_TRIGGER, FINAL_NUDGE, PUSH_CAP_REACHED</span>…</td></tr>
+    <tr><td><code>numbers</code></td><td><span class="fx">balance, payday_earliest, payday_latest, obligations[], safe_to_spend, spend_per_day, spend_next_days[], gap_typical, cover_amount, days_to_debit, caused_by, protect_amount</span></td></tr>
+    <tr><td><code>trace[]</code></td><td>Every step in plain words, for debugging and audit</td></tr>
+  </table></div>
+
+  <h2><span class="tag2 ai">AI</span>The five AI tasks</h2>
+  <p class="lead" style="margin-top:-4px">Gemini 3.1 Flash-Lite, falling back to 3.5 Flash-Lite. The AI never produces a state, an option, or a number the engine didn't produce.</p>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Task</th><th>AI gets</th><th>AI returns</th><th>Then code</th></tr>
+    <tr><td><b>Label transactions</b><br><code>labeller/label.py</code><br>batch</td><td>Rows <span class="fx">{id, narration, direction, amount, context}</span>. Shops on the shared known list skip the AI.</td><td><span class="fx">{id, label, confidence, is_obligation}</span>. Label from a fixed list: salary, refund, reimbursement, gift_in, informal_loan_in, loan_disbursal, transfer_self, rent, emi, card_bill, shared_expense, food, p2p_out, unknown…</td><td>Low confidence → "unknown", which still counts as spending. 98% right; 100% on the 66 rows that change a decision.</td></tr>
+    <tr><td><b>Find hidden payments</b><br><code>findObligations</code><br>weekly</td><td>Repeating payees that code found first (<span class="fx">recurringCandidates</span>: same payee in 2+ months, amounts within ±15%, dates within 5 days, no mandate): <span class="fx">{key, narration, months, typical_amount, typical_day, last_paid}</span></td><td><span class="fx">{key, is_obligation, kind, display_name, confidence}</span>. Kind: rent, household_staff, education_fee, chit_fund, family_support, loan_repayment, habit, other.</td><td>Counted as "detected, please confirm". Never unlocks credit. 34 found, 1 wrong, 0 missed.</td></tr>
+    <tr><td><b>Write the card</b><br><code>task: "explain"</code></td><td><span class="fx">lang</span> (en, hinglish, hi) + the engine's <span class="fx">state</span>, <span class="fx">card</span> (title, body, uncertain, facts, footnote, options: label, sub, cost, credit) and <span class="fx">numbers</span> (balance, gap, cover)</td><td>2–3 plain sentences</td><td>The guard blocks any number not in the input, "don't worry" or "you're fine", any loan or credit talk, and non-Latin digits. If it blocks, the reviewed text is shown. Missing ₹ signs are put back.</td></tr>
+    <tr><td><b>Answer a question</b><br><code>task: "ask"</code></td><td><span class="fx">question</span> (up to 300 characters) + the same card + <span class="fx">what_if</span> when the question has an amount: the <b>engine</b> re-runs first and gives <span class="fx">{amount, state_after, safe_to_spend_after, short_after}</span></td><td>1–3 sentences, in the user's language</td><td>The same guard. 10 questions a month.</td></tr>
+    <tr><td><b>Understand a reply</b><br><code>task: "reply"</code></td><td><span class="fx">reply</span> + question <span class="fx">{text, today, debit_date}</span></td><td><span class="fx">{intent, expected_date, confidence}</span>. Intent: already_received, will_arrive, will_not_arrive, unsure, off_topic.</td><td><span class="fx">decideReply</span>: confidence under 0.6 → ask again; a date on or after the debit → too late, don't count it; before it → count it. Returns <span class="fx">{assume, say}</span> to the engine. 19/20 right.</td></tr>
+  </table></div>
+
+  <h3 class="sub3">The server function <code>api/ai.js</code></h3>
+  <div class="tblw"><table class="lldt">
+    <tr><th>Request</th><th>Response</th><th>Limits</th></tr>
+    <tr><td><span class="fx">POST {task: explain | ask | reply, …}</span>, up to 8 KB, from allowed origins only</td><td><span class="fx">{text, rejected, model, usage}</span> for explain and ask; <span class="fx">{parsed, decision, model, usage}</span> for reply</td><td>The key stays on the server. Per-IP rate limit. Prompts fixed on the server. Only these 3 tasks. On any error the app shows the reviewed text.</td></tr>
+  </table></div>
+
+  <h2>One example: T02, end to end</h2>
+  <div class="split">
+    <div class="col code"><h3>Engine output (shortened)</h3>
+<pre class="expre">{ "state": "AT_RISK", "push": true, "credit_shown": false,
+  "card": {
+    "title": "Your ₹3,200 bike EMI on 29 Nov may not go through",
+    "body": "At your usual spending, you'll have about
+             ₹2,875 on 29 Nov. That's ₹325 short.
+             Adding ₹1,100 covers it…",
+    "options": [{ "key": "pot", "amount": 1100,
+      "label": "Bridge ₹1,100 from your Pot until payday",
+      "cost": "₹0", "return_on_payday": true }] },
+  "numbers": { "balance": 4100, "gap_typical": 325,
+               "cover_amount": 1100, "days_to_debit": 5 },
+  "flags": [] }</pre></div>
+    <div class="col ai"><h3>AI input → output → code check</h3>
+<pre class="expre">in:  { lang: "en", state, card, numbers }
+     ← exactly the engine output
+
+out: "Your ₹3,200 bike EMI on 29 Nov may not go
+      through. At your usual spending, you will
+      have about ₹2,875, leaving you ₹325 short…
+      bridging ₹1,100 from your Pot until payday
+      on 1 Dec."
+
+guard: every number is in the input ✓
+       no loan talk ✓   no "don't worry" ✓
+       → shown</pre></div>
+  </div>
+  <div class="rule"><b>The contract:</b> the engine's output is the only thing the AI sees. The AI words it in the user's language, and code checks every sentence before it's shown.</div>
+  </div>
+</div>
+<script>
+{
+  const tabs=[["how","b-how","tab-how"],["fields","b-fields","tab-fields"]];
+  const show=(k)=>{tabs.forEach(([n,b,t])=>{const on=n===k;document.getElementById(b).setAttribute("aria-selected",on);document.getElementById(t).hidden=!on;});};
+  tabs.forEach(([n,b])=>document.getElementById(b).addEventListener("click",()=>{show(n);try{history.replaceState(null,"",n==="how"?location.pathname+location.search:"#fields")}catch(e){}}));
+  const fromHash=()=>show(location.hash==="#fields"?"fields":"how");
+  window.addEventListener("hashchange",fromHash);fromHash();
+}
+</script>
+</body>
+</html>
