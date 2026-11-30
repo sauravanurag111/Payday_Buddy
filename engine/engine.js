@@ -189,10 +189,12 @@
       out.state = "SALARY_DAY_PLAN";
       out.numbers.protect_amount = protect;
       out.card = {
-        tone: "neutral", title: "Your salary is here. Set aside money for this month's payments?",
-        body: `${commits.length} payment${commits.length === 1 ? " is" : "s are"} due before your next salary. Put ${inr(protect)} in a Pot now, and we'll move it back a day before each one is due.`,
+        tone: "neutral", title: "Your salary is here. Reserve money for this month's payments?",
+        body: `${commits.length} payment${commits.length === 1 ? " is" : "s are"} due before your next salary: ${inr(protect)} including a little extra. Reserve it now and it won't count in your "safe to spend". We'll tell you if your spending starts to eat into it.`,
+        // Shown word for word under the card, never rewritten by AI: the mechanism must not get lost in a rewrite
+        note: "The money stays in your savings account. Nothing moves, so every EMI, SIP and bill still goes through.",
         facts: commits.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`),
-        options: [{ key: "protect_pot", label: `Put ${inr(protect)} in a Pot`, amount: protect, cost: "₹0" }, { key: "dismiss", label: "Not this month" }],
+        options: [{ key: "reserve", label: `Reserve ${inr(protect)} for this month's payments`, sub: "Stays in your account · nothing moves", amount: protect, cost: "₹0" }, { key: "dismiss", label: "Not this month" }],
       };
       return finish();
     }

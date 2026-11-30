@@ -13,7 +13,7 @@ def expect(c):
             "AT_RISK": "Warns, with free options first." + (" Sends one notification." if e["push"] else " No notification (in-app only)."),
             "UNSURE": "Holds back: says exactly what it can't see and asks or reminds. No notification, no loan.",
             "HANDOFF": "Holds back: doesn't count on the salary; shows a worst-case check only. No notification, no loan.",
-            "SALARY_DAY_PLAN": "Offers to set aside this month's payments in a Pot. No notification.",
+            "SALARY_DAY_PLAN": "Offers to reserve this month's payments; the money stays in the account. No notification.",
             "POST_BOUNCE": "Explains the bounce and how to limit damage. No loan, no notification.",
             "RUN_OUT": "Gives a calm heads-up that everyday spending runs out before payday. No notification, no loan."}[s]
     x = []

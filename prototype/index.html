@@ -192,7 +192,7 @@ const WHY = {
   T04: "Shruti just bought a ₹9,000 chair. Her SIPs are 8 days out, but the risk was created now, so this is the moment to tell her. (Interview P1)",
   T08: "Vikram ignored the first notification and nothing changed. One final reminder the day before. That's the limit.",
   P01: "Sourav is building his family home. Try paying the mason ₹8,000: the app checks his iPhone EMI first. (Interview P2)",
-  T07: "Ritika's salary just landed. AI turns this month's debits into a short plan with one tap to ring-fence them.",
+  T07: "Ritika's salary just landed. One tap reserves this month's payments. The money stays in her account, so every debit still goes through; it just stops counting as spendable.",
   T10: "Sneha is short and technically eligible for a 0% Mini Loan. Skipping a SIP comes first; the loan exists, but only behind 'More options'. (Interview P3)",
   T11: "Rohan is short in the same way as Sneha, but took a Jupiter Mini Loan 20 days ago. No loan is offered: only free options, and asking the lender for a new date.",
   T25: "Nikhil earns ₹1.25 lakh. His EMI and SIP are already paid, but ₹900 won't last 6 days at his usual spending. No bounce at stake, so a calm in-app heads-up: a daily limit first, his Pot next, no loan, no alert.",
@@ -209,7 +209,7 @@ const TOUR = [
 ];
 
 let ep = "home", caseId = "T01", screen = "home", lockOpen = false, appLang = "en", mode = "demo", tourI = -1;
-let skipped = [], assume = {}, extra = [], potOv = null, pushesOv = null, ious = [], planned = null, showMore = false, chat = [], quota = 10, events = [];
+let reserved = 0, skipped = [], assume = {}, extra = [], potOv = null, pushesOv = null, ious = [], planned = null, showMore = false, chat = [], quota = 10, events = [];
 const aiMem = {};
 
 function policy() {
@@ -238,7 +238,7 @@ const capped = () => $("fTier").value === "cap050";
 function go(epId, cId, keepTour) {
   ep = epId; caseId = cId; const e = EPS.find((x) => x.id === epId);
   screen = e.screen === "lock" ? "home" : e.screen; lockOpen = e.screen === "lock";
-  skipped = []; assume = {}; extra = []; potOv = null; pushesOv = null; ious = []; planned = null; showMore = false; chat = [];
+  reserved = 0; skipped = []; assume = {}; extra = []; potOv = null; pushesOv = null; ious = []; planned = null; showMore = false; chat = [];
   if (!keepTour) tourI = -1;
   render();
 }
@@ -346,7 +346,7 @@ function render() {
 }
 function balanceHTML(r) {
   const n = r.numbers;
-  return `<div class="bal"><small>Savings account</small><div class="amt">${inr(n.balance_before ?? n.balance)}</div><small>${n.payday_earliest ? "Next salary expected " + fmtD(n.payday_earliest) : ""}</small>
+  return `<div class="bal"><small>Savings account</small><div class="amt">${inr(n.balance_before ?? n.balance)}</div>${reserved ? `<small>${inr(reserved)} reserved for this month's payments · ${inr(Math.max(0, (n.balance_before ?? n.balance) - reserved))} free to use</small><br>` : ""}<small>${n.payday_earliest ? "Next salary expected " + fmtD(n.payday_earliest) : ""}</small>
     ${n.safe_to_spend != null ? `<div class="sts"><span>${n.balance_before != null ? "If you send " + inr(n.balance_before - n.balance) + ", safe to spend" : "Safe to spend till payday"}</span><b>${inr(n.safe_to_spend)}</b></div>` : ""}</div>`;
 }
 const shortN = (n) => String(n).replace(/^(NACH|UPI_AUTOPAY|UPI)\//, "").split("/")[0];
@@ -360,6 +360,7 @@ function cardHTML(r) {
   const nMore = (k.options || []).filter((o) => o.collapsed).length;
   return `<div class="card ${k.tone}" id="card"><div class="tag">${TAG[k.tone] || "Payday Buddy"}</div><h3>${esc(k.title)}</h3>
     <p class="body" id="cbody">${esc(k.body)}</p>
+    ${k.note ? `<p class="body" style="font-size:12.5px;background:#f4f2ee;border-radius:8px;padding:6px 8px;margin-top:6px">${esc(k.note)}</p>` : ""}
     ${k.uncertain && capped() ? `<ul style="font-size:13px;margin:4px 0 8px;padding-left:18px">${k.uncertain.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
     ${ob.length && r.state !== "SALARY_DAY_PLAN" ? `<div class="rows">${ob.map((o) => `<div><span>${fmtD(o.due)} · ${esc(shortN(o.name))}</span><b>${inr(o.amount)}</b></div>`).join("")}</div>` : ""}
     ${opts}${nMore && !showMore ? `<button class="more" id="moreBtn">More options (${nMore}) ▾</button>` : ""}
@@ -471,8 +472,9 @@ function onOpt(o, r) {
     events.push("ACTION: put Pot money on standby for a late salary · adoption ✓ · fixes the risk"); toast("Done. Nothing moves now. If your salary is late, we'll ask before using it.");
   } else if (o.key === "remind_salary_late") {
     events.push("ACTION: set a salary-late alert · adoption ✓ · fixes the risk"); toast("Done. We'll alert you if your salary hasn't landed by then.");
-  } else if (o.key === "protect_pot") {
-    events.push(`ACTION: ring-fenced ${inr(o.amount)} in a Pot on salary day · adoption ✓ · fixes the risk`); toast(`${inr(o.amount)} set aside. We'll move it back the day before each debit.`);
+  } else if (o.key === "reserve") {
+    reserved = o.amount;
+    events.push(`ACTION: reserved ${inr(o.amount)} for this month's payments (nothing moved) · adoption ✓ · fixes the risk`); toast(`${inr(o.amount)} reserved. It stays in your account, so every payment still goes through.`); render();
   } else {
     sheet(`<h4>${esc(o.label)}</h4><p>${esc(o.sub || "Opens the relevant Jupiter screen.")}</p><button class="btn sec" id="no">Close</button>`); $("no").onclick = closeSheet;
     if (o.key === "lender_handoff") events.push("ACTION: chose to contact the lender · adoption ✓ · fixes the risk");

@@ -1,5 +1,10 @@
 # Changelog
 
+## 30 Nov 2026: salary-day plan reserves money instead of moving it
+- **Before:** "Put ₹27,300 in a Pot". But EMIs and SIPs are debited from the savings account, so money in a Pot had to be moved back before each debit (or they'd bounce), and the AI rewrite dropped that sentence.
+- **Now:** "Reserve ₹27,300 for this month's payments". Nothing moves; the money stays in the account, so every debit still goes through. It stops counting as safe to spend.
+- **New `card.note`:** a line shown word for word under the card and never rewritten by AI, so a key fact can't be lost in a rewrite.
+
 ## 30 Nov 2026: "money may run out before payday"
 - **New check:** when every payment is covered (or nothing is due), the app still checks whether everyday spending lasts until payday. If not, a calm in-app card: "your ₹900 lasts until about 27 Nov". First option: a daily limit, then the Pot. No loan and no alert, because no bounce is at stake. Gaps under ₹200 are ignored.
 - **T25 replaced:** "SIP paused 2 days ago" used the same rule as T15 (mandate cancelled yesterday). The new T25 is "All payments done; money runs out before payday". Now 12 hold-back cases. First run stays 18/25 (the old T25 passed).

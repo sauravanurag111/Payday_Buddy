@@ -50,7 +50,7 @@ AI handles messy, human things. Code handles the maths.
 - **Writing the card in your app's language, and answering questions about it.** Up to 10 questions a month.
   - "Can I spend ₹2,000?" is worked out by code; the AI only explains the answer.
   - Typed replies work in any language. "He'll pay on Sunday" becomes 29 Nov, which is the EMI day, so too late.
-- **Making a salary-day plan.** "Put ₹27,300 aside for this month's payments."
+- **Making a salary-day plan.** "Reserve ₹27,300 for this month's payments." The money stays in the account (nothing moves, so debits still go through); it just stops counting as safe to spend.
 
 Every AI sentence is checked by code before you see it. If it has a number the engine didn't produce, says "don't worry", or mentions a loan, you see the reviewed text instead. Model: Gemini 3.1 Flash-Lite.
 
