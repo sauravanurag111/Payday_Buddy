@@ -568,11 +568,8 @@
  ],
  "cards": {
   "total": 54,
-  "passed": 52,
-  "blocked": [
-   "mentions credit (explanations never do)",
-   "mentions credit (explanations never do)"
-  ]
+  "passed": 54,
+  "blocked": []
  },
  "answers": {
   "total": 54,

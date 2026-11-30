@@ -1,5 +1,9 @@
 # Changelog
 
+## 30 Nov 2026: AI card text no longer repeats the title
+- The title is shown in bold above the text, so the AI is now told to start with the reason. A code safety net drops an opening sentence that matches the title.
+- All saved card text was regenerated (55 calls): 54 of 54 pass the code check.
+
 ## 30 Nov 2026: hidden-payment amounts refreshed
 - The saved list of payments found without a mandate (rent, family support, house help) had amounts from an older version of the made-up data. Amounts and dates are worked out by code, so they were refreshed from the current data with no AI calls; the AI's must-pay judgement is unchanged. Only one card changes: Ritika's salary-day plan is now ₹27,000 (family support ₹18,000, matching her past payments), not ₹27,300.
 - The salary-day card now says "including about ₹500 extra just in case", so the AI can mention the ₹500 without being blocked.
