@@ -56,7 +56,7 @@ async function callOne({ system, user, schema, apiKey, model = MODEL, temperatur
 const LANG = { en: "simple English", hinglish: "Hinglish (Hindi written in Roman script, the way people text in India)", hi: "Hindi in Devanagari script" };
 const EXPLAIN_SYSTEM = (lang) => `You explain a money alert inside an Indian banking app to a salaried user, in ${LANG[lang] || LANG.en}.
 You receive the app's computed card as JSON. Rewrite it as 2–3 short, warm, plain sentences.
-Open with the card's conclusion (its title), then the reason, then what they can do. Don't open with what the app can't do.
+The card's title is already shown in bold above your text, so never repeat or reword it: start straight with the reason, then what they can do. Don't open with what the app can't do.
 Hard rules:
 - Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number. Write every amount with ₹, exactly as the JSON writes it.
 - Only if the card itself mentions the ₹500 kept aside, call it a small extra "just in case". Never bring up ₹500 otherwise.
@@ -71,6 +71,17 @@ function addRupee(text, payload) {
   const w = payload.what_if || {}, n = payload.numbers || {}; // engine amounts that arrive as plain numbers
   [w.amount, w.safe_to_spend_after, w.short_after, n.balance, n.gap, n.cover].forEach((v) => { if (Number.isFinite(+v) && v !== null && v !== "") amounts.add(String(Math.round(+v))); });
   return String(text).replace(/(^|[^₹\d,.])(\d{1,3}(?:,\d{2,3})+|\d{3,})(?![\d,])/g, (m, pre, n) => amounts.has(n.replace(/,/g, "")) ? pre + "₹" + n : m);
+}
+// Safety net: if the text still opens with the card's title, drop that first sentence (the title is shown above it)
+function dropTitle(text, title) {
+  const norm = (x) => String(x || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const t = String(text), want = norm(title), re = /[^.?!।]*[.?!।]\s*/g;
+  let m, end = 0;
+  for (let i = 0; i < 3 && want && (m = re.exec(t)); i++) { // the title may be one or two sentences
+    end = m.index + m[0].length;
+    if (norm(t.slice(0, end)) === want) return t.length > end + 20 ? t.slice(end).trim() : t;
+  }
+  return t;
 }
 function numbersIn(s) {
   return (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => Number(x.replace(/,/g, ""))).filter((n) => !Number.isNaN(n));
@@ -103,7 +114,7 @@ function explainPayload(result) {
 async function explain(result, lang, apiKey) {
   const payload = explainPayload(result);
   const res = await callGemini({ system: EXPLAIN_SYSTEM(lang), user: JSON.stringify(payload), apiKey, temperature: 0.2 });
-  const { usage, fallback } = res, text = addRupee(res.text.trim(), payload);
+  const { usage, fallback } = res, text = dropTitle(addRupee(res.text.trim(), payload), payload.card && payload.card.title);
   const guard = guardExplanation(text, payload);
   return { text, guard, shown: guard.ok ? text : null, usage, model: fallback ? FALLBACK_MODEL : MODEL };
 }
