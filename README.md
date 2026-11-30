@@ -35,6 +35,7 @@ Full design, with the architecture diagrams and every input and output field: [s
 
 ## Results
 - **25 test cases:** 18/25 passed the first time they ran (3 repeated cases were later replaced with new situations). The 7 failures were fixed, and all 25 pass now. 12 of them check that the app holds back when it isn't sure. [Details](evals/results.md) · [Spreadsheet](evals/test-results.xlsx)
+- **AI checked in every scenario:** each of the 25 cases also runs with the payments the AI found, and its AI text is checked: decision still right (25/25), card text passes the safety check in English and Hindi (25/25), AI text agrees with the decision (25/25), "Can I spend ₹X?" answers agree with the engine (12/12). The first run of these checks was 20/25; see the changelog.
 - **AI parts:** [evals/ai_results.md](evals/ai_results.md). Transaction labelling is 98% right, and 100% on the ones that change a decision ([labeller/results](labeller/results/)).
 - **Cost:** about ₹1.04 per user per month, ₹1.61 at most, against a limit of ₹2. [docs/costs.md](docs/costs.md)
 

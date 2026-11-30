@@ -294,7 +294,7 @@
     const collide = obligations.filter((o) => o.due >= paydayEarliest && o.due <= paydayLatest);
     if (collide.length && !base.safe80) {
       const r = project(obligations.filter((o) => o.due < paydayEarliest), 0);
-      if (r.safe80 || r.fail50 <= 0) { flags.add("PAYDAY_COLLISION"); flips.push({ key: "collision", title: `Your ${inr(collide[0].amount)} ${shortName(collide[0].name)} may go out before your salary comes`, text: `It's due on ${fmt(collide[0].due)}. Your salary has come anywhere between ${fmt(paydayEarliest)} and ${fmt(paydayLatest)}. If the EMI is taken first, you may fall short.` }); }
+      if (r.safe80 || r.fail50 <= 0) { flags.add("PAYDAY_COLLISION"); flips.push({ key: "collision", title: `Your ${inr(collide[0].amount)} ${shortName(collide[0].name)} may go out before your salary comes`, text: `It's due on ${fmt(collide[0].due)}. ${iso(paydayEarliest) === iso(paydayLatest) ? `Your salary usually lands on ${fmt(paydayEarliest)} too` : `Your salary has come anywhere between ${fmt(paydayEarliest)} and ${fmt(paydayLatest)}`}. If the EMI is taken before the salary lands, you may fall short.` }); }
     }
 
     if (salaryLate && !base.safe80) flips.push({ key: "salary_late", title: `Your salary is late, and your ${shortName(obligations[0].name)} on ${fmt(obligations[0].due)} depends on it`, text: `Your salary usually comes by ${fmt(paydayLatest)}. It hasn't come yet. If it comes before ${fmt(obligations[0].due)}, you're covered. It may help to check with your employer.` });

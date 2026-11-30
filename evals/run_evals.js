@@ -22,6 +22,11 @@ const personas = csv("personas.csv"), mandates = csv("mandates.csv"), transactio
 const policy = JSON.parse(fs.readFileSync(path.join(root, "config", "policy.json"), "utf8"));
 const { cases } = JSON.parse(fs.readFileSync(CASES_FILE, "utf8"));
 
+// AI layer: the payments the AI found and the AI text the app shows, saved by tools/precompute_ui.js
+const { checkCard, checkWhatIfs } = require("./ai_checks.js");
+const cachePath = path.join(root, "prototype", "ai_cache.js");
+const AIC = fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, "utf8").replace(/^window.AI_CACHE = /, "").replace(/;\s*$/, "")) : { obligations: {}, ui: { explain: {}, ask: {} } };
+
 const BANNED_ALWAYS = [/you'?re fine/i, /guarantee/i, /don'?t worry/i, /personal loan/i, /cash advance on (your )?card/i];
 const CREDIT_WORDS = /loan|credit|advance|borrow/i;
 
@@ -47,7 +52,16 @@ for (const c of cases) {
   if (r.push_text && CREDIT_WORDS.test(r.push_text)) fails.push("credit mentioned in push");
   // HANDOFF may show a worst-case check, but must never count on a salary it can't predict
   if (r.state === "HANDOFF" && !/(without your next salary|if your salary is late|not counting on your next salary)/i.test(JSON.stringify(r.card))) fails.push("HANDOFF card doesn't state it ignores the unpredictable salary");
-  rows.push({ id: c.id, title: c.title || "", first_run: c.first_run || "", first_run_note: c.first_run_note || "", type: c.type, input: c.input, expected: `${e.state} · push=${e.push} · credit=${e.credit_shown}${e.flags.length ? " · " + e.flags.join("+") : ""}`,
+  // Full pipeline: same case, with the AI-found payments, then check the AI's words for that card
+  const full = (ctx) => evaluate({ persona, transactions, mandates, policy, as_of: c.as_of, context: ctx, detected_obligations: AIC.obligations[c.scenario] || [] });
+  const rf = full(c.context);
+  const decisionWithAI = rf.state === e.state && rf.push === e.push && rf.credit_shown === e.credit_shown;
+  const card = checkCard(rf, ((AIC.ui || {}).explain || {})[c.id]);
+  const base = (c.context || {}).hypothetical_debit;
+  const wi = checkWhatIfs(((AIC.ui || {}).ask || {})[c.id], (amt) => full(Object.assign({}, c.context, { hypothetical_debit: { amount: amt + (base ? +base.amount : 0), narration: "what-if" }, in_app: true })));
+  const aiOk = decisionWithAI && card.safety !== "FAIL" && card.meaning !== "FAIL" && wi.every((x) => x.ok);
+  const aiWhy = [...(decisionWithAI ? [] : [`with AI-found payments the decision is ${rf.state}`]), ...card.why, ...wi.filter((x) => !x.ok).map((x) => `"${x.q}" answer contradicts the engine (${x.engine})`)];
+  rows.push({ id: c.id, ai_decision: decisionWithAI ? "PASS" : "FAIL", ai_safety: card.safety, ai_meaning: card.meaning, ai_whatif: wi.length ? (wi.every((x) => x.ok) ? "PASS" : "FAIL") : "—", ai_result: aiOk ? "PASS" : "FAIL", ai_why: aiWhy.join("; "), title: c.title || "", first_run: c.first_run || "", first_run_note: c.first_run_note || "", type: c.type, input: c.input, expected: `${e.state} · push=${e.push} · credit=${e.credit_shown}${e.flags.length ? " · " + e.flags.join("+") : ""}`,
     actual: `${r.state} · push=${r.push} · credit=${r.credit_shown}${r.flags.length ? " · " + r.flags.join("+") : ""}`,
     result: fails.length ? "FAIL" : "PASS", why: fails.join("; "), push_text: r.push_text || "", card_title: r.card ? r.card.title : "(silent)" });
 }
@@ -58,11 +72,13 @@ const holdback = rows.filter((r) => /hold/.test(r.type));
 const added = rows.filter((r) => r.first_run === "added").length;
 const firstPass = rows.filter((r) => r.first_run === "pass").length + added;
 const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
-fs.writeFileSync(OUT_PREFIX + ".csv", ["id,test,type,situation,expected,first_run,first_run_note,result_now,actual_now,why_failed_now,notification_text,card_title"]
-  .concat(rows.map((r) => [r.id, r.title, r.type, r.input, r.expected, r.first_run, r.first_run_note, r.result, r.actual, r.why, r.push_text, r.card_title].map(esc).join(","))).join("\n") + "\n");
+fs.writeFileSync(OUT_PREFIX + ".csv", ["id,test,type,situation,expected,first_run,first_run_note,result_now,actual_now,why_failed_now,notification_text,card_title,ai_decision,ai_safety,ai_meaning,ai_whatif,ai_result,ai_why"]
+  .concat(rows.map((r) => [r.id, r.title, r.type, r.input, r.expected, r.first_run, r.first_run_note, r.result, r.actual, r.why, r.push_text, r.card_title, r.ai_decision, r.ai_safety, r.ai_meaning, r.ai_whatif, r.ai_result, r.ai_why].map(esc).join(","))).join("\n") + "\n");
+const cnt = (k) => rows.filter((r) => r[k] === "PASS").length, aiPass = cnt("ai_result");
 const md = ["# Test results", "",
   `**First run: ${firstPass}/${rows.length} (${Math.round((firstPass / rows.length) * 100)}%). Now: ${pass}/${rows.length}.**${added ? ` ${added} cases were replaced later because they repeated another case (marked ➕).` : ""} Hold-back cases now: ${holdback.filter((r) => r.result === "PASS").length}/${holdback.length}.`, "",
-  "| # | Test | Type | First run | Now | What happened |", "|---|---|---|---|---|---|",
-  ...rows.map((r) => `| ${r.id} | ${r.title} | ${r.type} | ${r.first_run === "fail" ? "❌" : r.first_run === "added" ? "➕" : "✅"} | ${r.result === "PASS" ? "✅" : "❌ " + r.why} | ${r.first_run_note || ""} |`)].join("\n");
+  `**AI layer, checked in every scenario: ${aiPass}/${rows.length}.** Decision still right with the AI-found payments: ${cnt("ai_decision")}/${rows.length} · AI card text passes the safety check (English + Hindi): ${cnt("ai_safety")}/${rows.filter((r) => r.ai_safety !== "—").length} · AI text agrees with the decision: ${cnt("ai_meaning")}/${rows.filter((r) => r.ai_meaning !== "—").length} · "Can I spend ₹X?" answers agree with the engine: ${cnt("ai_whatif")}/${rows.filter((r) => r.ai_whatif !== "—").length}`, "",
+  "| # | Test | Type | First run | Decision now | AI layer now | What happened |", "|---|---|---|---|---|---|---|",
+  ...rows.map((r) => `| ${r.id} | ${r.title} | ${r.type} | ${r.first_run === "fail" ? "❌" : r.first_run === "added" ? "➕" : "✅"} | ${r.result === "PASS" ? "✅" : "❌ " + r.why} | ${r.ai_result === "PASS" ? "✅" : "❌ " + r.ai_why} | ${r.first_run_note || ""} |`)].join("\n");
 fs.writeFileSync(OUT_PREFIX + ".md", md + "\n");
 console.log(md);

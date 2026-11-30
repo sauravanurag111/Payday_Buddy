@@ -1,5 +1,10 @@
 # Changelog
 
+## 30 Nov 2026: the 25 scenarios also check the AI
+- Each test case now also runs through the full pipeline (with the payments the AI found in the history) and checks the AI's words for that card: the decision is still right; the saved card text passes the safety check in English and Hindi; what the user sees (bold title + AI text) carries the right verdict, the AI text doesn't contradict it and only names options on the card; and "Can I spend ₹X?" answers agree with the engine's what-if. No AI calls: it checks the AI text the app shows. Code: `evals/ai_checks.js`.
+- **First run of the AI checks: 20/25.** Four were the checker being too strict (it missed "will not cover", and judged the AI text without the title shown above it). One was real: when salary always lands on the same day, the engine wrote "anywhere between 1 Dec and 1 Dec", and the AI repeated it. Fixed the wording and regenerated 2 cards (4 calls). **Now 25/25.**
+- The checks catch both bugs found by hand today: the salary-day text that suggested a Pot, and the "₹500 left" answer when the engine said ₹225 short.
+
 ## 30 Nov 2026: questions answer reliably
 - Live AI answers could take about 7 seconds, but the app gave up after 6 and said "I can't answer right now". It now waits up to 15 seconds (12 for card text).
 - "Can I spend ₹X?" now starts with the engine's verdict, written by code ("Spending ₹500 now would leave your ₹3,200 bike EMI on 29 Nov about ₹825 short"), so an AI answer can't drop it. The AI is also told never to contradict that verdict.
