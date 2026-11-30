@@ -55,7 +55,8 @@
   "option_order": {
     "value": [
       "pot",
-      "autogrow",
+      "jewels",
+      "liquid_fund",
       "own_account_topup",
       "pause_sip",
       "super_pot",
@@ -77,9 +78,14 @@
     "value": true,
     "depends_on": "H1"
   },
-  "event_trigger_min_amount": {
-    "value": 3000,
-    "depends_on": "P1, P2 interviews"
+  "event_trigger_floor_inr": {
+    "value": 1000,
+    "depends_on": "P1, P2 interviews",
+    "note": "A payment counts as big only above this AND above the two rules below"
+  },
+  "event_trigger_daily_multiple": {
+    "value": 3,
+    "depends_on": "Personal threshold: 3x this person's usual daily spend"
   },
   "event_trigger_balance_share": {
     "value": 0.2,
@@ -88,5 +94,13 @@
   "off_ledger_min_p2p": {
     "value": 6,
     "depends_on": "P5 interview"
+  },
+  "one_off_floor_inr": {
+    "value": 3000,
+    "depends_on": "Spending model: lumpy one-offs are kept out of the daily average"
+  },
+  "one_off_daily_multiple": {
+    "value": 5,
+    "depends_on": "Personal cut-off: 5x this person's usual (median) spending day"
   }
 }

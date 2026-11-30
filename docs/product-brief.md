@@ -37,7 +37,8 @@ Everywhere else there's only a shortcut that opens the home card: a one-line war
    If your salary date jumps around, it doesn't guess. It checks the worst case: "Covered, even without your next salary".
 5. **Gives free options first, cheapest first.** Every money move needs your tap.
    - Borrow from your own Pot until payday. It moves back on salary day.
-   - Take money out of AutoGrow.
+   - Redeem Jewels as Instant Cash (small amounts).
+   - Redeem a liquid fund, only when there are 3+ days, since it usually lands the next working day.
    - Skip one SIP instalment.
    - Send less now.
    - Ask the lender for a new date.

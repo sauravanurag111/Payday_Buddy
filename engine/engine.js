@@ -21,7 +21,6 @@
   // payments (₹120 to "ramesh.k@ybl") still count, so a labelling miss makes the forecast more careful, never rosier.
   const NOT_DAY_TO_DAY = new Set(["emi", "sip", "insurance", "card_bill", "rent", "family_transfer", "household_staff", "education_fee",
     "chit_fund", "loan_repayment", "shared_expense", "transfer_self", "invest_out", "bank_charge"]);
-  const ONE_OFF_MIN = 3000; // single spends at or above this are lumpy one-offs, kept out of the daily spend rate
   const Z = { 0.5: 0, 0.8: 0.8416, 0.9: 1.2816, 0.95: 1.6449 };
 
   const toD = (s) => new Date(s + "T00:00:00Z");
@@ -219,10 +218,10 @@
     }
 
     // ---------- 4. Discretionary spend rate (last 60 days, one-offs excluded) ----------
-    const { mu, sigma, oneOffs, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc } = spendModel(paydayEarliest);
+    const { mu, sigma, oneOffs, oneOffMin, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc } = spendModel(paydayEarliest);
     out.numbers.spend_per_day = Math.round(mu);
     out.numbers.spend_next_days = [1, 2, 3, 4, 5].map((i) => Math.round(dayFc(addDays(asOf, i))));
-    trace.push(`Everyday spend ~${inr(mu)}/day on average (sd ${inr(sigma)}). This person's pattern: last week before payday ×${cyc[1].toFixed(2)}, first weeks ×${cyc[4].toFixed(2)}, weekends ×${wkd.toFixed(2)} vs weekdays ×${wkdy.toFixed(2)}. Next 5 days forecast: ${out.numbers.spend_next_days.map(inr).join(", ")}. ${oneOffs} one-off(s) ≥ ${inr(ONE_OFF_MIN)} and ${burstDays} burst day(s) left out.`);
+    trace.push(`Everyday spend ~${inr(mu)}/day on average (sd ${inr(sigma)}). This person's pattern: last week before payday ×${cyc[1].toFixed(2)}, first weeks ×${cyc[4].toFixed(2)}, weekends ×${wkd.toFixed(2)} vs weekdays ×${wkdy.toFixed(2)}. Next 5 days forecast: ${out.numbers.spend_next_days.map(inr).join(", ")}. ${oneOffs} one-off(s) ≥ ${inr(oneOffMin)} (this person's cut-off) and ${burstDays} burst day(s) left out.`);
 
     // ---------- 5. Projection ----------
     const buffer = P(policy, "safety_buffer_inr");
@@ -365,7 +364,9 @@
       opts.footnote = null;
     }
     // P1/P2: was the risk created just now, by one big payment? Then the moment is now, not T-5.
-    const minAmt = P(policy, "event_trigger_min_amount"), share = P(policy, "event_trigger_balance_share");
+    // "Big" is personal: at least the floor, at least N times this person's usual day, and at least a share of the balance
+    const minAmt = Math.max(P(policy, "event_trigger_floor_inr"), P(policy, "event_trigger_daily_multiple") * mu), share = P(policy, "event_trigger_balance_share");
+    out.numbers.big_spend_threshold = Math.round(minAmt);
     const cause = settled.filter((t) => iso(t.d) === iso(asOf) && t.direction === "debit" && !t.mandate_id && t.amount >= Math.max(minAmt, share * (balance + t.amount)))
       .sort((a, b) => b.amount - a.amount)[0];
     let causedNow = false;
@@ -429,11 +430,21 @@
       if (t === "subscription" || t === "utility") return `If it fails, the service may pause until you pay.`;
       return `If it bounces, you'll pay about ${inr(bank + lender)} in fees, and it can hurt your credit score.`;
     }
+    // What counts as a lumpy one-off is personal: at least the floor (₹3,000), and at least N times this person's usual
+    // day (median of their everyday spending days over 12 weeks). A ₹4,000 payment is a one-off for someone who spends
+    // ₹300 a day, but an ordinary day for someone who spends ₹1,500.
+    function oneOffCutoff() {
+      const from = addDays(asOf, -84), byDay = {};
+      settled.filter((t) => t.direction === "debit" && !t.mandate_id && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration) && t.d >= from && t.d < asOf)
+        .forEach((t) => { byDay[t.date] = (byDay[t.date] || 0) + t.amount; });
+      const v = Object.values(byDay).sort((x, y) => x - y), median = v.length ? v[Math.floor(v.length / 2)] : 0;
+      return Math.max(P(policy, "one_off_floor_inr"), P(policy, "one_off_daily_multiple") * median);
+    }
     // Small monthly bills paid without a mandate (electricity, broadband, recharge): same biller, about once a month,
     // similar date. They're placed on their due date as payments and kept out of the daily average.
     function findBills() {
-      const g = {};
-      settled.filter((t) => t.direction === "debit" && !t.mandate_id && t.amount < ONE_OFF_MIN && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration))
+      const g = {}, cut = oneOffCutoff();
+      settled.filter((t) => t.direction === "debit" && !t.mandate_id && t.amount < cut && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration))
         .forEach((t) => { const k = t.narration.split("/").slice(0, 2).join("/"); (g[k] = g[k] || []).push(t); });
       const bills = [];
       for (const [key, list] of Object.entries(g)) {
@@ -451,12 +462,13 @@
     // the adjustments shrink back towards the plain average.
     function spendModel(nextPay) {
       const winStart = addDays(asOf, -84);
+      const oneOffMin = oneOffCutoff();
       const skip = new Set(findBills().map((b) => b.key).concat((input.detected_obligations || []).filter((o) => !o.persona_id || o.persona_id === persona.persona_id).map((o) => o.key || "")));
       const daily = {};
       for (let d = winStart; d < asOf; d = addDays(d, 1)) daily[iso(d)] = 0;
       let oneOffs = 0;
       settled.filter((t) => t.direction === "debit" && !t.mandate_id && !NOT_DAY_TO_DAY.has(t.category) && !/^(NACH|UPI_AUTOPAY)\//.test(t.narration) && t.d >= winStart && t.d < asOf).forEach((t) => {
-        if (t.amount >= ONE_OFF_MIN) { oneOffs++; return; }
+        if (t.amount >= oneOffMin) { oneOffs++; return; }
         if (skip.has(t.narration.split("/").slice(0, 2).join("/"))) return;
         if (daily[t.date] !== undefined) daily[t.date] += t.amount;
       });
@@ -478,7 +490,7 @@
       const dayFc = (d) => mu * (weekOf(d) && nextPay ? cyc[weekOf(d)] : 1) * (isWkd(d) ? wkd : wkdy);
       const z = Z[P(policy, "spend_percentile_for_risk")] ?? 0.8416;
       const spend = (n, hi) => { if (n <= 0) return 0; let t = 0; for (let i = 1; i <= n; i++) t += dayFc(addDays(asOf, i)); return t + (hi ? z * Math.sqrt(n) * sigma : 0); };
-      return { mu, sigma, oneOffs, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc };
+      return { mu, sigma, oneOffs, oneOffMin, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc };
     }
     // Fallback when salary can't be predicted: check the WORST case (no salary lands) instead of refusing to help.
     function worstCase(why) {
@@ -530,7 +542,9 @@
       for (const key of order) {
         if (remaining <= 0) break;
         if (key === "pot" && +persona.pot > 0) { const a = Math.min(remaining, +persona.pot); list.push({ key, label: `Bridge ${inr(a)} from your Pot until payday`, sub: `${inr(+persona.pot)} in your Pot · we'll move it back on salary day (${fmt(paydayEarliest)})`, amount: a, cost: "₹0", return_on_payday: true }); remaining -= a; nonCredit++; }
-        if (key === "autogrow" && +persona.autogrow > 0) { const a = Math.min(remaining, +persona.autogrow); list.push({ key, label: `Withdraw ${inr(a)} from AutoGrow`, sub: `${inr(+persona.autogrow)} invested · instant`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
+        if (key === "jewels" && +persona.jewels_inr > 0) { const a = Math.min(remaining, +persona.jewels_inr); list.push({ key, label: `Redeem Jewels worth ${inr(a)} as Instant Cash`, sub: `${inr(+persona.jewels_inr)} of Jewels · at today's redemption rate`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
+        // A liquid fund usually pays out the next working day, so offer it only when there's time before the debit
+        if (key === "liquid_fund" && +persona.liquid_fund > 0 && daysTo >= 3) { const a = Math.min(remaining, +persona.liquid_fund); list.push({ key, label: `Redeem ${inr(a)} from your liquid fund`, sub: `${inr(+persona.liquid_fund)} invested · usually lands the next working day, before ${fmt(f.due)}`, amount: a, cost: "₹0" }); remaining -= a; nonCredit++; }
         if (key === "own_account_topup" && String(persona.has_linked_account).toLowerCase() === "true") { list.push({ key, label: `Bridge ${inr(remaining)} from your other account until payday`, sub: `We'll remind you to move it back on salary day (${fmt(paydayEarliest)})`, amount: remaining, cost: "₹0", return_on_payday: true }); remaining = 0; nonCredit++; }
         if (key === "pause_sip") {
           obls.filter((o) => o.type === "SIP" && o.due <= f.due).forEach((o) => { list.push({ key, label: `Skip this month's ${inr(o.amount)} SIP (${fmt(o.due)})`, sub: "Your choice, not investment advice. Your investing just shifts by a month.", amount: o.amount, cost: "₹0 fee", mandate_id: o.mandate_id }); remaining -= o.amount; nonCredit++; });

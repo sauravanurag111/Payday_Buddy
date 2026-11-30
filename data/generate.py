@@ -55,7 +55,7 @@ def clamp_day(y, m, day):
 # Personas. Every field is used by the engine or explained in the README.
 # --------------------------------------------------------------------------
 BASE = dict(salary_amount=42000, salary_day=1, account_type="salary", spend_per_day=300,
-            rent=None, pots={"pot": 0, "autogrow": 0, "super_pot": 0}, has_linked_account=False,
+            rent=None, pots={"pot": 0, "liquid_fund": 0, "jewels": 0, "super_pot": 0}, has_linked_account=False,
             jupiter_credit_days_ago=None, data_freshness_hours=2, mandates=[], events=[],
             fixed_days={}, bills=[], calib_date="2026-11-08", hist_start=None, salary_credits=None,
             employer="ACMETECH PVT LTD", surplus=1500)
@@ -73,7 +73,7 @@ SIP = dict(id="SIP", merchant="GROWW MF SIP", type="SIP", amount_type="fixed", a
 
 PERSONAS = {
  "S01": P(name="Arjun", city="Pune", bills=[("BBPS/MSEDCL ELECTRICITY", 27, [1180, 1420, 1310, 1265]), ("UPI/ACT FIBERNET", 12, [943])], label="Stable, comfortable", mandates=[EMI_BIKE], target=("2026-11-24", 14800), rent=("UPI/landlord.sharma@okicici/rent", 12000, 3)),
- "S02": P(name="Vikram", city="Bengaluru", salary_amount=32000, label="Core shortfall (P4-like: rent drains account)", mandates=[EMI_BIKE], pots={"pot": 3000, "autogrow": 0, "super_pot": 0},
+ "S02": P(name="Vikram", city="Bengaluru", salary_amount=32000, label="Core shortfall (P4-like: rent drains account)", mandates=[EMI_BIKE], pots={"pot": 3000, "liquid_fund": 0, "jewels": 0, "super_pot": 0},
           spend_per_day=250, rent=("UPI/landlord.reddy@oksbi/rent", 14000, 3), target=("2026-11-24", 4100),
           fixed_days={"2026-11-25": 260, "2026-11-26": 240, "2026-11-27": 270, "2026-11-28": 250, "2026-11-29": 230, "2026-11-30": 210}),
  "S03": P(name="Sneha", city="Hyderabad", salary_amount=38000, label="Shortfall, SIP + iPhone EMI, no Pot, credit-eligible", mandates=[EMI_PHONE, SIP], spend_per_day=200,
@@ -108,15 +108,15 @@ PERSONAS = {
           mandates=[dict(id="CAR", merchant="TATA CAPITAL CAR LOAN", type="EMI", amount_type="fixed", amount=3500, day=1)],
           target=("2026-11-26", 2000), calib_date="2026-11-12"),
  "S19": P(name="Ritika", city="Gurugram", bills=[("BBPS/DHBVN ELECTRICITY", 20, [1650, 1890, 1720, 1560]), ("UPI/AIRTEL POSTPAID", 8, [599])], salary_amount=90000, label="Salary day (lever B)", mandates=[dict(SIP, amount=2000, day=10), dict(EMI_BIKE, amount=4000, day=28)],
-          target=("2026-10-31", 3000), calib_date="2026-10-20", pots={"pot": 0, "autogrow": 0, "super_pot": 0}),
+          target=("2026-10-31", 3000), calib_date="2026-10-20", pots={"pot": 0, "liquid_fund": 0, "jewels": 0, "super_pot": 0}),
  "S20": P(name="Siddharth", city="Bengaluru", salary_amount=240000, label="Acted on warning (moved Pot money)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4000),
-          pots={"pot": 0, "autogrow": 0, "super_pot": 0},
+          pots={"pot": 0, "liquid_fund": 0, "jewels": 0, "super_pot": 0},
           events=[("2026-11-25", "credit", 3000, "POT WITHDRAWAL/Emergency Pot", "transfer_self", "")]),
  "S21": P(name="Tanvi", city="Pune", salary_amount=55000, label="Tight margin", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 4850)),
  "S22": P(name="Nikhil", city="Delhi", salary_amount=125000, label="No debits before payday", mandates=[dict(EMI_BIKE, day=5), dict(SIP, day=10)], spend_per_day=250,
           target=("2026-11-28", 1500), calib_date="2026-11-15"),
- "S23": P(name="Ayesha", city="Kolkata", salary_amount=36000, label="Short, money in AutoGrow", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 2700),
-          pots={"pot": 0, "autogrow": 8000, "super_pot": 0}),
+ "S23": P(name="Ayesha", city="Kolkata", salary_amount=36000, label="Short, money in a liquid fund and Jewels", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 2700),
+          pots={"pot": 0, "liquid_fund": 8000, "jewels": 400, "super_pot": 0}),
  "S24": P(name="Manoj", city="Patna", salary_amount=31000, label="Short, recent loan from another app", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 3000),
           events=[("2026-10-30", "credit", 10000, "IMPS/KREDITBEE/LOAN DISB", "loan_disbursal", "")]),
  "S26": P(name="Kavya", city="Bengaluru", salary_amount=40000, label="House-help salary by plain UPI before the EMI (L2)", mandates=[EMI_BIKE], spend_per_day=250, target=("2026-11-24", 9000),
@@ -138,7 +138,7 @@ PERSONAS = {
           mandates=[EMI_BIKE, dict(SIP, amount=2500, day=27, status="paused", status_changed_on="2026-11-22")],
           spend_per_day=250, target=("2026-11-24", 6600)),
  "S25": P(name="Prakash", city="Chennai", salary_amount=160000, label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
-          spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "autogrow": 0, "super_pot": 0}, opening=16000),
+          spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "liquid_fund": 0, "jewels": 0, "super_pot": 0}, opening=16000),
 }
 
 # The furthest "today" any eval case uses for each persona (history stops there).
@@ -311,7 +311,7 @@ def main():
         bounces = [t["date"].isoformat() for t in txns if t["status"] == "bounced"]
         band = "< ₹50k" if sal_of(p) < 50000 else "₹50k–1L" if sal_of(p) < 100000 else "₹1L–2L" if sal_of(p) < 200000 else "₹2L+"
         all_pers.append(dict(persona_id=pid, label=p["label"], name=p.get("name", ""), city=p.get("city", ""), monthly_salary=round(sal_of(p)), income_band=band, account_type=p["account_type"], data_freshness_hours=p["data_freshness_hours"],
-                             pot=p["pots"]["pot"], autogrow=p["pots"]["autogrow"], super_pot=p["pots"]["super_pot"],
+                             pot=p["pots"]["pot"], liquid_fund=p["pots"]["liquid_fund"], jewels_inr=p["pots"]["jewels"], super_pot=p["pots"]["super_pot"],
                              has_linked_account=p["has_linked_account"], jupiter_credit_days_ago=p["jupiter_credit_days_ago"] or "",
                              opening_balance=round(opening, 2), calibration_spend=round(calib, 2), bounces=" ".join(bounces)))
         print(f"{pid} {p['label'][:42]:42} txns={len(txns):4} opening={opening:9.0f} calib={calib:8.0f} bounces={bounces}")

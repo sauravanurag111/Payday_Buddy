@@ -10,7 +10,7 @@
 
 ## D2: the credit line, as testable rules
 Credit (the Mini Loan only, 0%) can appear **only if all** of these hold:
-1. The gap remains after every non-credit option: Pot, AutoGrow redemption, Super Pot, pausing a SIP, a top-up from the user's own other account.
+1. The gap remains after every non-credit option: Pot, Jewels as Instant Cash, liquid-fund redemption (only with 3+ days to go), Super Pot, pausing a SIP, a top-up from the user's own other account.
 2. The bounce cost the user would otherwise pay is higher than the cost of the advance.
 3. The user hasn't taken any Jupiter credit in the last 2 salary cycles, and we see no loan disbursals from other lenders in the last 60 days.
 4. The gap isn't recurring: projected short in fewer than 2 of the last 3 cycles. A recurring gap is a budget problem, and credit makes it worse.

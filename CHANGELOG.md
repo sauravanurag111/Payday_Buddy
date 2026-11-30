@@ -1,5 +1,11 @@
 # Changelog
 
+## 30 Nov 2026: AutoGrow replaced, thresholds made personal
+- **AutoGrow removed.** We couldn't confirm it in Jupiter's official material. The free options now use **Jewels redeemed as Instant Cash** and **redeeming a liquid fund**, offered only when the debit is 3+ days away, because fund money usually lands the next working day.
+- **"Big spend" is now personal:** at least ₹1,000, at least 3× the person's usual daily spending, and at least 20% of the balance. It used to be a flat ₹3,000.
+- **One-off payments are personal too:** kept out of the daily average only above ₹3,000 or 5× the person's usual spending day, whichever is higher.
+- All 25 tests still pass, and every test card is unchanged. (The made-up users all spend about ₹300 a day, so their personal thresholds land on the floors.)
+
 ## 30 Nov 2026: cards stay in line after you act
 - **Skipping a SIP now updates the card.** Before, the card still showed the old gap and still offered "Skip SIP".
 - **Money owed to friends can't bounce, so it's no longer treated as the payment at risk.** The card now names the EMI, says how much more you'd need if you pay your friend first, and offers "Pay them part now, the rest after payday" before anything else. Still no loan for money owed to friends.

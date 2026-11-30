@@ -235,7 +235,7 @@ function renderLeft(r) {
   $("eps").innerHTML = EPS.map((e) => `<button class="ep ${e.id === ep ? "on" : ""}" data-ep="${e.id}"><span class="ic">${e.ic}</span><span><b>${e.name}</b><small>${e.when}</small></span></button>
     ${e.id === ep ? `<div class="sc">${e.sc.map(([l, c]) => `<button class="${c === caseId ? "on" : ""}" data-c="${c}">${l}</button>`).join("")}</div>` : ""}`).join("");
   const p = persona();
-  $("who").innerHTML = `<div class="nm">${p.name || p.label}, ${p.city}</div><div class="tags"><span>Salary ${inr(p.monthly_salary)}/mo</span><span>Band ${p.income_band}</span><span>${p.account_type === "salary" ? "Jupiter salary account" : "Regular account"}</span>${+p.pot ? `<span>Pot ${inr(p.pot)}</span>` : ""}${+p.autogrow ? `<span>AutoGrow ${inr(p.autogrow)}</span>` : ""}</div>`;
+  $("who").innerHTML = `<div class="nm">${p.name || p.label}, ${p.city}</div><div class="tags"><span>Salary ${inr(p.monthly_salary)}/mo</span><span>Band ${p.income_band}</span><span>${p.account_type === "salary" ? "Jupiter salary account" : "Regular account"}</span>${+p.pot ? `<span>Pot ${inr(p.pot)}</span>` : ""}${+p.liquid_fund ? `<span>Liquid fund ${inr(p.liquid_fund)}</span>` : ""}${+p.jewels_inr ? `<span>Jewels ${inr(p.jewels_inr)}</span>` : ""}</div>`;
   $("why").innerHTML = (WHY[caseId] || cur().input) + (pristine() ? "" : " <i>(You've changed something; the card reflects it.)</i>");
   // reviewer
   const grp = (x) => x.id[0] === "T" ? "The 25 test cases" : "Extra demos";
@@ -271,7 +271,7 @@ function render() {
   const s = $("scr");
   const hd = `<div class="apphd"><div class="hi">Good morning<b>${esc(p.name || "there")}</b></div><button class="av" id="avatar" title="Settings">⚙</button></div>`;
   if (screen === "home") {
-    s.innerHTML = hd + balanceHTML(r) + cardHTML(r) + `<div class="tiles"><div>Pots<b>${+p.pot ? inr(p.pot) : "Start one"}</b></div><div>Rewards<b>Jewels</b></div><div>AutoGrow<b>${+p.autogrow ? inr(p.autogrow) : "Off"}</b></div></div>`;
+    s.innerHTML = hd + balanceHTML(r) + cardHTML(r) + `<div class="tiles"><div>Pots<b>${+p.pot ? inr(p.pot) : "Start one"}</b></div><div>Jewels<b>${+p.jewels_inr ? inr(p.jewels_inr) : "—"}</b></div><div>Mutual funds<b>${+p.liquid_fund ? inr(p.liquid_fund) : "—"}</b></div></div>`;
   } else if (screen === "money") {
     const ob = r.numbers.obligations || [];
     const tone = r.state === "AT_RISK" ? "1 payment at risk" : r.state === "SAFE" ? "all covered" : r.state === "SILENT" ? "nothing due" : "needs a check";
@@ -378,10 +378,10 @@ function closeSheet() { $("sheet").classList.remove("show"); }
 function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2600); }
 function onOpt(o, r) {
   const c = cur(), bal = r.numbers.balance;
-  if (["pot", "autogrow", "own_account_topup"].includes(o.key)) {
-    sheet(`<h4>${esc(o.label)}?</h4><p>This moves <b>${inr(o.amount)}</b> into your savings account now. We never move money without your tap.</p>${o.return_on_payday ? `<label style="display:flex;gap:8px;font-size:13px;margin:8px 0"><input type="checkbox" checked> Move it back on salary day (we'll ask for one tap then)</label>` : ""}<button class="btn pri" id="ok">Move ${inr(o.amount)}</button><button class="btn sec" id="no">Not now</button>`);
+  if (["pot", "jewels", "liquid_fund", "own_account_topup"].includes(o.key)) {
+    sheet(`<h4>${esc(o.label)}?</h4><p>This moves <b>${inr(o.amount)}</b> into your savings account ${o.key === "liquid_fund" ? "by the next working day" : "now"}. We never move money without your tap.</p>${o.return_on_payday ? `<label style="display:flex;gap:8px;font-size:13px;margin:8px 0"><input type="checkbox" checked> Move it back on salary day (we'll ask for one tap then)</label>` : ""}<button class="btn pri" id="ok">Move ${inr(o.amount)}</button><button class="btn sec" id="no">Not now</button>`);
     $("no").onclick = closeSheet;
-    $("ok").onclick = () => { extra.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "credit", amount: o.amount, narration: o.key === "pot" ? "POT WITHDRAWAL/Bridge" : "TRANSFER IN", category: "transfer_self", mandate_id: "", status: "success", balance_after: bal + o.amount, note: "" });
+    $("ok").onclick = () => { extra.push({ txn_id: "X" + Date.now(), persona_id: c.scenario, date: c.as_of, direction: "credit", amount: o.amount, narration: o.key === "pot" ? "POT WITHDRAWAL/Bridge" : o.key === "jewels" ? "JEWELS/Instant Cash" : o.key === "liquid_fund" ? "MF REDEMPTION/Liquid fund" : "TRANSFER IN", category: "transfer_self", mandate_id: "", status: "success", balance_after: bal + o.amount, note: "" });
       if (o.key === "pot") potOv = Math.max(0, +persona().pot - o.amount); pushesOv = Math.max(1, (c.context || {}).pushes_sent_this_cycle || 0);
       events.push(`ACTION: ${o.key} ${inr(o.amount)} before the debit → state ${run().state} · adoption ✓ · fixes the risk`); closeSheet(); toast("Done. Your EMI is covered."); render(); };
   } else if (o.key === "pause_sip") {

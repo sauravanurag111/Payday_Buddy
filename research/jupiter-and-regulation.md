@@ -6,7 +6,7 @@ Mark: [U] = unverified (forum, user reports or third-party). Only verified facts
 - **Salary account** (Federal Bank): needs ₹15k+ salary credits; 2 consecutive credits trigger salary detection and unlock loans. https://jupiter.money/pro-salary-account
 - **Money tab:** auto-categorised spends, budgets with alerts, upcoming bills, tracking of external credit cards, EMI and credit-score tracking, Account Aggregator link via Finvu (users report sync lag). https://jupiter.money/money
 - **Pots:** goal sub-accounts. Sep 2026 added an auto top-up nudge. **Super Pot:** an FD (28d–12m) that can be broken early. https://jupiter.money/pots
-- **AutoGrow** (ex-XtraBoost): sweeps balance above ₹50k into liquid funds; sweeps back, with instant redemption up to ₹1L/day.
+- **AutoGrow — not confirmed (30 Nov).** Jupiter's official pages don't show it; only forum posts mention a liquid-fund sweep, and a staff reply says savings accounts have no auto-sweep. Removed from the product; replaced by Jewels (Instant Cash) and liquid-fund redemption. Original note: **AutoGrow** (ex-XtraBoost): sweeps balance above ₹50k into liquid funds; sweeps back, with instant redemption up to ₹1L/day.
 - **Magic Spends:** auto-invests on every spend; skipped if the balance is short.
 - **UPI:** compliant AutoPay (v3.2.62), bill reminders (v3.2.61), Notification Centre. No dedicated mandate-management screen found.
 - **Credit:**
