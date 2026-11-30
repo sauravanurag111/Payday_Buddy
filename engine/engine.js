@@ -66,7 +66,16 @@
 
     const out = { state: null, push: false, push_text: null, credit_shown: false, flags: [], card: null, numbers: { balance }, trace };
     if (ctx.hypothetical_debit) out.numbers.balance_before = balance + +ctx.hypothetical_debit.amount;
-    const finish = () => { out.flags = [...flags]; return out; };
+    const finish = () => { out.flags = [...flags]; out.numbers.month_payments = monthPayments(); return out; };
+    // Every commitment of this salary cycle, for display on any card: already paid (or bounced) + still due
+    const monthPayments = () => {
+      const since = sal.length ? sal[sal.length - 1].d : addDays(asOf, -31);
+      const name = (t) => { const m = mandates.find((x) => x.mandate_id === t.mandate_id); return m ? m.merchant : t.narration.replace(/^(NACH|UPI_AUTOPAY)\//, "").split("/")[0]; };
+      const done = settled.filter((t) => t.direction === "debit" && !t.hypothetical && t.category !== "bank_charge" && (t.mandate_id || /^(NACH|UPI_AUTOPAY)\//.test(t.narration)) && t.d > since && t.d <= asOf)
+        .map((t) => ({ name: name(t), due: t.date, amount: t.amount, status: t.status === "bounced" ? "bounced" : "paid" }));
+      const due = (out.numbers.obligations || []).map((o) => ({ name: o.name, due: o.due, amount: o.amount, status: "due", source: o.source }));
+      return done.concat(due).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+    };
 
     // ---------- 1. Salary: pattern and next payday ----------
     const sal = settled.filter((t) => t.direction === "credit" && t.category === "salary");

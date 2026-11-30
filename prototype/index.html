@@ -21,6 +21,10 @@ header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;color:v
 .chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font-size:12px;cursor:pointer}
 .chips2 button.on{background:var(--ink);border-color:var(--ink);color:#fff}.chips2 button small{opacity:.7;margin-left:3px}
 .ptag{display:inline-block;font-size:10.5px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin:3px 4px 0 0;color:var(--muted)}
+.paylist{margin:10px 0 4px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}.paylist .plh{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+.paylist>div:not(.plh){display:flex;justify-content:space-between;gap:10px;padding:3px 0}.paylist b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.paylist .paid span,.paylist .paid b{color:var(--muted)}.pst{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:4px;color:var(--muted);white-space:nowrap}
+.pst.ok{color:var(--ok);border-color:#bfe3cf}.pst.bad{color:var(--warn);border-color:#f3c3b3}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 4px}.panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 10px}
 .ep{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;cursor:pointer;background:#fff;width:100%;text-align:left}
@@ -344,6 +348,13 @@ function render() {
   if (r.card && !capped()) fillAI(r);
   renderTour();
 }
+// This month's payments, on every card: paid, bounced or still due, one per line
+function payRows(r) {
+  const list = r.numbers.month_payments || [];
+  if (!list.length) return "";
+  const tag = (o) => o.status === "paid" ? `<i class="pst ok">Paid</i>` : o.status === "bounced" ? `<i class="pst bad">Bounced</i>` : /AI|detected/i.test(o.source || "") ? `<i class="pst">Due · detected</i>` : o.source === "you added this" ? `<i class="pst">Due · you added</i>` : `<i class="pst">Due</i>`;
+  return `<div class="paylist"><div class="plh">This month's payments</div>${list.map((o) => `<div class="${o.status}"><span>${fmtD(o.due)} · ${esc(shortN(o.name))} ${tag(o)}</span><b>${inr(o.amount)}</b></div>`).join("")}</div>`;
+}
 function balanceHTML(r) {
   const n = r.numbers;
   return `<div class="bal"><small>Savings account</small><div class="amt">${inr(n.balance_before ?? n.balance)}</div>${reserved ? `<small>${inr(reserved)} reserved for this month's payments · ${inr(Math.max(0, (n.balance_before ?? n.balance) - reserved))} free to use</small><br>` : ""}<small>${n.payday_earliest ? "Next salary expected " + fmtD(n.payday_earliest) : ""}</small>
@@ -352,7 +363,7 @@ function balanceHTML(r) {
 const shortN = (n) => String(n).replace(/^(NACH|UPI_AUTOPAY|UPI)\//, "").split("/")[0];
 const TAG = { ok: "Payday Buddy · covered", warn: "Payday Buddy · heads up", unsure: "Payday Buddy · not sure", neutral: "Payday Buddy · salary day" };
 function cardHTML(r) {
-  if (r.state === "SILENT") return `<div class="card"><div class="tag">Payday Buddy</div><p class="body">Nothing due before payday.</p></div>`;
+  if (r.state === "SILENT") return `<div class="card"><div class="tag">Payday Buddy</div><p class="body">Nothing due before payday.</p>${payRows(r)}</div>`;
   const k = r.card;
   const ob = (r.numbers.obligations || []).slice(0, 3);
   const opts = (k.options || []).map((o, i) => (o.collapsed && !showMore) ? "" :
@@ -362,7 +373,7 @@ function cardHTML(r) {
     <p class="body" id="cbody">${esc(k.body)}</p>
     ${k.note ? `<p class="body" style="font-size:12.5px;background:#f4f2ee;border-radius:8px;padding:6px 8px;margin-top:6px">${esc(k.note)}</p>` : ""}
     ${k.uncertain && capped() ? `<ul style="font-size:13px;margin:4px 0 8px;padding-left:18px">${k.uncertain.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
-    ${ob.length && r.state !== "SALARY_DAY_PLAN" ? `<div class="rows">${ob.map((o) => `<div><span>${fmtD(o.due)} · ${esc(shortN(o.name))}</span><b>${inr(o.amount)}</b></div>`).join("")}</div>` : ""}
+    ${payRows(r)}
     ${opts}${nMore && !showMore ? `<button class="more" id="moreBtn">More options (${nMore}) ▾</button>` : ""}
     ${k.footnote ? `<p class="body" style="font-size:12px;color:var(--muted);margin-top:8px">${esc(k.footnote)}</p>` : ""}
     ${askHTML(r)}</div>`;

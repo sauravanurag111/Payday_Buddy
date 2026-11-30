@@ -1,5 +1,8 @@
 # Changelog
 
+## 30 Nov 2026: every card lists this month's payments
+- Every card, in every state, now ends with "This month's payments": each EMI, SIP, bill and detected payment of the salary cycle, one per line with its date and amount, tagged **Paid**, **Bounced**, **Due**, **Due · detected** or **Due · you added**. It used to show at most 3 upcoming payments, and none on some cards.
+
 ## 30 Nov 2026: salary-day plan reserves money instead of moving it
 - **Before:** "Put ₹27,300 in a Pot". But EMIs and SIPs are debited from the savings account, so money in a Pot had to be moved back before each debit (or they'd bounce), and the AI rewrite dropped that sentence.
 - **Now:** "Reserve ₹27,300 for this month's payments". Nothing moves; the money stays in the account, so every debit still goes through. It stops counting as safe to spend.
