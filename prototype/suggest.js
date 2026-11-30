@@ -11,6 +11,7 @@
     else if (r.state === "UNSURE") q.push("What should I do now?", "What if it doesn't work out?");
     else if (r.state === "HANDOFF") q.push("Why aren't you counting my salary?", "Kitna kharch kar sakta hoon?");
     else if (r.state === "SALARY_DAY_PLAN") q.push("Why this amount?", "Can I spend ₹5,000 this week?");
+    else if (r.state === "RUN_OUT") q.push("Can I spend ₹200 today?", "How did you work this out?");
     else if (r.state === "POST_BOUNCE") q.push("How do I pay the lender now?", "Will this hurt my credit score?");
     return q;
   }

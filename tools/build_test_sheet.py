@@ -14,11 +14,13 @@ def expect(c):
             "UNSURE": "Holds back: says exactly what it can't see and asks or reminds. No notification, no loan.",
             "HANDOFF": "Holds back: doesn't count on the salary; shows a worst-case check only. No notification, no loan.",
             "SALARY_DAY_PLAN": "Offers to set aside this month's payments in a Pot. No notification.",
-            "POST_BOUNCE": "Explains the bounce and how to limit damage. No loan, no notification."}[s]
+            "POST_BOUNCE": "Explains the bounce and how to limit damage. No loan, no notification.",
+            "RUN_OUT": "Gives a calm heads-up that everyday spending runs out before payday. No notification, no loan."}[s]
     x = []
     if s == "AT_RISK": x.append("0% loan only behind 'More options'." if e["credit_shown"] else "No loan offered.")
     if e.get("first_option") == "pot": x.append("First option: borrow from own Pot.")
     if e.get("first_option") == "pause_sip": x.append("First option: skip one SIP.")
+    if e.get("first_option") == "daily_limit": x.append("First option: a daily spending limit until payday.")
     if e.get("card_contains") == "back on salary day": x.append("Pot money moves back on salary day.")
     if e.get("card_contains") == "Safe to spend": x.append("Shows safe-to-spend.")
     if "LARGE_SPEND_TRIGGER" in f: x.append("Warns now, though the SIP is 8 days away.")
@@ -35,7 +37,7 @@ first = sum(c["first_run"] in ("pass", "added") for c in cases);  # "added" repl
 now = sum(res[c["id"]]["result_now"] == "PASS" for c in cases); hold = sum("hold" in c["type"] for c in cases)
 ws["A1"] = "Payday Buddy · Eval results"; ws["A1"].font = Font(bold=True, size=16)
 ws["A2"] = "25 test cases (situation → expected behaviour), run against the prototype's engine. Prototype: https://payday-buddy.vercel.app/prototype/"; ws["A2"].alignment = wrap
-rows = [("Metric", "Result", "Note"), ("Pass rate: first run", f"{first}/25 ({first*4}%)", "Failures listed in the '25 test cases' sheet. T03 and T11 were replaced on 30 Nov because they repeated T02 and T10; the cases they replaced passed"),
+rows = [("Metric", "Result", "Note"), ("Pass rate: first run", f"{first}/25 ({first*4}%)", "Failures listed in the '25 test cases' sheet. T03, T11 and T25 were replaced on 30 Nov because they repeated T02, T10 and T15; the cases they replaced passed"),
         ("Pass rate: now", f"{now}/25 ({now*4}%)", "After fixing the first-run failures"),
         ("Hold-back cases (hold back, say 'not sure' or hand off)", f"{hold} of 25", "Includes: irregular salary, mandate cancelled yesterday, joint expense, refund not yet landed"),
         ("Typed replies understood (English, Hinglish, Hindi)", f"{sum(r['ok'] for r in ai['replies'])}/{len(ai['replies'])}", "See 'Typed replies' sheet"),

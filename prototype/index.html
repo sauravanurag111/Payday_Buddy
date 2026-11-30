@@ -166,7 +166,7 @@ const CASES = D.cases.concat([
 const EPS = [
   { id: "home", ic: "🏠", name: "Home screen card", when: "The product itself, under the balance. Every state, option and question lives here.", screen: "home",
     sc: [["Covered", "T01"], ["Heads up", "T02"], ["Not sure: flatmate owes", "T16"], ["Owe anyone?", "T22"], ["Irregular salary", "T14"],
-         ["Payment found by AI", "A01"], ["Salary day", "T07"], ["Loan tucked away", "T10"], ["Recent Mini Loan: no loan", "T11"], ["New user", "T03"], ["After a bounce", "T09"], ["Before a big payment (use the Pay tab)", "P01"]] },
+         ["Payment found by AI", "A01"], ["Salary day", "T07"], ["Loan tucked away", "T10"], ["Recent Mini Loan: no loan", "T11"], ["New user", "T03"], ["Runs out before payday", "T25"], ["After a bounce", "T09"], ["Before a big payment (use the Pay tab)", "P01"]] },
   { id: "push", ic: "🔔", name: "Push notification", when: "Only when a payment is likely to bounce, max 2 a month. Opens the home card.", screen: "lock",
     sc: [["Right after a big buy", "T04"], ["5 days before the EMI", "T02"], ["Final reminder", "T08"]] },
 ];
@@ -183,6 +183,7 @@ const WHY = {
   T07: "Ritika's salary just landed. AI turns this month's debits into a short plan with one tap to ring-fence them.",
   T10: "Sneha is short and technically eligible for a 0% Mini Loan. Skipping a SIP comes first; the loan exists, but only behind 'More options'. (Interview P3)",
   T11: "Rohan is short in the same way as Sneha, but took a Jupiter Mini Loan 20 days ago. No loan is offered: only free options, and asking the lender for a new date.",
+  T25: "Nikhil earns ₹1.25 lakh. His EMI and SIP are already paid, but ₹900 won't last 6 days at his usual spending. No bounce at stake, so a calm in-app heads-up: a daily limit first, his Pot next, no loan, no alert.",
   T03: "Dev just joined Jupiter: only one salary seen, so his payday isn't known yet. The app doesn't guess. It checks the worst case: covered even with no salary before the EMI.",
   T09: "Vikram ignored both notifications and the EMI bounced. The card limits the damage. No loan is offered.",
 };
@@ -274,7 +275,7 @@ function render() {
     s.innerHTML = hd + balanceHTML(r) + cardHTML(r) + `<div class="tiles"><div>Pots<b>${+p.pot ? inr(p.pot) : "Start one"}</b></div><div>Jewels<b>${+p.jewels_inr ? inr(p.jewels_inr) : "—"}</b></div><div>Mutual funds<b>${+p.liquid_fund ? inr(p.liquid_fund) : "—"}</b></div></div>`;
   } else if (screen === "money") {
     const ob = r.numbers.obligations || [];
-    const tone = r.state === "AT_RISK" ? "1 payment at risk" : r.state === "SAFE" ? "all covered" : r.state === "SILENT" ? "nothing due" : "needs a check";
+    const tone = r.state === "AT_RISK" ? "1 payment at risk" : r.state === "SAFE" ? "all covered" : r.state === "SILENT" ? "nothing due" : r.state === "RUN_OUT" ? "may run out" : "needs a check";
     s.innerHTML = hd + `<div class="payhd">Money</div><button class="opt" id="mShort"><div class="top"><div class="l">Payday Buddy · ${tone}</div><span class="c">Open</span></div><div class="s">Safe to spend till payday: ${r.numbers.safe_to_spend != null ? inr(r.numbers.safe_to_spend) : "—"}</div></button>
       <div class="list" style="margin-top:12px"><div style="font-size:12px;color:var(--muted)">Upcoming</div>${ob.map((o) => `<div class="it"><span>${fmtD(o.due)} · ${esc(shortN(o.name))}</span><b>${inr(o.amount)}</b></div>`).join("") || `<div class="it">Nothing due before payday</div>`}</div>`;
   } else if (screen === "pay") {
@@ -416,6 +417,7 @@ function onOpt(o, r) {
   } else {
     sheet(`<h4>${esc(o.label)}</h4><p>${esc(o.sub || "Opens the relevant Jupiter screen.")}</p><button class="btn sec" id="no">Close</button>`); $("no").onclick = closeSheet;
     if (o.key === "lender_handoff") events.push("ACTION: chose to contact the lender · adoption ✓ · fixes the risk");
+    if (o.key === "daily_limit") events.push("ACTION: set a daily spending limit until payday · adoption ✓");
   }
 }
 function bind(r) {

@@ -59,7 +59,7 @@ You receive the app's computed card as JSON. Rewrite it as 2–3 short, warm, pl
 Open with the card's conclusion (its title), then the reason, then what they can do. Don't open with what the app can't do.
 Hard rules:
 - Use ONLY numbers and dates that appear in the JSON. Never calculate, round or invent a number. Write every amount with ₹, exactly as the JSON writes it.
-- The ₹500 kept aside is a small extra "just in case". Never describe it as money for anything else.
+- Only if the card itself mentions the ₹500 kept aside, call it a small extra "just in case". Never bring up ₹500 otherwise.
 - Never say the user is fine, safe, guaranteed, or tell them not to worry.
 - Never mention loans, credit, advances or borrowing at all, even if the card lists such an option: the card shows its options itself, and the explanation must never steer anyone towards credit. (Mentioning a credit report or score as a fact is fine.)
 - Don't give investment advice. If the state is UNSURE, say plainly what is uncertain. If the state is HANDOFF, the app has checked the WORST case (no salary arriving before the debits): give that result plainly, and don't say you can't predict.
@@ -68,6 +68,8 @@ Hard rules:
 // Puts back a missing ₹ on amounts the engine produced (the model sometimes writes "1,500" instead of "₹1,500").
 function addRupee(text, payload) {
   const amounts = new Set((JSON.stringify(payload).match(/₹[\d,]+/g) || []).map((x) => x.replace(/[₹,]/g, "")));
+  const w = payload.what_if || {}, n = payload.numbers || {}; // engine amounts that arrive as plain numbers
+  [w.amount, w.safe_to_spend_after, w.short_after, n.balance, n.gap, n.cover].forEach((v) => { if (Number.isFinite(+v) && v !== null && v !== "") amounts.add(String(Math.round(+v))); });
   return String(text).replace(/(^|[^₹\d,.])(\d{1,3}(?:,\d{2,3})+|\d{3,})(?![\d,])/g, (m, pre, n) => amounts.has(n.replace(/,/g, "")) ? pre + "₹" + n : m);
 }
 function numbersIn(s) {

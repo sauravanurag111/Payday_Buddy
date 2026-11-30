@@ -1,6 +1,6 @@
 # Test results
 
-**First run: 18/25 (72%). Now: 25/25.** 2 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 13/13.
+**First run: 18/25 (72%). Now: 25/25.** 3 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 12/12.
 
 | # | Test | Type | First run | Now | What happened |
 |---|---|---|---|---|---|
@@ -28,4 +28,4 @@
 | T22 | May owe a flatmate (Splitwise) | hold back | ✅ | ✅ |  |
 | T23 | EMI due on payday itself | hold back | ❌ | ✅ | Failed: said nothing, though the EMI might go out before the salary. Fixed. |
 | T24 | Salary late this month | hold back | ❌ | ✅ | Failed: said nothing, though the salary was 3 days late. Fixed. |
-| T25 | SIP paused 2 days ago | hold back | ✅ | ✅ |  |
+| T25 | All payments done; money runs out before payday | main | ➕ | ✅ | Added on 30 Nov, replacing a case that repeated T15's rule (a SIP paused instead of a mandate cancelled); it passed its first run. |

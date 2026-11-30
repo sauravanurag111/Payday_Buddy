@@ -431,18 +431,22 @@
   },
   {
    "id": "T25",
-   "title": "SIP paused 2 days ago",
-   "type": "hold back",
-   "scenario": "S32",
+   "title": "All payments done; money runs out before payday",
+   "type": "main",
+   "scenario": "S22",
    "as_of": "2026-11-24",
-   "input": "₹2,500 SIP (27th) PAUSED, not cancelled, 2 days ago. Bike EMI ₹3,200 on the 29th, balance ₹6,600: covered if the pause holds, short if the SIP still debits",
+   "input": "₹1.25L earner. EMI (5th) and SIP (10th) already paid, nothing else due. Balance ₹900, about ₹250 a day of usual spending, payday 1 Dec",
    "expected": {
-    "state": "UNSURE",
+    "state": "RUN_OUT",
     "push": false,
     "credit_shown": false,
-    "flags": []
+    "first_option": "daily_limit",
+    "flags": [
+     "RUNS_OUT_BEFORE_PAYDAY"
+    ]
    },
-   "first_run": "pass"
+   "first_run": "added",
+   "first_run_note": "Added on 30 Nov, replacing a case that repeated T15's rule (a SIP paused instead of a mandate cancelled); it passed its first run."
   }
  ]
 }

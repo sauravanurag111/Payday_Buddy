@@ -119,7 +119,7 @@
       if (m.status === "cancelled" || m.status === "paused") {
         const changed = m.status_changed_on ? daysBetween(toD(m.status_changed_on), asOf) : 999;
         if (changed <= P(policy, "recent_mandate_change_days")) {
-          ghost = { name: m.merchant, amount: +m.amount, typical: +m.amount, due, source: "recently cancelled", type: m.type };
+          ghost = { name: m.merchant, amount: +m.amount, typical: +m.amount, due, source: "recently " + m.status, type: m.type, status: m.status };
           flags.add("MANDATE_RECENTLY_CANCELLED");
           trace.push(`${m.merchant} mandate was ${m.status} ${changed} day(s) ago; checking what happens if it still debits`);
         }
@@ -210,18 +210,22 @@
       };
       return finish();
     }
-    if (!obligations.length && !ghost) {
-      flags.add("NO_DEBITS_BEFORE_PAYDAY");
-      trace.push("No known debits before payday: staying silent");
-      out.state = "SILENT";
-      return finish();
-    }
+    const noDebits = !obligations.length && !ghost;
+    if (noDebits) flags.add("NO_DEBITS_BEFORE_PAYDAY");
 
     // ---------- 4. Discretionary spend rate (last 60 days, one-offs excluded) ----------
     const { mu, sigma, oneOffs, oneOffMin, burstDays, capAt, spend, cyc, wkd, wkdy, dayFc } = spendModel(paydayEarliest);
     out.numbers.spend_per_day = Math.round(mu);
     out.numbers.spend_next_days = [1, 2, 3, 4, 5].map((i) => Math.round(dayFc(addDays(asOf, i))));
     trace.push(`Everyday spend ~${inr(mu)}/day on average (sd ${inr(sigma)}). This person's pattern: last week before payday ×${cyc[1].toFixed(2)}, first weeks ×${cyc[4].toFixed(2)}, weekends ×${wkd.toFixed(2)} vs weekdays ×${wkdy.toFixed(2)}. Next 5 days forecast: ${out.numbers.spend_next_days.map(inr).join(", ")}. ${oneOffs} one-off(s) ≥ ${inr(oneOffMin)} (this person's cut-off) and ${burstDays} burst day(s) left out.`);
+
+    // Nothing due before payday: the only question left is whether everyday spending lasts until the salary
+    if (noDebits) {
+      if (!salaryLate && runOutCard(0, [])) return finish();
+      trace.push("No known debits before payday, and everyday spending is covered: staying silent");
+      out.state = "SILENT";
+      return finish();
+    }
 
     // ---------- 5. Projection ----------
     const buffer = P(policy, "safety_buffer_inr");
@@ -269,7 +273,7 @@
     let ghostFlip = false;
     if (ghost) {
       const withGhost = project([...obligations, ghost].sort((a, b) => a.due - b.due), 0);
-      if (base.safe80 && !withGhost.safe80) { ghostFlip = true; flips.push({ key: "mandate", title: `Make sure your ${shortName(ghost.name)} is really cancelled before ${fmt(ghost.due)}`, text: `You cancelled ${ghost.name} (${inr(ghost.amount)}) recently. It can take a few days for the bank to stop it. If ${inr(ghost.amount)} still goes out on ${fmt(ghost.due)}, your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)} may fall short.` }); }
+      if (base.safe80 && !withGhost.safe80) { ghostFlip = true; flips.push({ key: "mandate", title: `Make sure your ${shortName(ghost.name)} is really ${ghost.status} before ${fmt(ghost.due)}`, text: `You ${ghost.status === "paused" ? "paused" : "cancelled"} ${ghost.name} (${inr(ghost.amount)}) recently. It can take a few days for the bank to stop it. If ${inr(ghost.amount)} still goes out on ${fmt(ghost.due)}, your ${inr(fx.amount)} ${shortName(fx.name)} on ${fmt(fx.due)} may fall short.` }); }
     }
     const vari = obligations.filter((o) => o.variable);
     if (vari.length && !base.safe80) {
@@ -315,6 +319,7 @@
         return finish();
       }
     }
+    if (base.safe80 && !ghostFlip && !salaryLate && runOutCard(obligations.reduce((s, o) => s + o.typical, 0) - extra, obligations)) return finish();
     if (base.safe80 && !ghostFlip) {
       if (ctx.pushes_sent_this_cycle > 0) flags.add("ALREADY_COVERED");
       out.state = "SAFE";
@@ -417,6 +422,36 @@
     return finish();
 
     // ---------- helpers (closures over this evaluation) ----------
+    // Every payment is covered (or none is due), but at usual spending the money runs out before payday.
+    // No bounce is at stake, so: a calm in-app heads up, a daily limit first, own money next, never a loan, no alert.
+    function runOutCard(committed, obls) {
+      const nPay = Math.max(0, daysBetween(asOf, paydayEarliest) - 1);
+      const left = balance - committed;
+      const need = spend(nPay, false);
+      if (nPay < 1 || need - left < P(policy, "run_out_min_gap_inr")) return false; // tiny gaps are noise
+      let cum = 0, until = asOf;
+      for (let d = 1; d <= nPay; d++) { cum += dayFc(addDays(asOf, d)); if (cum > left) break; until = addDays(asOf, d); }
+      const gap = Math.round(need - left), allow = Math.floor(Math.max(0, left) / nPay / 10) * 10;
+      flags.add("RUNS_OUT_BEFORE_PAYDAY");
+      trace.push(`Everyday spending until payday ~${inr(need)} vs ${inr(left)} left after payments: runs out around ${fmt(until)}, about ${inr(gap)} short`);
+      out.state = "RUN_OUT";
+      out.numbers.gap_typical = gap;
+      out.numbers.runs_out_on = iso(until);
+      out.numbers.daily_allowance = allow;
+      const opts = [];
+      if (allow >= 50) opts.push({ key: "daily_limit", label: `Keep spending under ${inr(allow)} a day until payday`, sub: "We'll show what's left each day", cost: "₹0" });
+      let rem = ceil100(gap);
+      if (+persona.pot > 0) { const a = Math.min(rem, +persona.pot); opts.push({ key: "pot", label: `Bridge ${inr(a)} from your Pot until payday`, sub: `${inr(+persona.pot)} in your Pot · we'll move it back on salary day (${fmt(paydayEarliest)})`, amount: a, cost: "₹0", return_on_payday: true }); rem -= a; }
+      if (rem > 0 && +persona.jewels_inr > 0) { const a = Math.min(rem, +persona.jewels_inr); opts.push({ key: "jewels", label: `Redeem Jewels worth ${inr(a)} as Instant Cash`, sub: `${inr(+persona.jewels_inr)} of Jewels · at today's redemption rate`, amount: a, cost: "₹0" }); rem -= a; }
+      if (rem > 0 && +persona.liquid_fund > 0 && daysBetween(asOf, until) >= 2) { const a = Math.min(rem, +persona.liquid_fund); opts.push({ key: "liquid_fund", label: `Redeem ${inr(a)} from your liquid fund`, sub: `${inr(+persona.liquid_fund)} invested · usually lands the next working day`, amount: a, cost: "₹0" }); }
+      out.card = {
+        tone: "warn", title: `Your money may run out before payday (${fmt(paydayEarliest)})`,
+        body: `${obls.length ? "Your payments are covered. After them, at" : "At"} your usual spending, your ${inr(Math.max(0, left))} lasts until about ${fmt(until)}. You'd need about ${inr(gap)} more to reach payday.${allow >= 50 ? ` Keeping under ${inr(allow)} a day gets you there.` : ""}`,
+        facts: obls.map((o) => `${fmt(o.due)} · ${o.name} · ${inr(o.amount)}`).concat([`Balance: ${inr(balance)} · Usual spending: about ${inr(mu)} a day · Next salary: ${fmt(paydayEarliest)}`]),
+        options: opts,
+      };
+      return true;
+    }
     function failNote(o) {
       const bank = P(policy, "bounce_cost_bank_inr"), lender = P(policy, "bounce_cost_lender_inr");
       const last = settled.filter((t) => o.mandate_id && t.mandate_id === o.mandate_id).slice(-1)[0];

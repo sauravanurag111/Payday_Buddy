@@ -34,7 +34,7 @@ Full design, with the architecture diagrams and every input and output field: [s
 **Rule:** AI handles messy human things (words, languages, guessing what a payment is). Code handles money and decisions.
 
 ## Results
-- **25 test cases:** 18/25 passed the first time they ran (2 repeated cases were later replaced with new situations). The 7 failures were fixed, and all 25 pass now. 13 of them check that the app holds back when it isn't sure. [Details](evals/results.md) · [Spreadsheet](evals/test-results.xlsx)
+- **25 test cases:** 18/25 passed the first time they ran (3 repeated cases were later replaced with new situations). The 7 failures were fixed, and all 25 pass now. 12 of them check that the app holds back when it isn't sure. [Details](evals/results.md) · [Spreadsheet](evals/test-results.xlsx)
 - **AI parts:** [evals/ai_results.md](evals/ai_results.md). Transaction labelling is 98% right, and 100% on the ones that change a decision ([labeller/results](labeller/results/)).
 - **Cost:** about ₹1.04 per user per month, ₹1.61 at most, against a limit of ₹2. [docs/costs.md](docs/costs.md)
 

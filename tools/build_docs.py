@@ -26,7 +26,7 @@ first = sum(r["first_run"] == "pass" for r in rows); now = sum(r["result_now"] =
 o = ai.get("obligations", {}); check = ai.get("check", []); rep = ai.get("replies", []); cards = ai.get("cards", {}); ans = ai.get("answers", {})
 for r in [["What", "Result", "Note"],
           ["25 test cases: first run", f"{first}/25 ({round(first * 4)}%)", "The 7 failures are listed in the next sheet with what went wrong"],
-          ["25 test cases: now", f"{now}/25", "13 of them check that the app holds back when it isn't sure"],
+          ["25 test cases: now", f"{now}/25", "12 of them check that the app holds back when it isn't sure"],
           ["AI: finding payments with no mandate", f"{o.get('found')} found · {o.get('wrong')} wrong · {o.get('missed')} missed", f"House-help case: {o.get('without')} without AI → {o.get('with')} with AI"],
           ["AI: code check blocks bad sentences, allows good ones", f"{sum(c['should'] == c['did'] for c in check)}/{len(check)}", ""],
           ["AI: card text passing the code check", f"{cards.get('passed')}/{cards.get('total')}", "Blocked text is replaced by the reviewed text"],

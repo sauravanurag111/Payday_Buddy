@@ -102,5 +102,9 @@
   "one_off_daily_multiple": {
     "value": 5,
     "depends_on": "Personal cut-off: 5x this person's usual (median) spending day"
+  },
+  "run_out_min_gap_inr": {
+    "value": 200,
+    "depends_on": "Runs-out-before-payday card shows only for a gap of at least this much"
   }
 }
