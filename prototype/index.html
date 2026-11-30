@@ -423,7 +423,7 @@ async function fillAI(r) {
   if (!AI_URL) return show(null, "Reviewed text shown (no live AI on this host)");
   const t0 = performance.now();
   try {
-    const j = await post({ task: "explain", lang: appLang, result: { state: r.state, card: r.card, numbers: r.numbers } }, 5000);
+    const j = await post({ task: "explain", lang: appLang, result: { state: r.state, card: r.card, numbers: r.numbers } }, 12000);
     aiMem[key] = j.text ? { text: j.text, info: `Gemini 3.1 Flash-Lite · live · ${Math.round(performance.now() - t0)} ms · ${j.usage.input}/${j.usage.output} tokens · passed the code check` } : { text: null, info: "AI text failed the code check (" + j.rejected.reasons.join("; ") + "): reviewed text shown" };
   } catch (e) { aiMem[key] = { text: null, info: "Live AI didn't answer in time: reviewed text shown" }; }
   if (JSON.stringify([run().state, run().card && run().card.title, run().card && run().card.body, appLang]) === key) show(aiMem[key].text, aiMem[key].info);
@@ -437,7 +437,7 @@ async function ask(q, r) {
     if (reply) {
       const qq = AI_CACHE.replies.question || { text: "Will the money you're owed arrive before your debit?", today: cur().as_of, debit_date: cur().as_of };
       const ex = ((AI_CACHE.replies || {}).examples || []).find((x) => x.reply.toLowerCase() === q.trim().toLowerCase());
-      const j = ex ? { parsed: ex.parsed, decision: { say: ex.decision, assume: ex.got === null ? null : { count_reimbursement: ex.got } } } : await post({ task: "reply", reply: q, question: qq });
+      const j = ex ? { parsed: ex.parsed, decision: { say: ex.decision, assume: ex.got === null ? null : { count_reimbursement: ex.got } } } : await post({ task: "reply", reply: q, question: qq }, 15000);
       const ed = j.parsed.expected_date, dd = qq.debit_date;
       const say = {
         counting_it: ed ? `Great. If it arrives by ${fmtD(ed)}, your EMI on ${fmtD(dd)} is covered. We'll check again that day.` : "Great, we'll count it. Your EMI is covered.",
@@ -449,9 +449,21 @@ async function ask(q, r) {
     } else {
       const amt = PaydaySuggest.amountIn(q);
       let whatIf = null;
-      if (amt) { const w = run({ hypothetical_debit: { amount: amt, narration: "what-if" }, in_app: true }); whatIf = { amount: amt, state_after: w.state, safe_to_spend_after: w.numbers.safe_to_spend, short_after: w.numbers.gap_typical ?? null }; }
+      if (amt) {
+        const base = planned || (cur().context || {}).hypothetical_debit; // a payment already being checked on the Pay screen stays in
+        const w = run({ hypothetical_debit: { amount: amt + (base ? +base.amount : 0), narration: "what-if" }, in_app: true });
+        whatIf = { amount: amt, state_after: w.state, safe_to_spend_after: w.numbers.safe_to_spend, short_after: w.numbers.gap_typical ?? null };
+        // The engine's verdict, said by code first, so an AI rewording can never drop it
+        const pay = ((w.card && w.card.title) || "").match(/your (₹[\d,]+ .+? on \d+ \w{3})/i), payTxt = pay ? `your ${pay[1]}` : "a payment due before payday";
+        const verdict = w.state === "AT_RISK" ? `Spending ${inr(amt)} now would leave ${payTxt} about ${inr(w.numbers.gap_typical || 0)} short.`
+          : w.state === "RUN_OUT" ? `Spending ${inr(amt)} now would leave you about ${inr(w.numbers.gap_typical || 0)} short of payday.`
+          : w.state === "UNSURE" ? `Spending ${inr(amt)} now would make things tight: ${w.card.title}.`
+          : w.state === "SALARY_DAY_PLAN" ? ((w.numbers.balance - amt) >= (w.numbers.protect_amount || 0) ? `Spending ${inr(amt)} still leaves enough for this month's payments.` : `Spending ${inr(amt)} would eat into the money for this month's payments.`)
+          : `Spending ${inr(amt)} now keeps your payments covered.`;
+        chat.push({ who: "a", text: verdict });
+      }
       const pre = pristine() && (((AI_CACHE.ui || {}).ask || {})[caseId] || {})[q];
-      const j = pre && pre.ok ? { text: pre.text } : await post({ task: "ask", question: q, what_if: whatIf, result: { state: r.state, card: r.card, numbers: r.numbers } });
+      const j = pre && pre.ok ? { text: pre.text } : await post({ task: "ask", question: q, what_if: whatIf, result: { state: r.state, card: r.card, numbers: r.numbers } }, 15000);
       chat.push({ who: "a", text: j.text || "I can't answer that one reliably. Here's what I know: " + r.card.body });
     }
   } catch (e) { chat.push({ who: "a", text: "I can't answer right now. Your card above is up to date." }); }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 30 Nov 2026: questions answer reliably
+- Live AI answers could take about 7 seconds, but the app gave up after 6 and said "I can't answer right now". It now waits up to 15 seconds (12 for card text).
+- "Can I spend ₹X?" now starts with the engine's verdict, written by code ("Spending ₹500 now would leave your ₹3,200 bike EMI on 29 Nov about ₹825 short"), so an AI answer can't drop it. The AI is also told never to contradict that verdict.
+- On the Pay screen, a what-if adds to the payment being checked instead of replacing it.
+
 ## 30 Nov 2026: AI card text no longer repeats the title
 - The title is shown in bold above the text, so the AI is now told to start with the reason. A code safety net drops an opening sentence that matches the title.
 - All saved card text was regenerated (55 calls): 54 of 54 pass the code check.
