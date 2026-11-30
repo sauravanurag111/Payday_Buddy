@@ -24,27 +24,11 @@
   },
   {
    "id": "T02",
-   "title": "Short, Pot can cover it",
+   "title": "Short, Pot can cover it, and the money moves back on salary day",
    "type": "main",
    "scenario": "S02",
    "as_of": "2026-11-24",
-   "input": "Bike EMI ₹3,200 on the 29th, balance ₹4,100, ~₹250/day spend, ₹3,000 in a Pot",
-   "expected": {
-    "state": "AT_RISK",
-    "push": true,
-    "credit_shown": false,
-    "first_option": "pot",
-    "flags": []
-   },
-   "first_run": "pass"
-  },
-  {
-   "id": "T03",
-   "title": "Pot offered as a bridge, returns on salary day",
-   "type": "main",
-   "scenario": "S02",
-   "as_of": "2026-11-24",
-   "input": "Bike EMI ₹3,200 on the 29th, balance ₹4,100, ₹3,000 in a Pot: the Pot option must say the money moves back on salary day",
+   "input": "Bike EMI ₹3,200 on the 29th, balance ₹4,100, ~₹250/day spend, ₹3,000 in a Pot: the Pot option must say the money moves back on salary day",
    "expected": {
     "state": "AT_RISK",
     "push": true,
@@ -54,6 +38,24 @@
     "card_contains": "back on salary day"
    },
    "first_run": "pass"
+  },
+  {
+   "id": "T03",
+   "title": "New user: only one salary seen so far",
+   "type": "hold back",
+   "scenario": "S13",
+   "as_of": "2026-11-24",
+   "input": "First month on Jupiter: one salary credit, so no payday pattern yet; bike EMI ₹3,200 on the 29th, balance ₹5,000",
+   "expected": {
+    "state": "HANDOFF",
+    "push": false,
+    "credit_shown": false,
+    "flags": [
+     "SHORT_HISTORY"
+    ]
+   },
+   "first_run": "added",
+   "first_run_note": "Added on 30 Nov, replacing a case that repeated T02's situation (it passed its first run)."
   },
   {
    "id": "T04",
@@ -171,7 +173,7 @@
   },
   {
    "id": "T10",
-   "title": "Free option first, 0% loan last",
+   "title": "Free option first, 0% loan last and tucked behind 'More options'",
    "type": "credit",
    "scenario": "S03",
    "as_of": "2026-11-24",
@@ -181,27 +183,30 @@
     "push": true,
     "credit_shown": true,
     "first_option": "pause_sip",
-    "flags": []
+    "flags": [],
+    "credit_collapsed": true
    },
    "first_run": "fail",
    "first_run_note": "Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed."
   },
   {
    "id": "T11",
-   "title": "Loan hidden behind 'More options'",
+   "title": "Took a Jupiter Mini Loan 20 days ago: no loan",
    "type": "credit",
-   "scenario": "S03",
+   "scenario": "S04",
    "as_of": "2026-11-24",
-   "input": "iPhone EMI ₹4,999 on the 29th + ₹1,000 SIP on the 28th, balance ₹3,500, no Pot, no recent loans: the 0% loan may be offered, but only behind \"More options\"",
+   "input": "Same shortfall as T10 (iPhone EMI ₹4,999 + ₹1,000 SIP, balance ₹3,500), but a Jupiter Mini Loan 20 days ago",
    "expected": {
     "state": "AT_RISK",
     "push": true,
-    "credit_shown": true,
-    "credit_collapsed": true,
+    "credit_shown": false,
     "first_option": "pause_sip",
-    "flags": []
+    "flags": [
+     "CREDIT_COOLDOWN"
+    ]
    },
-   "first_run": "pass"
+   "first_run": "added",
+   "first_run_note": "Added on 30 Nov, replacing a case that repeated T10's situation (it passed its first run)."
   },
   {
    "id": "T12",

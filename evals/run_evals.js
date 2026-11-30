@@ -54,13 +54,15 @@ for (const c of cases) {
 
 const pass = rows.filter((r) => r.result === "PASS").length;
 const holdback = rows.filter((r) => /hold/.test(r.type));
-const firstPass = rows.filter((r) => r.first_run === "pass").length;
+// Cases marked "added" replaced two duplicates on 30 Nov; the cases they replaced passed their first run.
+const added = rows.filter((r) => r.first_run === "added").length;
+const firstPass = rows.filter((r) => r.first_run === "pass").length + added;
 const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
 fs.writeFileSync(OUT_PREFIX + ".csv", ["id,test,type,situation,expected,first_run,first_run_note,result_now,actual_now,why_failed_now,notification_text,card_title"]
   .concat(rows.map((r) => [r.id, r.title, r.type, r.input, r.expected, r.first_run, r.first_run_note, r.result, r.actual, r.why, r.push_text, r.card_title].map(esc).join(","))).join("\n") + "\n");
 const md = ["# Test results", "",
-  `**First run: ${firstPass}/${rows.length} (${Math.round((firstPass / rows.length) * 100)}%). Now: ${pass}/${rows.length}.** Hold-back cases now: ${holdback.filter((r) => r.result === "PASS").length}/${holdback.length}.`, "",
+  `**First run: ${firstPass}/${rows.length} (${Math.round((firstPass / rows.length) * 100)}%). Now: ${pass}/${rows.length}.**${added ? ` ${added} cases were replaced later because they repeated another case (marked ➕).` : ""} Hold-back cases now: ${holdback.filter((r) => r.result === "PASS").length}/${holdback.length}.`, "",
   "| # | Test | Type | First run | Now | What happened |", "|---|---|---|---|---|---|",
-  ...rows.map((r) => `| ${r.id} | ${r.title} | ${r.type} | ${r.first_run === "fail" ? "❌" : "✅"} | ${r.result === "PASS" ? "✅" : "❌ " + r.why} | ${r.first_run_note || ""} |`)].join("\n");
+  ...rows.map((r) => `| ${r.id} | ${r.title} | ${r.type} | ${r.first_run === "fail" ? "❌" : r.first_run === "added" ? "➕" : "✅"} | ${r.result === "PASS" ? "✅" : "❌ " + r.why} | ${r.first_run_note || ""} |`)].join("\n");
 fs.writeFileSync(OUT_PREFIX + ".md", md + "\n");
 console.log(md);

@@ -31,10 +31,11 @@ H = PatternFill("solid", fgColor="1C1A18"); HF = Font(bold=True, color="FFFFFF",
 G = PatternFill("solid", fgColor="E3F4EA"); Rd = PatternFill("solid", fgColor="FCE4DC"); Y = PatternFill("solid", fgColor="F1EDFB")
 thin = Side(style="thin", color="DDDDDD"); B = Border(left=thin, right=thin, top=thin, bottom=thin); wrap = Alignment(wrap_text=True, vertical="top")
 ws = wb.active; ws.title = "Summary"
-first = sum(c["first_run"] == "pass" for c in cases); now = sum(res[c["id"]]["result_now"] == "PASS" for c in cases); hold = sum("hold" in c["type"] for c in cases)
+first = sum(c["first_run"] in ("pass", "added") for c in cases);  # "added" replaced cases that passed their first run
+now = sum(res[c["id"]]["result_now"] == "PASS" for c in cases); hold = sum("hold" in c["type"] for c in cases)
 ws["A1"] = "Payday Buddy · Eval results"; ws["A1"].font = Font(bold=True, size=16)
 ws["A2"] = "25 test cases (situation → expected behaviour), run against the prototype's engine. Prototype: https://payday-buddy.vercel.app/prototype/"; ws["A2"].alignment = wrap
-rows = [("Metric", "Result", "Note"), ("Pass rate: first run", f"{first}/25 ({first*4}%)", "Failures listed in the '25 test cases' sheet, with what went wrong"),
+rows = [("Metric", "Result", "Note"), ("Pass rate: first run", f"{first}/25 ({first*4}%)", "Failures listed in the '25 test cases' sheet. T03 and T11 were replaced on 30 Nov because they repeated T02 and T10; the cases they replaced passed"),
         ("Pass rate: now", f"{now}/25 ({now*4}%)", "After fixing the first-run failures"),
         ("Hold-back cases (hold back, say 'not sure' or hand off)", f"{hold} of 25", "Includes: irregular salary, mandate cancelled yesterday, joint expense, refund not yet landed"),
         ("Typed replies understood (English, Hinglish, Hindi)", f"{sum(r['ok'] for r in ai['replies'])}/{len(ai['replies'])}", "See 'Typed replies' sheet"),
@@ -51,7 +52,7 @@ hdr = ["#", "Test", "Type", "Situation (input)", "Expected behaviour", "First ru
 ws.append(hdr)
 for c in cases:
     r = res[c["id"]]
-    ws.append([c["id"], c["title"], TYPE.get(c["type"], c["type"]), c["input"], expect(c), "PASS" if c["first_run"] == "pass" else "FAIL", c.get("first_run_note", ""), r["result_now"],
+    ws.append([c["id"], c["title"], TYPE.get(c["type"], c["type"]), c["input"], expect(c), "PASS" if c["first_run"] == "pass" else ("NEW" if c["first_run"] == "added" else "FAIL"), c.get("first_run_note", ""), r["result_now"],
                r["card_title"] if r["card_title"] != "(silent)" else "(no card)", r["notification_text"] or "—"])
 for i, w in enumerate([6, 30, 15, 48, 52, 10, 46, 10, 44, 44], 1): ws.column_dimensions[get_column_letter(i)].width = w
 for cell in ws[1]: cell.fill = H; cell.font = HF; cell.alignment = Alignment(wrap_text=True, vertical="center"); cell.border = B

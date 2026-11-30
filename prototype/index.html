@@ -166,7 +166,7 @@ const CASES = D.cases.concat([
 const EPS = [
   { id: "home", ic: "🏠", name: "Home screen card", when: "The product itself, under the balance. Every state, option and question lives here.", screen: "home",
     sc: [["Covered", "T01"], ["Heads up", "T02"], ["Not sure: flatmate owes", "T16"], ["Owe anyone?", "T22"], ["Irregular salary", "T14"],
-         ["Payment found by AI", "A01"], ["Salary day", "T07"], ["Loan tucked away", "T11"], ["After a bounce", "T09"], ["Before a big payment (use the Pay tab)", "P01"]] },
+         ["Payment found by AI", "A01"], ["Salary day", "T07"], ["Loan tucked away", "T10"], ["Recent Mini Loan: no loan", "T11"], ["New user", "T03"], ["After a bounce", "T09"], ["Before a big payment (use the Pay tab)", "P01"]] },
   { id: "push", ic: "🔔", name: "Push notification", when: "Only when a payment is likely to bounce, max 2 a month. Opens the home card.", screen: "lock",
     sc: [["Right after a big buy", "T04"], ["5 days before the EMI", "T02"], ["Final reminder", "T08"]] },
 ];
@@ -181,7 +181,9 @@ const WHY = {
   T08: "Vikram ignored the first notification and nothing changed. One final reminder the day before. That's the limit.",
   P01: "Sourav is building his family home. Try paying the mason ₹8,000: the app checks his iPhone EMI first. (Interview P2)",
   T07: "Ritika's salary just landed. AI turns this month's debits into a short plan with one tap to ring-fence them.",
-  T11: "Sneha is short and technically eligible for a 0% Mini Loan. It exists, but only behind 'More options'. (Interview P3)",
+  T10: "Sneha is short and technically eligible for a 0% Mini Loan. Skipping a SIP comes first; the loan exists, but only behind 'More options'. (Interview P3)",
+  T11: "Rohan is short in the same way as Sneha, but took a Jupiter Mini Loan 20 days ago. No loan is offered: only free options, and asking the lender for a new date.",
+  T03: "Dev just joined Jupiter: only one salary seen, so his payday isn't known yet. The app doesn't guess. It checks the worst case: covered even with no salary before the EMI.",
   T09: "Vikram ignored both notifications and the EMI bounced. The card limits the damage. No loan is offered.",
 };
 const TOUR = [

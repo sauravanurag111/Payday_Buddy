@@ -23,4 +23,4 @@ That's why the launch plan starts with a silent test on real data.
 
 **What stayed the same:** H1. The stress really is in the last 7–10 days; 4 of 5 said so.
 
-**Tests based on these calls:** 5 of the 25 test cases (T03, T04, T05, T11, T22) come straight from these conversations. They failed on the version built before the calls and pass now ([test results](../evals/results.md)).
+**Tests based on these calls:** 5 of the 25 test cases (T02, T04, T05, T10, T22) come straight from these conversations. They failed on the version built before the calls and pass now ([test results](../evals/results.md)).

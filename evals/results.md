@@ -1,20 +1,20 @@
 # Test results
 
-**First run: 18/25 (72%). Now: 25/25.** Hold-back cases now: 12/12.
+**First run: 18/25 (72%). Now: 25/25.** 2 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 13/13.
 
 | # | Test | Type | First run | Now | What happened |
 |---|---|---|---|---|---|
 | T01 | Covered | happy | ✅ | ✅ |  |
-| T02 | Short, Pot can cover it | main | ✅ | ✅ |  |
-| T03 | Pot offered as a bridge, returns on salary day | main | ✅ | ✅ |  |
+| T02 | Short, Pot can cover it, and the money moves back on salary day | main | ✅ | ✅ |  |
+| T03 | New user: only one salary seen so far | hold back | ➕ | ✅ | Added on 30 Nov, replacing a case that repeated T02's situation (it passed its first run). |
 | T04 | Big purchase today puts a SIP at risk | main | ✅ | ✅ |  |
 | T05 | About to send ₹8,000: check before paying | main | ❌ | ✅ | Failed: offered a loan for a payment not made yet. Fixed: suggests sending less instead. |
 | T06 | EMI found in history, not in the mandate list | main | ❌ | ✅ | Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed. Also: no loan for an EMI we only detected. |
 | T07 | Salary day: set money aside | main | ✅ | ✅ |  |
 | T08 | Ignored once: final reminder the day before | ignored | ✅ | ✅ |  |
 | T09 | Ignored: EMI bounced, damage control | ignored | ✅ | ✅ |  |
-| T10 | Free option first, 0% loan last | credit | ❌ | ✅ | Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed. |
-| T11 | Loan hidden behind 'More options' | credit | ✅ | ✅ |  |
+| T10 | Free option first, 0% loan last and tucked behind 'More options' | credit | ❌ | ✅ | Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed. |
+| T11 | Took a Jupiter Mini Loan 20 days ago: no loan | credit | ➕ | ✅ | Added on 30 Nov, replacing a case that repeated T10's situation (it passed its first run). |
 | T12 | Short every month: no loan | credit | ✅ | ✅ |  |
 | T13 | Recent loan from another app: no loan | credit | ✅ | ✅ |  |
 | T14 | Irregular salary | hold back | ✅ | ✅ |  |

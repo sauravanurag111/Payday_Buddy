@@ -2,7 +2,7 @@ persona_id,label,name,city,monthly_salary,income_band,account_type,data_freshnes
 S01,"Stable, comfortable",Arjun,Pune,42000,< ₹50k,salary,2,0,0,0,False,,16930.0,0,
 S02,Core shortfall (P4-like: rent drains account),Vikram,Bengaluru,32000,< ₹50k,salary,2,3000,0,0,False,,9000,9113.0,2026-11-29
 S03,"Shortfall, SIP + iPhone EMI, no Pot, credit-eligible",Sneha,Hyderabad,38000,< ₹50k,salary,2,0,0,0,False,,9000,11364.0,
-S04,Same as S03 but took Mini Loan 20 days ago,Rohan,Hyderabad,38000,< ₹50k,salary,2,0,0,0,False,20,9000,15674.0,2026-11-29
+S04,Same as S03 but took Mini Loan 20 days ago,Rohan,Hyderabad,38000,< ₹50k,salary,2,0,0,0,False,20,9000,15674.0,
 S05,Recurring deficit (bounced 2 cycles),Imran,Lucknow,30000,< ₹50k,salary,2,0,0,0,False,,3777.0,0.0,2026-08-29 2026-09-29 2026-10-29
 S06,Irregular salary (contract),Meera,Kochi,39333,< ₹50k,salary,2,0,0,0,False,,9000,8144.0,
 S07,Mandate cancelled yesterday,Karan,Noida,65000,₹50k–1L,salary,2,0,0,0,False,,9000,8834.0,
