@@ -86,4 +86,7 @@ const md = ["# Test results", "",
     return `| ${r.id} | ${r.title} | ${r.type} | ${r.first_run === "fail" ? "❌" : r.first_run === "added" ? "➕" : "✅"} | ${r.result === "PASS" ? "✅" : "❌ " + r.why} | ${af ? "❌" : "✅"} | ${r.ai_result === "PASS" ? "✅" : "❌ " + r.ai_why} | ${[r.first_run_note, af ? `AI check: ${af.error} Why: ${af.cause} Fix: ${af.fix}` : ""].filter(Boolean).join(" ")} |`; }),
   "", "## AI layer: first-run failures", "", ...Object.entries(AF).filter(([, v]) => v.first_run === "fail").map(([id, v]) => `- **${id}:** ${v.error} *Why:* ${v.cause} *Fix:* ${v.fix}`)].join("\n");
 fs.writeFileSync(OUT_PREFIX + ".md", md + "\n");
+// For the prototype's test panel: expected vs actual for rules and AI, first run and now
+fs.writeFileSync(OUT_PREFIX + ".json", JSON.stringify(rows.map((r) => ({ id: r.id, rules: { expected: r.expected, actual: r.actual, now: r.result, first: r.first_run, first_note: r.first_run_note, why: r.why },
+  ai: { now: r.ai_result, decision: r.ai_decision, safety: r.ai_safety, meaning: r.ai_meaning, whatif: r.ai_whatif, why: r.ai_why, first: AF[r.id] && AF[r.id].first_run === "fail" ? "fail" : "pass", first_note: AF[r.id] && AF[r.id].first_run === "fail" ? `${AF[r.id].error} Why: ${AF[r.id].cause} Fix: ${AF[r.id].fix}` : "" } })), null, 1) + "\n");
 console.log(md);

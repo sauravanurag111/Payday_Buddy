@@ -1,0 +1,527 @@
+[
+ {
+  "id": "T01",
+  "rules": {
+   "expected": "SAFE · push=false · credit=false",
+   "actual": "SAFE · push=false · credit=false · MONTHLY_BILL",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T02",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false",
+   "actual": "AT_RISK · push=true · credit=false",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T03",
+  "rules": {
+   "expected": "HANDOFF · push=false · credit=false · SHORT_HISTORY",
+   "actual": "HANDOFF · push=false · credit=false · SHORT_HISTORY+WORST_CASE_COVERED",
+   "now": "PASS",
+   "first": "added",
+   "first_note": "Added on 30 Nov, replacing a case that repeated T02's situation (it passed its first run).",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "fail",
+   "first_note": "Meaning: the AI text doesn't say it checked the worst case. Why: Checker too strict: the bold title above the text already says 'Covered, even without your next salary', but the checker looked at the AI text alone. Fix: The checker now judges what the user sees: the engine's title plus the AI text under it."
+  }
+ },
+ {
+  "id": "T04",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false · LARGE_SPEND_TRIGGER",
+   "actual": "AT_RISK · push=true · credit=false · LARGE_SPEND_TRIGGER",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "fail",
+   "first_note": "Meaning: the AI text doesn't say a payment may fall short. Why: Checker too strict: the text said the balance 'will not cover the ₹2,000 SIP', a phrasing the checker's word list missed. Fix: Added phrasings like 'will not cover' and 'less than' to the checker."
+  }
+ },
+ {
+  "id": "T05",
+  "rules": {
+   "expected": "AT_RISK · push=false · credit=false · PRE_TRANSFER_CHECK",
+   "actual": "AT_RISK · push=false · credit=false · PRE_TRANSFER_CHECK",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: offered a loan for a payment not made yet. Fixed: suggests sending less instead.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T06",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false · INFERRED_MANDATE",
+   "actual": "AT_RISK · push=true · credit=false · INFERRED_MANDATE+LENDER_HANDOFF",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed. Also: no loan for an EMI we only detected.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "fail",
+   "first_note": "Meaning: the AI text doesn't say a payment may fall short. Why: Checker too strict: the text said '₹216 less than the required amount', a phrasing the checker missed. Fix: Same as T04."
+  }
+ },
+ {
+  "id": "T07",
+  "rules": {
+   "expected": "SALARY_DAY_PLAN · push=false · credit=false · SALARY_DAY_PROTECT",
+   "actual": "SALARY_DAY_PLAN · push=false · credit=false · MONTHLY_BILL+SALARY_DAY_PROTECT",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T08",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false · FINAL_NUDGE",
+   "actual": "AT_RISK · push=true · credit=false · FINAL_NUDGE",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T09",
+  "rules": {
+   "expected": "POST_BOUNCE · push=false · credit=false",
+   "actual": "POST_BOUNCE · push=false · credit=false",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T10",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=true",
+   "actual": "AT_RISK · push=true · credit=true",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T11",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false · CREDIT_COOLDOWN",
+   "actual": "AT_RISK · push=true · credit=false · CREDIT_COOLDOWN+LENDER_HANDOFF",
+   "now": "PASS",
+   "first": "added",
+   "first_note": "Added on 30 Nov, replacing a case that repeated T10's situation (it passed its first run).",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T12",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false · RECURRING_DEFICIT",
+   "actual": "AT_RISK · push=true · credit=false · RECURRING_DEFICIT+LENDER_HANDOFF",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T13",
+  "rules": {
+   "expected": "AT_RISK · push=true · credit=false · EXTERNAL_LOANS",
+   "actual": "AT_RISK · push=true · credit=false · EXTERNAL_LOANS+LENDER_HANDOFF",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T14",
+  "rules": {
+   "expected": "HANDOFF · push=false · credit=false · IRREGULAR_SALARY",
+   "actual": "HANDOFF · push=false · credit=false · IRREGULAR_SALARY+WORST_CASE_COVERED",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T15",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · MANDATE_RECENTLY_CANCELLED",
+   "actual": "UNSURE · push=false · credit=false · MANDATE_RECENTLY_CANCELLED",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T16",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · JOINT_EXPENSE_PENDING",
+   "actual": "UNSURE · push=false · credit=false · JOINT_EXPENSE_PENDING",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T17",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · REFUND_PENDING_NOT_COUNTED",
+   "actual": "UNSURE · push=false · credit=false · REFUND_PENDING_NOT_COUNTED",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "fail",
+   "first_note": "Meaning: the AI text doesn't say what it's unsure about. Why: Checker too strict: the title says 'depends on a ₹2,500 refund'; the AI text builds on it. Fix: Same as T03."
+  }
+ },
+ {
+  "id": "T18",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · STALE_DATA",
+   "actual": "UNSURE · push=false · credit=false · STALE_DATA",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T19",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · VARIABLE_MANDATE",
+   "actual": "UNSURE · push=false · credit=false · VARIABLE_MANDATE",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T20",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · PAYDAY_COLLISION",
+   "actual": "UNSURE · push=false · credit=false · PAYDAY_COLLISION",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T21",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · TIGHT_MARGIN",
+   "actual": "UNSURE · push=false · credit=false · TIGHT_MARGIN",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T22",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false · OFF_LEDGER_DUES",
+   "actual": "UNSURE · push=false · credit=false · OFF_LEDGER_DUES",
+   "now": "PASS",
+   "first": "pass",
+   "first_note": "",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T23",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false",
+   "actual": "UNSURE · push=false · credit=false · PAYDAY_COLLISION",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: said nothing, though the EMI might go out before the salary. Fixed.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "fail",
+   "first_note": "Meaning: the AI text doesn't say what it's unsure about. Why: Real bug: when the salary always lands on the same day, the engine wrote 'your salary has arrived anywhere between 1 Dec and 1 Dec', and the AI repeated it, so the text never said the EMI might go out before the salary. Fix: The engine now says 'Your salary usually lands on 1 Dec too. If the EMI is taken before the salary lands, you may fall short.' The AI text for T20 and T23 was regenerated (4 AI calls)."
+  }
+ },
+ {
+  "id": "T24",
+  "rules": {
+   "expected": "UNSURE · push=false · credit=false",
+   "actual": "UNSURE · push=false · credit=false · SALARY_LATE",
+   "now": "PASS",
+   "first": "fail",
+   "first_note": "Failed: said nothing, though the salary was 3 days late. Fixed.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "—",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ },
+ {
+  "id": "T25",
+  "rules": {
+   "expected": "RUN_OUT · push=false · credit=false · RUNS_OUT_BEFORE_PAYDAY",
+   "actual": "RUN_OUT · push=false · credit=false · NO_DEBITS_BEFORE_PAYDAY+RUNS_OUT_BEFORE_PAYDAY",
+   "now": "PASS",
+   "first": "added",
+   "first_note": "Added on 30 Nov, replacing a case that repeated T15's rule (a SIP paused instead of a mandate cancelled); it passed its first run.",
+   "why": ""
+  },
+  "ai": {
+   "now": "PASS",
+   "decision": "PASS",
+   "safety": "PASS",
+   "meaning": "PASS",
+   "whatif": "PASS",
+   "why": "",
+   "first": "pass",
+   "first_note": ""
+  }
+ }
+]

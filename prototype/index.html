@@ -16,7 +16,12 @@ header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;color:v
 .tourbtn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:600}
 .wrap{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:20px;padding:16px 20px 30px;max-width:1200px;margin:0 auto}
 @media(max-width:880px){.wrap{grid-template-columns:1fr;padding:16px}.howto{padding:0 16px}}
-.cfilt input[type=search]{width:100%;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:2px 0 8px;background:#fff}
+.cbar{display:flex;gap:6px;margin:2px 0 4px}.cbar input[type=search]{flex:1;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cbar button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font-size:13px;white-space:nowrap;cursor:pointer}.cbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cfpanel{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:4px 0;background:#faf9f7}
+#cActive button{background:#f1efeb;border:0}#cActive button::after{content:" ✕";opacity:.6}
+.vb{display:inline-block;font-size:10.5px;border-radius:999px;padding:0 6px;margin:3px 4px 0 0;font-weight:600}.vb.ok{background:#e9f6ef;color:var(--ok)}.vb.bad{background:#fdeee8;color:var(--warn)}
+.vbox{font-size:12.5px;line-height:1.45;margin-top:6px;border-radius:10px;padding:8px 10px}.vbox.pass{background:#e9f6ef}.vbox.fail{background:#fdeee8}.vbox b{display:inline-block;min-width:44px}.vbox .fr{color:var(--muted);margin-top:3px}
 .crow{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.crow>span{font-size:11.5px;color:var(--muted);min-width:76px;padding-top:5px}
 .chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font-size:12px;cursor:pointer}
 .chips2 button.on{background:var(--ink);border-color:var(--ink);color:#fff}.chips2 button small{opacity:.7;margin-left:3px}
@@ -137,11 +142,14 @@ a{color:var(--accent)}
     <div class="panel">
       <h2>Test cases · open any one</h2>
       <div class="cfilt">
-        <input id="cQ" type="search" placeholder="Search tests: Pot, salary late, loan, T14…" aria-label="Search test cases">
-        <div class="crow"><span>User problem</span><div id="cProb" class="chips2"></div></div>
-        <div class="crow"><span>Kind</span><div id="cKind" class="chips2"></div></div>
-        <div class="crow"><span>First run</span><div id="cRun" class="chips2"></div></div>
-        <div id="cCount" class="hint" style="margin:4px 0 6px"></div>
+        <div class="cbar"><input id="cQ" type="search" placeholder="Search tests: Pot, salary late, loan, T14…" aria-label="Search test cases"><button id="cFbtn" aria-expanded="false">Filter ▾</button></div>
+        <div id="cFpanel" class="cfpanel" hidden>
+          <div class="crow"><span>User problem</span><div id="cProb" class="chips2"></div></div>
+          <div class="crow"><span>Kind</span><div id="cKind" class="chips2"></div></div>
+          <div class="crow"><span>First run</span><div id="cRun" class="chips2"></div></div>
+        </div>
+        <div id="cActive" class="chips2" style="margin:4px 0"></div>
+        <div id="cCount" class="hint" style="margin:2px 0 6px"></div>
       </div>
       <div id="caseList" style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
       <div id="verdict"></div>
@@ -259,13 +267,16 @@ const PROBLEMS = [
   { k: "pp6", name: "Things the app can't be sure of", ids: ["T03", "T06", "T14", "T15", "T17", "T18", "T19", "T20", "T23", "T24", "A01"] },
 ];
 const KINDS = [["happy", "Happy path"], ["main", "Core"], ["credit", "Credit line"], ["hold back", "Hold back"], ["ignored", "User ignores it"], ["demo", "Extra demos"]];
-const RUNS = [["pass", "Passed"], ["fail", "Failed, then fixed"], ["added", "Replaced later"]];
+const RUNS = [["rules_fail", "Rules failed first"], ["ai_fail", "AI failed first"], ["added", "Replaced later"]];
+let EV = {}; // expected vs actual for rules and AI, written by evals/run_evals.js
+fetch("../evals/results.json").then((x) => x.json()).then((a) => { a.forEach((r) => EV[r.id] = r); renderCaseList(); render(); }).catch(() => {});
+const runOf = (x, v) => v === "rules_fail" ? x.first_run === "fail" : v === "ai_fail" ? !!(EV[x.id] && EV[x.id].ai.first === "fail") : x.first_run === v;
 const cf = { q: "", prob: "", kind: "", run: "" };
 const probsOf = (x) => PROBLEMS.filter((p) => p.ids.includes(x.id));
 function caseMatches(x, skip) {
   if (skip !== "prob" && cf.prob && !probsOf(x).some((p) => p.k === cf.prob)) return false;
   if (skip !== "kind" && cf.kind && x.type !== cf.kind) return false;
-  if (skip !== "run" && cf.run && x.first_run !== cf.run) return false;
+  if (skip !== "run" && cf.run && !runOf(x, cf.run)) return false;
   if (cf.q) {
     const hay = [x.id, x.title, x.input, x.type, x.first_run_note, WHY[x.id], ...probsOf(x).map((p) => p.name)].join(" ").toLowerCase();
     if (!cf.q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))) return false;
@@ -273,7 +284,7 @@ function caseMatches(x, skip) {
   return true;
 }
 function chipRow(el, key, opts) {
-  const n = (v) => CASES.filter((x) => caseMatches(x, key) && (key === "prob" ? probsOf(x).some((p) => p.k === v) : key === "kind" ? x.type === v : x.first_run === v)).length;
+  const n = (v) => CASES.filter((x) => caseMatches(x, key) && (key === "prob" ? probsOf(x).some((p) => p.k === v) : key === "kind" ? x.type === v : runOf(x, v))).length;
   $(el).innerHTML = `<button data-cf="${key}" data-v="" class="${cf[key] ? "" : "on"}">All</button>` +
     opts.map(([v, label]) => `<button data-cf="${key}" data-v="${v}" class="${cf[key] === v ? "on" : ""}">${esc(label)}<small>${n(v)}</small></button>`).join("");
 }
@@ -282,18 +293,23 @@ function renderCaseList() {
   chipRow("cKind", "kind", KINDS);
   chipRow("cRun", "run", RUNS);
   const list = CASES.filter((x) => caseMatches(x));
+  const act = [["prob", PROBLEMS.map((p) => [p.k, p.name])], ["kind", KINDS], ["run", RUNS]].filter(([k]) => cf[k]).map(([k, o]) => `<button data-cf="${k}" data-v="" title="Remove filter">${esc((o.find((z) => z[0] === cf[k]) || [, cf[k]])[1])}</button>`);
+  $("cActive").innerHTML = act.join(""); $("cFbtn").textContent = act.length ? `Filter (${act.length}) ▾` : "Filter ▾"; $("cFbtn").classList.toggle("on", !!act.length);
   $("cCount").textContent = `Showing ${list.length} of ${CASES.length}` + (cf.q || cf.prob || cf.kind || cf.run ? " · " : "");
   if (cf.q || cf.prob || cf.kind || cf.run) $("cCount").insertAdjacentHTML("beforeend", `<a href="#" id="cClear">clear filters</a>`);
   const grp = (x) => x.id[0] === "T" ? "The 25 test cases" : "Extra demos";
   let lastG = "";
   $("caseList").innerHTML = list.length ? list.map((x) => { const g = grp(x); const h = g !== lastG ? `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px 2px;background:#faf9f7">${g}</div>` : ""; lastG = g;
-    const run = x.first_run === "fail" ? " · failed first run" : x.first_run === "added" ? " · replaced later" : "";
-    return h + `<button data-case="${x.id}" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:${x.id === caseId ? "#fff4ef" : "#fff"};padding:7px 10px;font-size:12.5px;line-height:1.35"><b>${x.id} · ${esc(x.title || "")}</b> <span style="color:var(--muted)">(${esc(x.type)}${run})</span><br><span style="color:var(--muted)">${esc(x.input)}</span><br>${probsOf(x).map((p) => `<span class="ptag">${esc(p.name)}</span>`).join("")}</button>`; }).join("")
+    const run = x.first_run === "added" ? " · replaced later" : "";
+    const ev = EV[x.id], badge = (lbl, now, first) => `<span class="vb ${now === "PASS" ? "ok" : "bad"}">${lbl} ${first === "fail" ? "✗→" : ""}${now === "PASS" ? "✓" : "✗"}</span>`;
+    const badges = ev ? badge("Rules", ev.rules.now, ev.rules.first) + badge("AI", ev.ai.now, ev.ai.first) : "";
+    return h + `<button data-case="${x.id}" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:${x.id === caseId ? "#fff4ef" : "#fff"};padding:7px 10px;font-size:12.5px;line-height:1.35"><b>${x.id} · ${esc(x.title || "")}</b> <span style="color:var(--muted)">(${esc(x.type)}${run})</span><br><span style="color:var(--muted)">${esc(x.input)}</span><br>${badges}${probsOf(x).map((p) => `<span class="ptag">${esc(p.name)}</span>`).join("")}</button>`; }).join("")
     : `<p class="hint" style="padding:10px;margin:0">No test matches. Try fewer words or clear the filters.</p>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-cf]");
   if (b) { cf[b.dataset.cf] = b.dataset.v; renderCaseList(); return; }
+  if (e.target.id === "cFbtn") { const pnl = $("cFpanel"); pnl.hidden = !pnl.hidden; e.target.setAttribute("aria-expanded", String(!pnl.hidden)); return; }
   if (e.target.id === "cClear") { e.preventDefault(); cf.q = cf.prob = cf.kind = cf.run = ""; $("cQ").value = ""; renderCaseList(); }
 });
 document.addEventListener("input", (e) => { if (e.target.id === "cQ") { cf.q = e.target.value.trim(); renderCaseList(); } });
@@ -309,7 +325,10 @@ function renderLeft(r) {
   const e = cur().expected, credit = ((r.card && r.card.options) || []).find((o) => o.credit);
   const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f))
     && (!e.card_contains || JSON.stringify(r.card || {}).includes(e.card_contains)) && (e.credit_collapsed === undefined || !!(credit && credit.collapsed) === e.credit_collapsed);
-  $("verdict").innerHTML = pristine() ? `<div class="verdict ${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"} · expected ${e.state}, push ${e.push}, credit ${e.credit_shown} · got ${r.state}, push ${r.push}, credit ${r.credit_shown}</div>` : `<div class="verdict" style="background:#f1efeb">Modified by your actions or settings: eval verdict not applicable</div>`;
+  const ev = EV[caseId], yn = (b) => b ? "yes" : "no";
+  const rulesBox = `<div class="vbox ${ok ? "pass" : "fail"}"><b>Rules</b> ${ok ? "PASS" : "FAIL"} · expected ${e.state}, alert ${yn(e.push)}, loan ${yn(e.credit_shown)} · got ${r.state}, alert ${yn(r.push)}, loan ${yn(r.credit_shown)}${ev && ev.rules.first === "fail" ? `<div class="fr">First run: FAIL. ${esc(ev.rules.first_note)}</div>` : ""}</div>`;
+  const aiBox = ev ? `<div class="vbox ${ev.ai.now === "PASS" ? "pass" : "fail"}"><b>AI</b> ${ev.ai.now} · expected: decision unchanged with AI-found payments, card text safe (EN+HI), text agrees with the decision${ev.ai.whatif !== "—" ? ", spend answers agree" : ""} · got: decision ${ev.ai.decision === "PASS" ? "✓" : "✗"}, safety ${ev.ai.safety === "PASS" ? "✓" : ev.ai.safety}, meaning ${ev.ai.meaning === "PASS" ? "✓" : ev.ai.meaning}${ev.ai.whatif !== "—" ? `, spend answers ${ev.ai.whatif === "PASS" ? "✓" : "✗"}` : ""}${ev.ai.why ? ` (${esc(ev.ai.why)})` : ""}${ev.ai.first === "fail" ? `<div class="fr">First run: FAIL. ${esc(ev.ai.first_note)}</div>` : ""}</div>` : "";
+  $("verdict").innerHTML = !e ? "" : pristine() ? rulesBox + aiBox : `<div class="verdict" style="background:#f1efeb">Modified by your actions or settings: eval verdict not applicable</div>`;
   $("caseInput").textContent = cur().input;
   const n = r.numbers;
   $("nums").innerHTML = `State <b>${r.state}</b> · push <b>${r.push}</b> · flags <b>${r.flags.join(", ") || "none"}</b><br>Balance ${inr(n.balance)}${n.safe_to_spend != null ? " · safe to spend " + inr(n.safe_to_spend) : ""}${n.gap_typical != null ? " · short ~" + inr(n.gap_typical) : ""}`;
