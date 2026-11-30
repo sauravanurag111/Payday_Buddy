@@ -16,6 +16,11 @@ header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;color:v
 .tourbtn{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 16px;font-weight:600}
 .wrap{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:20px;padding:16px 20px 30px;max-width:1200px;margin:0 auto}
 @media(max-width:880px){.wrap{grid-template-columns:1fr;padding:16px}.howto{padding:0 16px}}
+.cfilt input[type=search]{width:100%;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:2px 0 8px;background:#fff}
+.crow{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.crow>span{font-size:11.5px;color:var(--muted);min-width:76px;padding-top:5px}
+.chips2{display:flex;flex-wrap:wrap;gap:5px}.chips2 button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font-size:12px;cursor:pointer}
+.chips2 button.on{background:var(--ink);border-color:var(--ink);color:#fff}.chips2 button small{opacity:.7;margin-left:3px}
+.ptag{display:inline-block;font-size:10.5px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin:3px 4px 0 0;color:var(--muted)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 4px}.panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 10px}
 .ep{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;cursor:pointer;background:#fff;width:100%;text-align:left}
@@ -127,7 +132,14 @@ a{color:var(--accent)}
   <div class="rvgrid">
     <div class="panel">
       <h2>Test cases · open any one</h2>
-      <div id="caseList" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
+      <div class="cfilt">
+        <input id="cQ" type="search" placeholder="Search tests: Pot, salary late, loan, T14…" aria-label="Search test cases">
+        <div class="crow"><span>User problem</span><div id="cProb" class="chips2"></div></div>
+        <div class="crow"><span>Kind</span><div id="cKind" class="chips2"></div></div>
+        <div class="crow"><span>First run</span><div id="cRun" class="chips2"></div></div>
+        <div id="cCount" class="hint" style="margin:4px 0 6px"></div>
+      </div>
+      <div id="caseList" style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px"></div>
       <div id="verdict"></div>
       <p class="hint" id="caseInput" style="margin-top:8px"></p>
     </div>
@@ -232,6 +244,56 @@ function go(epId, cId, keepTour) {
 }
 
 // ---------- Left panel ----------
+// ---------- Test-case search and filters (reviewer panel) ----------
+// User problems = the pain points from the 5 calls and the brief; each test is tagged with the ones it checks.
+const PROBLEMS = [
+  { k: "pp1", name: "Big spend breaks the month", ids: ["T04", "T05", "T08", "T09", "P01"] },
+  { k: "pp2", name: "No view of what's committed", ids: ["T01", "T02", "T07", "T21", "T25"] },
+  { k: "pp3", name: "Debts the bank can't see", ids: ["T16", "T22"] },
+  { k: "pp4", name: "Savings feel like failing", ids: ["T02"] },
+  { k: "pp5", name: "Loan pushing", ids: ["T05", "T10", "T11", "T12", "T13"] },
+  { k: "pp6", name: "Things the app can't be sure of", ids: ["T03", "T06", "T14", "T15", "T17", "T18", "T19", "T20", "T23", "T24", "A01"] },
+];
+const KINDS = [["happy", "Happy path"], ["main", "Core"], ["credit", "Credit line"], ["hold back", "Hold back"], ["ignored", "User ignores it"], ["demo", "Extra demos"]];
+const RUNS = [["pass", "Passed"], ["fail", "Failed, then fixed"], ["added", "Replaced later"]];
+const cf = { q: "", prob: "", kind: "", run: "" };
+const probsOf = (x) => PROBLEMS.filter((p) => p.ids.includes(x.id));
+function caseMatches(x, skip) {
+  if (skip !== "prob" && cf.prob && !probsOf(x).some((p) => p.k === cf.prob)) return false;
+  if (skip !== "kind" && cf.kind && x.type !== cf.kind) return false;
+  if (skip !== "run" && cf.run && x.first_run !== cf.run) return false;
+  if (cf.q) {
+    const hay = [x.id, x.title, x.input, x.type, x.first_run_note, WHY[x.id], ...probsOf(x).map((p) => p.name)].join(" ").toLowerCase();
+    if (!cf.q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w))) return false;
+  }
+  return true;
+}
+function chipRow(el, key, opts) {
+  const n = (v) => CASES.filter((x) => caseMatches(x, key) && (key === "prob" ? probsOf(x).some((p) => p.k === v) : key === "kind" ? x.type === v : x.first_run === v)).length;
+  $(el).innerHTML = `<button data-cf="${key}" data-v="" class="${cf[key] ? "" : "on"}">All</button>` +
+    opts.map(([v, label]) => `<button data-cf="${key}" data-v="${v}" class="${cf[key] === v ? "on" : ""}">${esc(label)}<small>${n(v)}</small></button>`).join("");
+}
+function renderCaseList() {
+  chipRow("cProb", "prob", PROBLEMS.map((p) => [p.k, p.name]));
+  chipRow("cKind", "kind", KINDS);
+  chipRow("cRun", "run", RUNS);
+  const list = CASES.filter((x) => caseMatches(x));
+  $("cCount").textContent = `Showing ${list.length} of ${CASES.length}` + (cf.q || cf.prob || cf.kind || cf.run ? " · " : "");
+  if (cf.q || cf.prob || cf.kind || cf.run) $("cCount").insertAdjacentHTML("beforeend", `<a href="#" id="cClear">clear filters</a>`);
+  const grp = (x) => x.id[0] === "T" ? "The 25 test cases" : "Extra demos";
+  let lastG = "";
+  $("caseList").innerHTML = list.length ? list.map((x) => { const g = grp(x); const h = g !== lastG ? `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px 2px;background:#faf9f7">${g}</div>` : ""; lastG = g;
+    const run = x.first_run === "fail" ? " · failed first run" : x.first_run === "added" ? " · replaced later" : "";
+    return h + `<button data-case="${x.id}" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:${x.id === caseId ? "#fff4ef" : "#fff"};padding:7px 10px;font-size:12.5px;line-height:1.35"><b>${x.id} · ${esc(x.title || "")}</b> <span style="color:var(--muted)">(${esc(x.type)}${run})</span><br><span style="color:var(--muted)">${esc(x.input)}</span><br>${probsOf(x).map((p) => `<span class="ptag">${esc(p.name)}</span>`).join("")}</button>`; }).join("")
+    : `<p class="hint" style="padding:10px;margin:0">No test matches. Try fewer words or clear the filters.</p>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cf]");
+  if (b) { cf[b.dataset.cf] = b.dataset.v; renderCaseList(); return; }
+  if (e.target.id === "cClear") { e.preventDefault(); cf.q = cf.prob = cf.kind = cf.run = ""; $("cQ").value = ""; renderCaseList(); }
+});
+document.addEventListener("input", (e) => { if (e.target.id === "cQ") { cf.q = e.target.value.trim(); renderCaseList(); } });
+
 function renderLeft(r) {
   $("eps").innerHTML = EPS.map((e) => `<button class="ep ${e.id === ep ? "on" : ""}" data-ep="${e.id}"><span class="ic">${e.ic}</span><span><b>${e.name}</b><small>${e.when}</small></span></button>
     ${e.id === ep ? `<div class="sc">${e.sc.map(([l, c]) => `<button class="${c === caseId ? "on" : ""}" data-c="${c}">${l}</button>`).join("")}</div>` : ""}`).join("");
@@ -239,10 +301,7 @@ function renderLeft(r) {
   $("who").innerHTML = `<div class="nm">${p.name || p.label}, ${p.city}</div><div class="tags"><span>Salary ${inr(p.monthly_salary)}/mo</span><span>Band ${p.income_band}</span><span>${p.account_type === "salary" ? "Jupiter salary account" : "Regular account"}</span>${+p.pot ? `<span>Pot ${inr(p.pot)}</span>` : ""}${+p.liquid_fund ? `<span>Liquid fund ${inr(p.liquid_fund)}</span>` : ""}${+p.jewels_inr ? `<span>Jewels ${inr(p.jewels_inr)}</span>` : ""}</div>`;
   $("why").innerHTML = (WHY[caseId] || cur().input) + (pristine() ? "" : " <i>(You've changed something; the card reflects it.)</i>");
   // reviewer
-  const grp = (x) => x.id[0] === "T" ? "The 25 test cases" : "Extra demos";
-  let lastG = "";
-  $("caseList").innerHTML = CASES.map((x) => { const g = grp(x); const h = g !== lastG ? `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px 2px;background:#faf9f7">${g}</div>` : ""; lastG = g;
-    return h + `<button data-case="${x.id}" style="display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:${x.id === caseId ? "#fff4ef" : "#fff"};padding:7px 10px;font-size:12.5px;line-height:1.35"><b>${x.id} · ${esc(x.title || "")}</b> <span style="color:var(--muted)">(${esc(x.type)})</span><br><span style="color:var(--muted)">${esc(x.input)}</span></button>`; }).join("");
+  renderCaseList();
   const e = cur().expected, credit = ((r.card && r.card.options) || []).find((o) => o.credit);
   const ok = r.state === e.state && r.push === e.push && r.credit_shown === e.credit_shown && e.flags.every((f) => r.flags.includes(f))
     && (!e.card_contains || JSON.stringify(r.card || {}).includes(e.card_contains)) && (e.credit_collapsed === undefined || !!(credit && credit.collapsed) === e.credit_collapsed);
