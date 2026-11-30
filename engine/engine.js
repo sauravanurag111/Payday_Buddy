@@ -417,7 +417,8 @@
           ? `Tomorrow: your ${inr(f.amount)} ${shortName(f.name)}. Balance is ${inr(balance)}, about ${inr(base.fail50)} short. ${opts.nonCreditCount} way${opts.nonCreditCount === 1 ? "" : "s"} to cover it.`
           : `Your ${inr(f.amount)} ${shortName(f.name)} on ${fmt(f.due)} may not go through: you're likely about ${inr(base.fail50)} short. Tap to see your options.`;
       }
-    } else trace.push(`Debit is ${daysTo}d away (> ${P(policy, "nudge_days_before_debit")}): in-app card, no push yet`);
+    } else { trace.push(`Debit is ${daysTo}d away (> ${P(policy, "nudge_days_before_debit")}): in-app card, no push yet`); out.numbers.alert_on = iso(addDays(f.due, -P(policy, "nudge_days_before_debit"))); }
+    out.numbers.alert_window_days = P(policy, "nudge_days_before_debit");
 
     out.credit_shown = opts.list.some((o) => o.key === "mini_loan");
     out.card = {

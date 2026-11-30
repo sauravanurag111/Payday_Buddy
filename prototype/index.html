@@ -107,7 +107,7 @@ a{color:var(--accent)}
         <label><input type="checkbox" id="fNoPush"> No push notifications allowed</label>
         <label><input type="checkbox" id="fNoCredit"> Never show any credit option</label>
         <div class="grp">Timing</div>
-        <label>Warn <select id="fNudge"><option>3</option><option selected>5</option><option>7</option></select> days before a debit (if nothing earlier triggers it)</label>
+        <label>Warn <select id="fNudge"><option>3</option><option selected>5</option><option>7</option></select> days before a debit (if nothing earlier triggers it). <span style="color:var(--muted)">Changes when the alert is sent, shown at the top of the card. Try "Heads up" with 3.</span></label>
         <div class="grp">Budget</div>
         <label><select id="fTier"><option value="full" selected>Full design · ≈₹1.04 / user / month</option><option value="cap050">Cap cut to ₹0.50 (AI wording, Q&amp;A, typed replies off)</option></select></label>
         <div class="grp">AI</div>
@@ -343,7 +343,7 @@ function render() {
   if (lockOpen) {
     lock.style.display = "block";
     lock.innerHTML = `<div class="t">9:41</div><div class="d">${new Date(c.as_of + "T00:00:00Z").toUTCString().slice(0, 11)}</div>
-      ${r.push ? `<div class="notif" id="notif"><b>Jupiter · now</b>${esc(r.push_text)}</div>` : `<div class="none">No notification.<br>${$("fNoPush").checked ? "Compliance switched notifications off, so the user sees the card next time they open the app." : "Payday Buddy only notifies when a debit is likely to bounce, and at most twice a cycle."}</div><button class="btn sec" id="openApp" style="margin-top:20px">Open Jupiter</button>`}`;
+      ${r.push ? `<div class="notif" id="notif"><b>Jupiter · now</b>${esc(r.push_text)}</div>` : `<div class="none">No notification.<br>${$("fNoPush").checked ? "Compliance switched notifications off, so the user sees the card next time they open the app." : (r.numbers.alert_on ? `Too early. With a ${r.numbers.alert_window_days}-day warning, the alert comes on ${fmtD(r.numbers.alert_on)}. Change "Warn … days before" to see it.` : "Payday Buddy only notifies when a debit is likely to bounce, and at most twice a cycle.")}</div><button class="btn sec" id="openApp" style="margin-top:20px">Open Jupiter</button>`}`;
   } else lock.style.display = "none";
   const s = $("scr");
   const hd = `<div class="apphd"><div class="hi">Good morning<b>${esc(p.name || "there")}</b></div><button class="av" id="avatar" title="Settings">⚙</button></div>`;
@@ -382,7 +382,8 @@ function cardHTML(r) {
   const opts = (k.options || []).map((o, i) => (o.collapsed && !showMore) ? "" :
     `<button class="opt ${o.credit ? "credit" : ""}" data-o="${i}"><div class="top"><div class="l">${esc(o.label)}</div>${o.cost ? `<span class="c">${esc(o.cost)}</span>` : ""}</div>${o.sub ? `<div class="s">${esc(o.sub)}</div>` : ""}</button>`).join("");
   const nMore = (k.options || []).filter((o) => o.collapsed).length;
-  return `<div class="card ${k.tone}" id="card"><div class="tag">${TAG[k.tone] || "Payday Buddy"}</div><h3>${esc(k.title)}</h3>
+  const n = r.numbers, al = r.state !== "AT_RISK" ? "" : r.push ? `🔔 Alert sent today` : n.alert_on ? `No alert yet · with a ${n.alert_window_days}-day warning, it comes on ${fmtD(n.alert_on)}` : r.flags.includes("PUSH_CAP_REACHED") ? "No alert · this month's limit of alerts is used" : (pushesOv !== null || cur().context && cur().context.in_app || planned || ious.length) ? "No alert · you're already in the app" : $("fNoPush").checked ? "No alert · notifications are switched off" : "";
+  return `<div class="card ${k.tone}" id="card"><div class="tag">${TAG[k.tone] || "Payday Buddy"}</div>${al ? `<div style="font-size:11.5px;color:var(--muted);margin:-2px 0 4px">${al}</div>` : ""}<h3>${esc(k.title)}</h3>
     <p class="body" id="cbody">${esc(k.body)}</p>
     ${k.note ? `<p class="body" style="font-size:12.5px;background:#f4f2ee;border-radius:8px;padding:6px 8px;margin-top:6px">${esc(k.note)}</p>` : ""}
     ${k.uncertain && capped() ? `<ul style="font-size:13px;margin:4px 0 8px;padding-left:18px">${k.uncertain.map((u) => `<li>${esc(u)}</li>`).join("")}</ul>` : ""}
