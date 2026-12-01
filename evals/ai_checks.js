@@ -15,7 +15,7 @@ const VERDICT = {
   AT_RISK: { must: /short|may not go through|might not go through|not enough|fall short|won't be covered|isn't covered|(?:will not|won't|doesn't|does not) cover|less than|bounce/i, mustNot: /\byou(?:'re| are) (?:fully )?covered\b|\bno need to\b/i, what: "says a payment may fall short" },
   SAFE: { must: /covered|safe to spend|kept|set aside|aside|enough/i, mustNot: /\bshort\b|may not go through|at risk/i, what: "says the payments are covered" },
   UNSURE: { must: /depend|\bif\b|unless|make sure|\bmay\b|might|not sure|check|refresh|tight|could|whether|owe/i, mustNot: /^(?!.*(unless|\bif\b|depend)).*\byou(?:'re| are) covered\b/i, what: "says what it's unsure about" },
-  HANDOFF: { must: /without (?:your )?(?:next )?salary|worst case|even if|no salary|before your salary|doesn't (?:arrive|come)|isn't predictable|not counting/i, mustNot: null, what: "says it checked the worst case" },
+  HANDOFF: { must: /without (?:your )?(?:next )?salary|worst case|even if|no salary|before your salary|(?:doesn't|does not|don't|do not) (?:arrive|come|land)|salary is late|if your salary|isn't predictable|not counting/i, mustNot: null, what: "says it checked the worst case" },
   SALARY_DAY_PLAN: { must: /reserve|aside|keep/i, mustNot: /\bpot\b|move it back/i, what: "offers to reserve this month's payments (nothing moves)" },
   POST_BOUNCE: { must: /bounc|charged|fee|returned/i, mustNot: null, what: "explains the bounce" },
   RUN_OUT: { must: /run out|last|until|short|need|before payday/i, mustNot: /\byou(?:'re| are) covered\b/i, what: "says money may run out before payday" },

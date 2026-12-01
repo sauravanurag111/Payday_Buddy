@@ -2,7 +2,7 @@
 
 Every scenario is checked twice: **rules** (the decision: state, alert, loan, first option; plain code) and **AI** (the same case with the AI-found payments, and the AI's words for that card).
 
-**Rules: first run 18/25 (72%), now 25/25.** 3 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 12/12.
+**Rules: first run 18/25 (72%), now 25/25.** 4 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 12/12.
 
 **AI: first run 20/25 (80%), now 25/25.** Decision still right with the AI-found payments: 25/25 · AI card text passes the safety check (English + Hindi): 25/25 · AI text agrees with the decision: 25/25 · "Can I spend ₹X?" answers agree with the engine: 12/12
 
@@ -27,7 +27,7 @@ Every scenario is checked twice: **rules** (the decision: state, alert, loan, fi
 | T17 | Refund not arrived yet | hold back | ✅ | ✅ | ❌ | ✅ | AI check: Meaning: the AI text doesn't say what it's unsure about. Why: Checker too strict: the title says 'depends on a ₹2,500 refund'; the AI text builds on it. Fix: Same as T03. |
 | T18 | Account data 2 days old | hold back | ✅ | ✅ | ✅ | ✅ |  |
 | T19 | Card bill amount varies | hold back | ❌ | ✅ | ✅ | ✅ | Failed: a bug in reading the data made every EMI and SIP look unknown. Fixed. |
-| T20 | EMI and salary on almost the same day | hold back | ✅ | ✅ | ✅ | ✅ |  |
+| T20 | Irregular salary, and short in the worst case | hold back | ➕ | ✅ | ✅ | ✅ | Added on 1 Dec, replacing a case that repeated T23's rule (an EMI on or near payday); it passed its first run. |
 | T21 | Just enough, very tight | hold back | ✅ | ✅ | ✅ | ✅ |  |
 | T22 | May owe a flatmate (Splitwise) | hold back | ✅ | ✅ | ✅ | ✅ |  |
 | T23 | EMI due on payday itself | hold back | ❌ | ✅ | ❌ | ✅ | Failed: said nothing, though the EMI might go out before the salary. Fixed. AI check: Meaning: the AI text doesn't say what it's unsure about. Why: Real bug: when the salary always lands on the same day, the engine wrote 'your salary has arrived anywhere between 1 Dec and 1 Dec', and the AI repeated it, so the text never said the EMI might go out before the salary. Fix: The engine now says 'Your salary usually lands on 1 Dec too. If the EMI is taken before the salary lands, you may fall short.' The AI text for T20 and T23 was regenerated (4 AI calls). |

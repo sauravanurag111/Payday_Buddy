@@ -137,6 +137,8 @@ PERSONAS = {
  "S32": P(name="Arnav", city="Bhopal", label="SIP paused 2 days ago", salary_amount=58000,
           mandates=[EMI_BIKE, dict(SIP, amount=2500, day=27, status="paused", status_changed_on="2026-11-22")],
           spend_per_day=250, target=("2026-11-24", 6600)),
+ "S33": P(name="Farhan", city="Indore", label="Irregular salary, worst case not covered", salary_credits=[("2026-09-05", 34000), ("2026-10-12", 47000), ("2026-11-18", 26000)],
+          employer="PIXELCRAFT STUDIO", mandates=[EMI_BIKE], target=("2026-11-24", 2500), pots={"pot": 1500, "liquid_fund": 0, "jewels": 0, "super_pot": 0}),
  "S25": P(name="Prakash", city="Chennai", salary_amount=160000, label="Big gap, not a salary account", account_type="regular", mandates=[dict(EMI_BIKE, merchant="SBI HOME LOAN EMI", amount=9000)],
           spend_per_day=250, target=("2026-11-24", 3500), pots={"pot": 1000, "liquid_fund": 0, "jewels": 0, "super_pot": 0}, opening=16000),
 }

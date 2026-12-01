@@ -99,6 +99,7 @@ function guardExplanation(text, payload) {
   const names = (JSON.stringify(payload).match(/[A-Za-z][A-Za-z .&-]*(?:LOAN|FINANCE|FIN|CREDIT|CAPITAL)[A-Za-z .&-]*/gi) || []).sort((a, b) => b.length - a.length);
   for (const n of names) scrubbed = scrubbed.split(n.trim()).join(" ").replace(new RegExp(n.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
   scrubbed = scrubbed.replace(/credit (report|score|bureau|history)|क्रेडिट (रिपोर्ट|स्कोर)/gi, " "); // facts about bureaus, not credit offers
+  scrubbed = scrubbed.replace(/\bcredited\b|\bsalary credits?\b/gi, " "); // money arriving ("salary credited"), not a credit offer
   if (!creditAllowed && /\b(loan|credit|advance|borrow|udhaar|karz)|लोन|क़र्ज़|कर्ज|उधार|क्रेडिट/i.test(scrubbed)) reasons.push("mentions credit (explanations never do)");
   if (norm.length > 600) reasons.push("too long");
   if (!norm.trim()) reasons.push("empty");

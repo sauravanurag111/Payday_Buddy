@@ -27,4 +27,5 @@ S29,Lump transfers for home build + iPhone EMI (P2),Sourav,Bardhaman,40000,< ₹
 S30,EMI due on payday itself,Harish,Nashik,48000,< ₹50k,salary,2,0,0,0,0,False,,9000,13755.0,
 S31,Salary late (due on a Saturday),Divya,Coimbatore,42000,< ₹50k,salary,2,0,0,0,0,False,,9000,4057.0,
 S32,SIP paused 2 days ago,Arnav,Bhopal,58000,₹50k–1L,salary,2,0,0,0,0,False,,9000,7793.0,2026-11-29
+S33,"Irregular salary, worst case not covered",Farhan,Indore,35667,< ₹50k,salary,2,1500,0,0,0,False,,9000,8511.0,
 S25,"Big gap, not a salary account",Prakash,Chennai,160000,₹1L–2L,regular,2,1000,0,0,0,False,,16000,15260.0,2026-11-29

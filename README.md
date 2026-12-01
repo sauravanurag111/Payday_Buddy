@@ -35,7 +35,7 @@ Full design, with the architecture diagrams and every input and output field: [s
 
 ## Results
 - **25 test cases, each checked twice:**
-  - **Rules** (the decision, plain code): 18/25 on the first run, 25/25 now. The 7 failures were fixed (3 repeated cases were later replaced with new situations).
+  - **Rules** (the decision, plain code): 18/25 on the first run, 25/25 now. The 7 failures were fixed (4 repeated cases were later replaced with new situations).
   - **AI** (the AI's words for each card): 20/25 on the first run, 25/25 now. 4 failures were the checker being too strict, 1 was a real wording bug. 12 of them check that the app holds back when it isn't sure. [Details](evals/results.md) · [Spreadsheet](evals/test-results.xlsx)
 - **What the AI layer checks in each scenario:** the decision is still right with the payments the AI found (25/25); the card text passes the safety check in English and Hindi (25/25); the AI text agrees with the decision (25/25); "Can I spend ₹X?" answers agree with the engine (12/12). [Details](evals/results.md)
 - **AI parts:** [evals/ai_results.md](evals/ai_results.md). Transaction labelling is 98% right, and 100% on the ones that change a decision ([labeller/results](labeller/results/)).

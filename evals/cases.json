@@ -348,20 +348,22 @@
   },
   {
    "id": "T20",
-   "title": "EMI and salary on almost the same day",
+   "title": "Irregular salary, and short in the worst case",
    "type": "hold back",
-   "scenario": "S15",
-   "as_of": "2026-11-26",
-   "input": "Salary usually at month end but once arrived on the 2nd; EMI ₹3,500 on the 1st; balance ₹2,000",
+   "scenario": "S33",
+   "as_of": "2026-11-24",
+   "input": "Irregular salary: ₹34k on 5 Sep, ₹47k on 12 Oct, ₹26k on 18 Nov. Balance ₹2,500, bike EMI ₹3,200 on the 29th, ₹1,500 in a Pot: short if no salary lands before the EMI",
    "expected": {
-    "state": "UNSURE",
+    "state": "HANDOFF",
     "push": false,
     "credit_shown": false,
     "flags": [
-     "PAYDAY_COLLISION"
+     "IRREGULAR_SALARY",
+     "WORST_CASE_SHORT"
     ]
    },
-   "first_run": "pass"
+   "first_run": "added",
+   "first_run_note": "Added on 1 Dec, replacing a case that repeated T23's rule (an EMI on or near payday); it passed its first run."
   },
   {
    "id": "T21",

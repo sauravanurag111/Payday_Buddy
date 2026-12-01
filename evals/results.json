@@ -401,11 +401,11 @@
  {
   "id": "T20",
   "rules": {
-   "expected": "UNSURE · push=false · credit=false · PAYDAY_COLLISION",
-   "actual": "UNSURE · push=false · credit=false · PAYDAY_COLLISION",
+   "expected": "HANDOFF · push=false · credit=false · IRREGULAR_SALARY+WORST_CASE_SHORT",
+   "actual": "HANDOFF · push=false · credit=false · IRREGULAR_SALARY+WORST_CASE_SHORT",
    "now": "PASS",
-   "first": "pass",
-   "first_note": "",
+   "first": "added",
+   "first_note": "Added on 1 Dec, replacing a case that repeated T23's rule (an EMI on or near payday); it passed its first run.",
    "why": ""
   },
   "ai": {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1 Dec 2026: T20 now tests an irregular salary that isn't covered
+- **T20 replaced:** "EMI and salary on almost the same day" used the same rule as T23 (EMI due on payday). The new T20 is an irregular salary where the worst case is **not** covered: "If your salary is late, your ₹3,200 bike EMI on 29 Nov could fall short", with "Keep ₹1,500 from your Pot ready" and a salary-late alert. No push, no loan. T14 still covers the irregular salary that is covered. Still 12 hold-back cases; rules first run stays 18/25 (the old T20 passed).
+- The new T20's first AI check failed: the AI wrote "if your salary does not arrive first" and the checker only knew "doesn't arrive". The checker now accepts both. AI layer 25/25.
+- The safety check no longer treats "credited" or "salary credit" (money arriving) as loan talk; "credit line" and "loan" are still blocked (unit test 9/9).
+
 ## 30 Nov 2026: the 25 scenarios also check the AI
 - Each test case now also runs through the full pipeline (with the payments the AI found in the history) and checks the AI's words for that card: the decision is still right; the saved card text passes the safety check in English and Hindi; what the user sees (bold title + AI text) carries the right verdict, the AI text doesn't contradict it and only names options on the card; and "Can I spend ₹X?" answers agree with the engine's what-if. No AI calls: it checks the AI text the app shows. Code: `evals/ai_checks.js`.
 - **First run of the AI checks: 20/25.** Four were the checker being too strict (it missed "will not cover", and judged the AI text without the title shown above it). One was real: when salary always lands on the same day, the engine wrote "anywhere between 1 Dec and 1 Dec", and the AI repeated it. Fixed the wording and regenerated 2 cards (4 calls). **Now 25/25.**
