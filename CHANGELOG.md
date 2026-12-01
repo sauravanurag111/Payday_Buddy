@@ -1,5 +1,10 @@
 # Changelog
 
+## 1 Dec 2026: AI judge added; first run reported as is
+- **Split:** code rules decide *decision* and *safety*; an AI judge (Gemini 3.5 Flash-Lite, a different model from the writer) decides *meaning* and *spend answers*; the code rules cross-check those two and every disagreement is listed. Prompts in `ai/PROMPTS.md` §6, script `tools/run_ai_judge.js`, results `evals/ai_judge.json`.
+- **Judge tested first on 14 known examples: 12/14.** It flagged the real "₹500 left" bug, but as "misses a key fact" instead of "contradicts" (still a fail, so it would have been caught). It flagged the correct T02 Hindi text as missing the Pot option; in the case run the same text passed, which shows the judge can vary between calls.
+- **AI layer with the judge: 24/25.** T08's Hindi text explains the shortfall but never mentions the free fix (bridge from the Pot). Rules and judge agree on 25/25 English meanings and 12/12 spend answers; the Hindi finding is one the rules couldn't make.
+
 ## 1 Dec 2026: T20 now tests an irregular salary that isn't covered
 - **T20 replaced:** "EMI and salary on almost the same day" used the same rule as T23 (EMI due on payday). The new T20 is an irregular salary where the worst case is **not** covered: "If your salary is late, your ₹3,200 bike EMI on 29 Nov could fall short", with "Keep ₹1,500 from your Pot ready" and a salary-late alert. No push, no loan. T14 still covers the irregular salary that is covered. Still 12 hold-back cases; rules first run stays 18/25 (the old T20 passed).
 - The new T20's first AI check failed: the AI wrote "if your salary does not arrive first" and the checker only knew "doesn't arrive". The checker now accepts both. AI layer 25/25.
