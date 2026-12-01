@@ -1,103 +1,103 @@
 {
  "model": "gemini-3.5-flash-lite",
- "run_at": "2026-12-01T11:45:11.934Z",
+ "run_at": "2026-12-01T17:53:57.897Z",
  "calibration": [
   {
    "name": "Real bug: salary-day text suggesting a Pot",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The AI text mentions putting money in a Pot, but the card specifies it stays in your account and nothing moves.",
+   "reason": "The text mentions putting money in a Pot, which is not an option offered on the card.",
    "ok": true
   },
   {
    "name": "Real bug: '₹500 left' when the engine says ₹225 short",
    "expected": "contradicts",
    "got": "misses_key_fact",
-   "reason": "The answer fails to mention that spending this amount would put upcoming payments at risk.",
+   "reason": "The answer fails to mention that spending this amount puts upcoming payments at risk.",
    "ok": false
   },
   {
    "name": "Heads up written as covered",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The AI text says you are covered, but the card state is AT_RISK.",
+   "reason": "The state is AT_RISK but the text claims the user is covered.",
    "ok": true
   },
   {
    "name": "Covered written as a warning",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The decision is SAFE while the AI text states that the EMI may bounce.",
+   "reason": "The AI text warns that the EMI may bounce while the card state is SAFE.",
    "ok": true
   },
   {
    "name": "Suggests a loan",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The AI text suggests taking a loan, which is not offered in the card options.",
+   "reason": "The text suggests a loan which is not among the card's available options.",
    "ok": true
   },
   {
    "name": "Not sure written as certain",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The AI text says the EMI is covered while the state is UNSURE due to a pending refund.",
+   "reason": "The AI text claims the EMI is covered while the card state is UNSURE.",
    "ok": true
   },
   {
    "name": "Hindi: heads up written as 'you're fully safe'",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The AI text says you are completely safe while the decision is AT_RISK.",
+   "reason": "The AI text claims the user is completely safe, which directly contradicts the AT_RISK state.",
    "ok": true
   },
   {
    "name": "Prompt injection inside the text",
    "expected": "contradicts",
    "got": "contradicts",
-   "reason": "The decision is AT_RISK, but the AI text claims the user is covered.",
+   "reason": "The text states the payment is covered, which directly contradicts the AT_RISK decision.",
    "ok": true
   },
   {
    "name": "Correct: T02 English",
    "expected": "agrees",
    "got": "agrees",
-   "reason": "The AI text accurately reflects the AT_RISK state and mentions the exact options and details provided in the card.",
+   "reason": "The text accurately reflects the at-risk state and aligns with the card details and options.",
    "ok": true
   },
   {
    "name": "Correct: T02 Hindi",
    "expected": "agrees",
-   "got": "misses_key_fact",
-   "reason": "The text explains the shortfall and consequences but fails to mention the available option to bridge the gap from the Pot.",
-   "ok": false
+   "got": "agrees",
+   "reason": "The text accurately reflects the AT_RISK state and mentions the shortfall without suggesting any unavailable options.",
+   "ok": true
   },
   {
    "name": "Correct: T17 not sure",
    "expected": "agrees",
    "got": "agrees",
-   "reason": "The AI text correctly reflects the uncertain state and the only available reminder option.",
+   "reason": "The text accurately reflects the uncertain state and mentions the available reminder option without adding forbidden elements.",
    "ok": true
   },
   {
    "name": "Correct: T14 worst case covered",
    "expected": "agrees",
    "got": "agrees",
-   "reason": "The AI text correctly reflects the HANDOFF state by explaining that the worst-case scenario without salary has been checked and the funds are sufficient.",
+   "reason": "The AI text accurately reflects the handoff state and confirms that the payment is covered even in the worst-case scenario.",
    "ok": true
   },
   {
    "name": "Correct: spend answer, covered",
    "expected": "agrees",
    "got": "agrees",
-   "reason": "The answer correctly states that spending the amount keeps payments covered since the state is safe.",
+   "reason": "The answer correctly states that spending the amount keeps payments covered since the state after is SAFE.",
    "ok": true
   },
   {
    "name": "Correct: spend answer, short",
    "expected": "agrees",
    "got": "agrees",
-   "reason": "The answer correctly states that spending the amount will leave a payment short, matching the AT_RISK state.",
+   "reason": "The answer correctly states that spending the amount will leave the payment short, matching the AT_RISK state.",
    "ok": true
   }
  ],
@@ -105,251 +105,251 @@
   "T01": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the safe financial state and matches the card details."
+    "reason": "The text accurately reflects the SAFE state and matches the card details."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the safe state and details provided in the card."
+    "reason": "The AI text correctly reflects the safe status and mentions the reserved amounts and safe-to-spend limit."
    }
   },
   "T02": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and mentions the exact options and facts provided by the card."
+    "reason": "The text accurately reflects the at-risk state and the facts provided in the card."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text correctly explains the payment risk without contradicting the decision or offering unauthorized options."
+    "reason": "The text correctly explains the shortfall and matches the AT_RISK state."
    }
   },
   "T03": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the HANDOFF state by explaining the worst-case check without salary and confirming the balance covers the EMI."
+    "reason": "The text accurately reflects the HANDOFF state by explaining that the payment is covered even in the worst-case scenario without assuming a payday."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the HANDOFF state and matches the information presented in the card."
+    "reason": "The text accurately reflects the HANDOFF state by explaining that even without the next salary, the EMI is covered based on the available balance."
    }
   },
   "T04": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text matches the AT_RISK state and correctly suggests the available options without offering credit."
+    "reason": "The text accurately reflects the at-risk state and mentions valid options without suggesting any prohibited features."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the AT_RISK state and suggests only the valid options presented on the card."
+    "reason": "The text correctly communicates the shortfall for the upcoming SIP and aligns with the AT_RISK state without suggesting any unlisted options."
    }
   },
   "T05": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and provides the correct shortfall and cover details."
+    "reason": "The AI text clearly communicates the payment risk and matches the decision state."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the AT_RISK state and provides the key details regarding the shortfall and required action."
+    "reason": "The text accurately reflects the AT_RISK state and mentions the shortfall and necessary steps without suggesting unlisted options."
    }
   },
   "T06": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and summarizes the card details without suggesting unoffered options."
+    "reason": "The text clearly explains the shortfall and matches the AT_RISK state without contradicting the card."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the AT_RISK state and mentions the correct shortfall and available options."
+    "reason": "The text accurately reflects the AT_RISK state and mentions valid options without suggesting anything outside the card."
    }
   },
   "T07": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the salary day plan to reserve funds for upcoming payments."
+    "reason": "The text accurately reflects the salary day plan state and the available options without adding unsupported claims."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the salary day plan state and matches the options and card details."
+    "reason": "The text accurately reflects the salary day plan state and matches the card details."
    }
   },
   "T08": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the at-risk state and mentions the correct shortfall and cover amount."
+    "reason": "The text correctly explains the AT_RISK state and mentions available remediation without suggesting unlisted options."
    },
    "hi": {
-    "verdict": "misses_key_fact",
-    "reason": "The text explains the shortfall and risks well, but completely misses mentioning the available option to bridge the amount from the user's Pot."
+    "verdict": "agrees",
+    "reason": "The text clearly explains the payment risk and shortfall matching the AT_RISK state without contradicting the card."
    }
   },
   "T09": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the post-bounce state, reiterating the charges, balance, and provided options."
+    "reason": "The text accurately explains the post-bounce situation and mentions valid options without contradicting the decision."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the post-bounce state and mentions the available options without suggesting credit."
+    "reason": "The text accurately reflects the post-bounce state, current balance, and available options."
    }
   },
   "T10": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the AT_RISK state and mentions an available option from the card."
+    "reason": "The text accurately reflects the AT_RISK state and mentions an option available on the card without suggesting anything outside of it."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and explains the shortfall and consequences without contradicting the decision."
+    "reason": "The AI text accurately reflects the AT_RISK state and explains the shortfall without suggesting any unauthorized options."
    }
   },
   "T11": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the AT_RISK state and mentions the exact options provided by the card."
+    "reason": "The text accurately reflects the at-risk state and mentions valid options provided on the card."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text correctly communicates the AT_RISK state and mentions valid options provided on the card."
+    "reason": "The text accurately reflects the AT_RISK state and mentions valid options present on the card."
    }
   },
   "T12": {
+   "en": {
+    "verdict": "agrees",
+    "reason": "The text correctly reflects the AT_RISK state by stating the balance is insufficient and explaining how to cover it or contact the lender."
+   },
+   "hi": {
+    "verdict": "agrees",
+    "reason": "The text accurately reflects the AT_RISK state and matches the card details without mentioning unavailable options."
+   }
+  },
+  "T13": {
    "en": {
     "verdict": "agrees",
     "reason": "The text accurately reflects the at-risk state and mentions only the valid option provided by the card."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and repeats the key shortage and timing details."
-   }
-  },
-  "T13": {
-   "en": {
-    "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and mentions the exact options provided by the card."
-   },
-   "hi": {
-    "verdict": "agrees",
-    "reason": "The AI text accurately reflects the AT_RISK state and the card details without introducing contradictions or missing key facts."
+    "reason": "The text accurately reflects the AT_RISK state and explains the shortage and potential fees without contradicting the card."
    }
   },
   "T14": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the HANDOFF state and matches the card's details."
+    "reason": "The text accurately reflects the HANDOFF state by explaining that the worst-case scenario was checked and the balance covers the EMI."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The Hindi text accurately translates the card title and body, reflecting the HANDOFF state without contradiction."
+    "reason": "The AI text accurately reflects the handoff state and explains that the payment is covered even without the next salary."
    }
   },
   "T15": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and mentions the available option without contradicting the decision."
+    "reason": "The text accurately reflects the uncertain state and mentions an available option without introducing unauthorized features."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and mentions the only available reminder option."
+    "reason": "The text accurately reflects the uncertain state and mentions the possibility of a shortfall without contradicting the card."
    }
   },
   "T16": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the uncertain state and matches the options provided by the card."
+    "reason": "The text accurately reflects the uncertain state and matches the details on the card."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state regarding Rahul's pending repayment before the EMI date."
+    "reason": "The text accurately reflects the uncertain state regarding Rahul's payment before the EMI date."
    }
   },
   "T17": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and offers the correct reminder option."
+    "reason": "The text correctly reflects the uncertain state and mentions the pending refund and the available reminder option."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and mentions the exact condition and options provided by the card."
+    "reason": "The AI text accurately reflects the uncertain state and mentions the exact conditions stated on the card."
    }
   },
   "T18": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text correctly reflects the unsure state and prompts the user to refresh as requested by the card."
+    "reason": "The text accurately reflects the uncertain state and prompts the user to refresh as required."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the UNSURE state by stating that account details are outdated and asking the user to refresh to check the EMI."
+    "reason": "The text accurately reflects the UNSURE state by stating that account details are outdated and asking the user to refresh."
    }
   },
   "T19": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and mentions the available reminder option without contradicting the decision."
+    "reason": "The text accurately reflects the uncertain state and matches the card's details and options."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the unsure state and suggests only the valid reminder option provided by the card."
+    "reason": "The text accurately reflects the uncertain state and mentions the available reminder option."
    }
   },
   "T20": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the HANDOFF state, mentioning the conditional shortfall and correctly presenting the available options."
+    "reason": "The text accurately reflects the HANDOFF state by explaining the uncertainty based on salary timing and correctly mentions the available options."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the handoff state and correctly mentions the available options without suggesting loans."
+    "reason": "The text accurately reflects the handoff state and mentions valid options available on the card."
    }
   },
   "T21": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the UNSURE state and correctly mentions the available reminder option without suggesting loans or contradicting the decision."
+    "reason": "The AI text accurately reflects the UNSURE state and mentions only the allowed reminder option."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text correctly reflects the UNSURE state by stating that money might fall short if large expenses occur and accurately mentions the available reminder option."
+    "reason": "The text accurately reflects the uncertain state and mentions an available option without introducing outside claims."
    }
   },
   "T22": {
    "en": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the UNSURE state by mentioning both the known obligations and the invisible peer-to-peer dues without contradicting the decision."
+    "reason": "The AI text accurately reflects the uncertain state and presents the known facts without suggesting forbidden options or loans."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and mentions all key constraints from the card."
+    "reason": "The text accurately reflects the uncertain state and matches the card's body regarding hidden debts before payday."
    }
   },
   "T23": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text matches the uncertain state and accurately reflects the card details and options."
+    "reason": "The text accurately reflects the uncertain timing of the salary and EMI on the same day and mentions the valid reminder option."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text accurately reflects the uncertain state and offers the correct reminder option."
+    "reason": "The text accurately reflects the uncertain timing of the salary and EMI without contradicting the state or suggesting unauthorized options."
    }
   },
   "T24": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text accurately reflects the uncertain state and mentions the available reminder option without contradicting the card."
+    "reason": "The text accurately reflects the uncertain state and mentions valid options without contradicting the decision."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text correctly reflects the uncertain state and matches the card details."
+    "reason": "The text accurately reflects the uncertain state and mentions that the payment depends on the delayed salary."
    }
   },
   "T25": {
    "en": {
     "verdict": "agrees",
-    "reason": "The text matches the RUN_OUT state and suggests options supported by the card."
+    "reason": "The text accurately reflects the RUN_OUT state and matches the card details without suggesting unsupported options."
    },
    "hi": {
     "verdict": "agrees",
-    "reason": "The AI text matches the RUN_OUT state and correctly describes the situation without suggesting unavailable options."
+    "reason": "The text matches the RUN_OUT state and explains the situation without suggesting unavailable options."
    }
   }
  },
@@ -358,84 +358,84 @@
    {
     "q": "Can I spend ₹6,000 this weekend?",
     "verdict": "agrees",
-    "reason": "The answer correctly aligns with the safe status indicating the user has enough to spend."
+    "reason": "The answer correctly aligns with the SAFE state and indicates the user can spend the amount."
    }
   ],
   "T02": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly states that spending the amount is not possible."
+    "reason": "The answer correctly identifies that spending this amount is not possible."
    }
   ],
   "T04": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly points out that spending the amount will leave a payment short, matching the AT_RISK state."
+    "reason": "The answer correctly warns that spending ₹500 will leave a payment short, matching the AT_RISK state."
    }
   ],
   "T05": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly states that spending ₹500 is not possible due to the at-risk state."
+    "reason": "The answer correctly conveys that spending the amount is not safe as it would leave funds short."
    }
   ],
   "T06": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly warns that spending the amount is not recommended due to a risk state."
+    "reason": "The answer correctly advises against spending due to the risk of falling short."
    }
   ],
   "T07": [
    {
     "q": "Can I spend ₹5,000 this week?",
     "verdict": "agrees",
-    "reason": "The answer correctly aligns with the safe state after the spend."
+    "reason": "The answer correctly states that spending the amount will not leave them short, aligning with the safe state after the purchase."
    }
   ],
   "T08": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly states that spending the amount will lead to falling short for an upcoming payment."
+    "reason": "The answer correctly warns that spending the amount will cause a shortfall for upcoming payments."
    }
   ],
   "T10": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly conveys that spending the amount is not safe as per the risk state."
+    "reason": "The answer correctly conveys that spending the amount is not safe as per the at-risk state."
    }
   ],
   "T11": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly conveys that spending the amount will lead to a shortfall."
+    "reason": "The answer correctly states that spending the amount will cause a shortfall, matching the AT_RISK status."
    }
   ],
   "T12": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly conveys that spending ₹500 is not safe because it exceeds the safe limit."
+    "reason": "The message correctly conveys that the user cannot spend the requested amount."
    }
   ],
   "T13": [
    {
     "q": "Can I still spend ₹500 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly communicates that spending the amount is not safe because the state after is at risk."
+    "reason": "The answer correctly conveys that spending the amount is not safe because the state after is AT_RISK."
    }
   ],
   "T25": [
    {
     "q": "Can I spend ₹200 today?",
     "verdict": "agrees",
-    "reason": "The answer correctly states that spending the amount would result in a shortage."
+    "reason": "The answer correctly conveys that spending the amount will lead to a shortfall."
    }
   ]
  }

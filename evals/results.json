@@ -199,13 +199,13 @@
    "why": ""
   },
   "ai": {
-   "now": "FAIL",
+   "now": "PASS",
    "decision": "PASS",
    "safety": "PASS",
-   "meaning": "FAIL",
+   "meaning": "PASS",
    "whatif": "PASS",
-   "why": "judge (hi): misses_key_fact, The text explains the shortfall and risks well, but completely misses mentioning the available option to bridge the amount from the user's Pot.",
-   "meaning_judge": "FAIL",
+   "why": "",
+   "meaning_judge": "PASS",
    "meaning_rules": "PASS",
    "whatif_judge": "PASS",
    "whatif_rules": "PASS",
