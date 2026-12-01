@@ -4,7 +4,7 @@ Every scenario is checked twice: **rules** (the decision: state, alert, loan, fi
 
 **Rules: first run 18/25 (72%), now 25/25.** 4 cases were replaced later because they repeated another case (marked ➕). Hold-back cases now: 12/12.
 
-**AI: first run 20/25 (80%), now 25/25.** Decision still right with the AI-found payments: 25/25 · AI card text passes the safety check (English + Hindi): 25/25 · AI text agrees with the decision: 25/25 · "Can I spend ₹X?" answers agree with the engine: 12/12
+**AI: first run 20/25 (80%), now 25/25.** Decision still right with the AI-found payments (rules): 25/25 · card text passes the safety check, English + Hindi (rules): 25/25 · text agrees with the decision (rules): 25/25 · "Can I spend ₹X?" answers agree with the engine (rules): 12/12
 
 | # | Test | Type | Rules: first run | Rules: now | AI: first run | AI: now | What happened |
 |---|---|---|---|---|---|---|---|

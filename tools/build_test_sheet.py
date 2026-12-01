@@ -8,6 +8,7 @@ cases = json.load(open(R / "evals/cases.json"))["cases"]
 res = {r["id"]: r for r in csv.DictReader(open(R / "evals/results.csv", encoding="utf-8"))}
 ai = json.load(open(R / "evals/ai_results.json"))
 AF = json.load(open(R / "evals/ai_first_run.json"))["cases"]
+JP = R / "evals/ai_judge.json"; JD = json.load(open(JP)) if JP.exists() else None
 afail = lambda cid: AF.get(cid, {}).get("first_run") == "fail"
 def expect(c):
     e = c["expected"]; s = e["state"]; f = e["flags"]
@@ -43,6 +44,8 @@ rows = [("Metric", "Result", "Note"), ("Rules: first run", f"{first}/25 ({first*
         ("Rules: now", f"{now}/25 ({now*4}%)", "After fixing the first-run failures"),
         ("AI: first run", f"{sum(not afail(c['id']) for c in cases)}/25 ({sum(not afail(c['id']) for c in cases)*4}%)", "5 failed: 4 because the checker was too strict (it missed phrasings like 'will not cover' and ignored the title shown above the AI text), 1 real bug (the engine wrote 'between 1 Dec and 1 Dec' and the AI repeated it). Details in the '25 test cases' sheet"),
         ("AI: now", f"{sum(res[c['id']]['ai_result'] == 'PASS' for c in cases)}/25 ({sum(res[c['id']]['ai_result'] == 'PASS' for c in cases)*4}%)", "Each case also runs with the payments the AI found, and its saved AI text is checked: decision still right with AI-found payments; card text (English + Hindi) passes the safety check; AI text agrees with the decision; 'Can I spend ₹X?' answers agree with the engine"),
+        *([("AI judge: right on known examples before use", f"{sum(x['ok'] for x in JD['calibration'])}/{len(JD['calibration'])}", f"Judge model {JD['model']} (different from the writer). Includes two real bugs found by hand, wrong texts, a Hindi case and a prompt-injection attempt"),
+           ("AI judge agrees with the code rules", f"meaning {sum(1 for c in cases if res[c['id']]['ai_meaning_judge'] != '—' and res[c['id']]['ai_meaning_rules'] != '—' and 'meaning:' not in res[c['id']]['ai_disagree'])}/{sum(1 for c in cases if res[c['id']]['ai_meaning_judge'] != '—' and res[c['id']]['ai_meaning_rules'] != '—')} · spend answers {sum(len(JD['spend'].get(c['id'], [])) for c in cases) - sum(res[c['id']]['ai_disagree'].count('spend "') for c in cases)}/{sum(len(JD['spend'].get(c['id'], [])) for c in cases)}", "The judge decides meaning and spend answers; the rules are a cross-check. Disagreements are listed in the 'AI checks now' column")] if JD else []),
         ("Hold-back cases (hold back, say 'not sure' or hand off)", f"{hold} of 25", "Includes: irregular salary, mandate cancelled yesterday, joint expense, refund not yet landed"),
         ("Typed replies understood (English, Hinglish, Hindi)", f"{sum(r['ok'] for r in ai['replies'])}/{len(ai['replies'])}", "See 'Typed replies' sheet"),
         ("Payments with no mandate found (rent, house help)", f"{ai['obligations']['found']} found · {ai['obligations']['wrong']} wrong · {ai['obligations']['missed']} missed", "")]
@@ -58,7 +61,8 @@ hdr = ["#", "Test", "Type", "Situation (input)", "Expected behaviour", "Rules: f
 ws.append(hdr)
 for c in cases:
     r = res[c["id"]]
-    checks = f"Decision with AI-found payments: {r['ai_decision']} · AI text safety (EN+HI): {r['ai_safety']} · AI text agrees with decision: {r['ai_meaning']} · 'Can I spend' answers: {r['ai_whatif']}" + (f" · {r['ai_why']}" if r["ai_why"] else "")
+    checks = (f"Decision with AI-found payments (rules): {r['ai_decision']} · Safety, EN+HI (rules): {r['ai_safety']} · Meaning: {r['ai_meaning']} (judge {r['ai_meaning_judge']}, rules {r['ai_meaning_rules']}) · 'Can I spend' answers: {r['ai_whatif']} (judge {r['ai_whatif_judge']}, rules {r['ai_whatif_rules']})"
+              + (f" · Disagreement: {r['ai_disagree']}" if r["ai_disagree"] else "") + (f" · Why failed: {r['ai_why']}" if r["ai_result"] != "PASS" and r["ai_why"] else ""))
     rf = "PASS" if c["first_run"] == "pass" else ("NEW" if c["first_run"] == "added" else "FAIL")
     notes = [x for x in [("Rules: " + c["first_run_note"]) if c.get("first_run_note") else "",
              (f"AI: {AF[c['id']]['error']} Why: {AF[c['id']]['cause']} Fix: {AF[c['id']]['fix']}") if afail(c["id"]) else ""] if x]

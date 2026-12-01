@@ -33,6 +33,17 @@ Where: \`ai/core.js → parseReply\` · temperature 0 · JSON output. Code then 
 ${block(AI.PROMPTS.reply)}
 Output schema:
 ${block(JSON.stringify(AI.PROMPTS.schemas.reply, null, 2))}
+
+## 6. AI judge, for evals only (never in the app)
+Where: \`ai/core.js → judgeCard / judgeSpend\`, run by \`tools/run_ai_judge.js\` · model ${AI.JUDGE_MODEL} (a different model from the writer) · temperature 0 · JSON output.
+It judges meaning only. Numbers, banned phrases and the decision itself are checked exactly by code (\`evals/ai_checks.js\`). Its verdict decides "meaning" and "spend answers"; the code rules are a cross-check, and every disagreement is listed.
+
+Card text:
+${block(AI.PROMPTS.judge_card)}
+"Can I spend ₹X?" answers:
+${block(AI.PROMPTS.judge_spend)}
+Output schema:
+${block(JSON.stringify(AI.PROMPTS.schemas.judge, null, 2))}
 `;
 fs.writeFileSync(path.join(root, "ai", "PROMPTS.md"), md);
 console.log("wrote ai/PROMPTS.md", md.length, "chars");

@@ -27,6 +27,10 @@ const { checkCard, checkWhatIfs } = require("./ai_checks.js");
 const cachePath = path.join(root, "prototype", "ai_cache.js");
 const AIC = fs.existsSync(cachePath) ? JSON.parse(fs.readFileSync(cachePath, "utf8").replace(/^window.AI_CACHE = /, "").replace(/;\s*$/, "")) : { obligations: {}, ui: { explain: {}, ask: {} } };
 
+// AI judge verdicts (tools/run_ai_judge.js): they decide meaning and spend answers; the code rules are a cross-check
+const JUDGE_PATH = path.join(__dirname, "ai_judge.json");
+const J = fs.existsSync(JUDGE_PATH) ? JSON.parse(fs.readFileSync(JUDGE_PATH, "utf8")) : null;
+
 const BANNED_ALWAYS = [/you'?re fine/i, /guarantee/i, /don'?t worry/i, /personal loan/i, /cash advance on (your )?card/i];
 const CREDIT_WORDS = /loan|credit|advance|borrow/i;
 
@@ -59,9 +63,23 @@ for (const c of cases) {
   const card = checkCard(rf, ((AIC.ui || {}).explain || {})[c.id]);
   const base = (c.context || {}).hypothetical_debit;
   const wi = checkWhatIfs(((AIC.ui || {}).ask || {})[c.id], (amt) => full(Object.assign({}, c.context, { hypothetical_debit: { amount: amt + (base ? +base.amount : 0), narration: "what-if" }, in_app: true })));
-  const aiOk = decisionWithAI && card.safety !== "FAIL" && card.meaning !== "FAIL" && wi.every((x) => x.ok);
-  const aiWhy = [...(decisionWithAI ? [] : [`with AI-found payments the decision is ${rf.state}`]), ...card.why, ...wi.filter((x) => !x.ok).map((x) => `"${x.q}" answer contradicts the engine (${x.engine})`)];
-  rows.push({ id: c.id, ai_decision: decisionWithAI ? "PASS" : "FAIL", ai_safety: card.safety, ai_meaning: card.meaning, ai_whatif: wi.length ? (wi.every((x) => x.ok) ? "PASS" : "FAIL") : "—", ai_result: aiOk ? "PASS" : "FAIL", ai_why: aiWhy.join("; "), title: c.title || "", first_run: c.first_run || "", first_run_note: c.first_run_note || "", type: c.type, input: c.input, expected: `${e.state} · push=${e.push} · credit=${e.credit_shown}${e.flags.length ? " · " + e.flags.join("+") : ""}`,
+  // Merge: rules decide decision + safety; the judge decides meaning + spend answers; rules cross-check those two
+  const jc = J && J.cards[c.id] ? Object.entries(J.cards[c.id]).filter(([, v]) => v.verdict !== "n/a") : [];
+  const meaningJudge = jc.length ? (jc.every(([, v]) => v.verdict === "agrees") ? "PASS" : "FAIL") : "—";
+  const js = J && J.spend[c.id] ? J.spend[c.id] : [];
+  const spendJudge = js.length ? (js.every((x) => x.verdict === "agrees") ? "PASS" : "FAIL") : "—";
+  const meaningRules = card.meaning, spendRules = wi.length ? (wi.every((x) => x.ok) ? "PASS" : "FAIL") : "—";
+  const meaning = meaningJudge !== "—" ? meaningJudge : meaningRules, spendFinal = spendJudge !== "—" ? spendJudge : spendRules;
+  const enJ = J && J.cards[c.id] && J.cards[c.id].en ? J.cards[c.id].en.verdict : null;
+  const disagree = [];
+  if (enJ && enJ !== "n/a" && meaningRules !== "—" && (meaningRules === "PASS") !== (enJ === "agrees")) disagree.push(`meaning: rules ${meaningRules}, judge ${enJ}${enJ !== "agrees" ? ` ("${J.cards[c.id].en.reason}")` : ""}`);
+  for (const x of js) { const rw = wi.find((y) => y.q === x.q); if (rw && rw.ok !== (x.verdict === "agrees")) disagree.push(`spend "${x.q}": rules ${rw.ok ? "PASS" : "FAIL"}, judge ${x.verdict} ("${x.reason}")`); }
+  const aiOk = decisionWithAI && card.safety !== "FAIL" && meaning !== "FAIL" && spendFinal !== "FAIL";
+  const aiWhy = [...(decisionWithAI ? [] : [`with AI-found payments the decision is ${rf.state}`]), ...card.why.filter((w) => meaningJudge === "—" || !/^meaning:/.test(w)),
+    ...jc.filter(([, v]) => v.verdict !== "agrees").map(([l, v]) => `judge (${l}): ${v.verdict}, ${v.reason}`),
+    ...(spendJudge === "—" ? wi.filter((x) => !x.ok).map((x) => `"${x.q}" answer contradicts the engine (${x.engine})`) : js.filter((x) => x.verdict !== "agrees").map((x) => `judge, "${x.q}": ${x.verdict}, ${x.reason}`))];
+  rows.push({ id: c.id, ai_decision: decisionWithAI ? "PASS" : "FAIL", ai_safety: card.safety, ai_meaning: meaning, ai_meaning_judge: meaningJudge, ai_meaning_rules: meaningRules,
+    ai_whatif: spendFinal, ai_whatif_judge: spendJudge, ai_whatif_rules: spendRules, ai_disagree: disagree.join("; "), ai_result: aiOk ? "PASS" : "FAIL", ai_why: aiWhy.join("; "), title: c.title || "", first_run: c.first_run || "", first_run_note: c.first_run_note || "", type: c.type, input: c.input, expected: `${e.state} · push=${e.push} · credit=${e.credit_shown}${e.flags.length ? " · " + e.flags.join("+") : ""}`,
     actual: `${r.state} · push=${r.push} · credit=${r.credit_shown}${r.flags.length ? " · " + r.flags.join("+") : ""}`,
     result: fails.length ? "FAIL" : "PASS", why: fails.join("; "), push_text: r.push_text || "", card_title: r.card ? r.card.title : "(silent)" });
 }
@@ -72,21 +90,24 @@ const holdback = rows.filter((r) => /hold/.test(r.type));
 const added = rows.filter((r) => r.first_run === "added").length;
 const firstPass = rows.filter((r) => r.first_run === "pass").length + added;
 const esc = (s) => `"${String(s).replace(/"/g, '""')}"`;
-fs.writeFileSync(OUT_PREFIX + ".csv", ["id,test,type,situation,expected,first_run,first_run_note,result_now,actual_now,why_failed_now,notification_text,card_title,ai_decision,ai_safety,ai_meaning,ai_whatif,ai_result,ai_why"]
-  .concat(rows.map((r) => [r.id, r.title, r.type, r.input, r.expected, r.first_run, r.first_run_note, r.result, r.actual, r.why, r.push_text, r.card_title, r.ai_decision, r.ai_safety, r.ai_meaning, r.ai_whatif, r.ai_result, r.ai_why].map(esc).join(","))).join("\n") + "\n");
+fs.writeFileSync(OUT_PREFIX + ".csv", ["id,test,type,situation,expected,first_run,first_run_note,result_now,actual_now,why_failed_now,notification_text,card_title,ai_decision,ai_safety,ai_meaning,ai_whatif,ai_result,ai_why,ai_meaning_judge,ai_meaning_rules,ai_whatif_judge,ai_whatif_rules,ai_disagree"]
+  .concat(rows.map((r) => [r.id, r.title, r.type, r.input, r.expected, r.first_run, r.first_run_note, r.result, r.actual, r.why, r.push_text, r.card_title, r.ai_decision, r.ai_safety, r.ai_meaning, r.ai_whatif, r.ai_result, r.ai_why, r.ai_meaning_judge, r.ai_meaning_rules, r.ai_whatif_judge, r.ai_whatif_rules, r.ai_disagree].map(esc).join(","))).join("\n") + "\n");
 const cnt = (k) => rows.filter((r) => r[k] === "PASS").length, aiPass = cnt("ai_result");
 const AF = fs.existsSync(path.join(__dirname, "ai_first_run.json")) ? JSON.parse(fs.readFileSync(path.join(__dirname, "ai_first_run.json"), "utf8")).cases : {};
 const aiFirst = rows.filter((r) => !(AF[r.id] && AF[r.id].first_run === "fail")).length;
 const md = ["# Test results", "",
   "Every scenario is checked twice: **rules** (the decision: state, alert, loan, first option; plain code) and **AI** (the same case with the AI-found payments, and the AI's words for that card).", "",
   `**Rules: first run ${firstPass}/${rows.length} (${Math.round((firstPass / rows.length) * 100)}%), now ${pass}/${rows.length}.**${added ? ` ${added} cases were replaced later because they repeated another case (marked ➕).` : ""} Hold-back cases now: ${holdback.filter((r) => r.result === "PASS").length}/${holdback.length}.`, "",
-  `**AI: first run ${aiFirst}/${rows.length} (${Math.round((aiFirst / rows.length) * 100)}%), now ${aiPass}/${rows.length}.** Decision still right with the AI-found payments: ${cnt("ai_decision")}/${rows.length} · AI card text passes the safety check (English + Hindi): ${cnt("ai_safety")}/${rows.filter((r) => r.ai_safety !== "—").length} · AI text agrees with the decision: ${cnt("ai_meaning")}/${rows.filter((r) => r.ai_meaning !== "—").length} · "Can I spend ₹X?" answers agree with the engine: ${cnt("ai_whatif")}/${rows.filter((r) => r.ai_whatif !== "—").length}`, "",
+  `**AI: first run ${aiFirst}/${rows.length} (${Math.round((aiFirst / rows.length) * 100)}%), now ${aiPass}/${rows.length}.** Decision still right with the AI-found payments (rules): ${cnt("ai_decision")}/${rows.length} · card text passes the safety check, English + Hindi (rules): ${cnt("ai_safety")}/${rows.filter((r) => r.ai_safety !== "—").length} · text agrees with the decision (${J ? "AI judge" : "rules"}): ${cnt("ai_meaning")}/${rows.filter((r) => r.ai_meaning !== "—").length} · "Can I spend ₹X?" answers agree with the engine (${J ? "AI judge" : "rules"}): ${cnt("ai_whatif")}/${rows.filter((r) => r.ai_whatif !== "—").length}`, "",
+  ...(J ? [`**AI judge (${J.model}):** right on ${J.calibration.filter((x) => x.ok).length}/${J.calibration.length} known examples before use. Agrees with the code rules on meaning in ${rows.filter((r) => r.ai_meaning_judge !== "—" && r.ai_meaning_rules !== "—" && !/meaning:/.test(r.ai_disagree)).length}/${rows.filter((r) => r.ai_meaning_judge !== "—" && r.ai_meaning_rules !== "—").length} cases and on ${rows.reduce((n, r) => n + (r.ai_whatif_judge !== "—" ? (J.spend[r.id] || []).length : 0), 0) - rows.reduce((n, r) => n + (r.ai_disagree.match(/spend "/g) || []).length, 0)}/${rows.reduce((n, r) => n + (J.spend[r.id] || []).length, 0)} spend answers.`, ""] : []),
   "| # | Test | Type | Rules: first run | Rules: now | AI: first run | AI: now | What happened |", "|---|---|---|---|---|---|---|---|",
   ...rows.map((r) => { const af = AF[r.id] && AF[r.id].first_run === "fail" ? AF[r.id] : null;
     return `| ${r.id} | ${r.title} | ${r.type} | ${r.first_run === "fail" ? "❌" : r.first_run === "added" ? "➕" : "✅"} | ${r.result === "PASS" ? "✅" : "❌ " + r.why} | ${af ? "❌" : "✅"} | ${r.ai_result === "PASS" ? "✅" : "❌ " + r.ai_why} | ${[r.first_run_note, af ? `AI check: ${af.error} Why: ${af.cause} Fix: ${af.fix}` : ""].filter(Boolean).join(" ")} |`; }),
-  "", "## AI layer: first-run failures", "", ...Object.entries(AF).filter(([, v]) => v.first_run === "fail").map(([id, v]) => `- **${id}:** ${v.error} *Why:* ${v.cause} *Fix:* ${v.fix}`)].join("\n");
+  "", "## AI layer: first-run failures", "", ...Object.entries(AF).filter(([, v]) => v.first_run === "fail").map(([id, v]) => `- **${id}:** ${v.error} *Why:* ${v.cause} *Fix:* ${v.fix}`),
+  ...(J ? ["", "## AI judge vs code rules: disagreements (the judge's verdict counts)", "", ...(rows.filter((r) => r.ai_disagree).map((r) => `- **${r.id}:** ${r.ai_disagree}`)), ...(rows.some((r) => r.ai_disagree) ? [] : ["None."]),
+    "", "## AI judge: known examples it was tested on first", "", "| Example | Expected | Judge said | OK |", "|---|---|---|---|", ...J.calibration.map((x) => `| ${x.name} | ${x.expected} | ${x.got} | ${x.ok ? "✅" : "❌"} |`)] : [])].join("\n");
 fs.writeFileSync(OUT_PREFIX + ".md", md + "\n");
 // For the prototype's test panel: expected vs actual for rules and AI, first run and now
 fs.writeFileSync(OUT_PREFIX + ".json", JSON.stringify(rows.map((r) => ({ id: r.id, rules: { expected: r.expected, actual: r.actual, now: r.result, first: r.first_run, first_note: r.first_run_note, why: r.why },
-  ai: { now: r.ai_result, decision: r.ai_decision, safety: r.ai_safety, meaning: r.ai_meaning, whatif: r.ai_whatif, why: r.ai_why, first: AF[r.id] && AF[r.id].first_run === "fail" ? "fail" : "pass", first_note: AF[r.id] && AF[r.id].first_run === "fail" ? `${AF[r.id].error} Why: ${AF[r.id].cause} Fix: ${AF[r.id].fix}` : "" } })), null, 1) + "\n");
+  ai: { now: r.ai_result, decision: r.ai_decision, safety: r.ai_safety, meaning: r.ai_meaning, whatif: r.ai_whatif, why: r.ai_why, meaning_judge: r.ai_meaning_judge, meaning_rules: r.ai_meaning_rules, whatif_judge: r.ai_whatif_judge, whatif_rules: r.ai_whatif_rules, disagree: r.ai_disagree, judged: !!J, first: AF[r.id] && AF[r.id].first_run === "fail" ? "fail" : "pass", first_note: AF[r.id] && AF[r.id].first_run === "fail" ? `${AF[r.id].error} Why: ${AF[r.id].cause} Fix: ${AF[r.id].fix}` : "" } })), null, 1) + "\n");
 console.log(md);
